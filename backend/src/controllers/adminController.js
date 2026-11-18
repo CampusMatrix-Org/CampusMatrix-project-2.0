@@ -362,7 +362,8 @@ export const getAdminProfile = async (req, res) => {
       fullName: admin.fullName,
       email: admin.email,
       role: admin.role,
-      bio: admin.bio || 'Platform Administrator'
+      bio: admin.bio || 'Platform Administrator',
+      avatar: admin.avatar || ''
     });
   } catch (error) {
     handleError(res, error);
@@ -372,7 +373,7 @@ export const getAdminProfile = async (req, res) => {
 export const updateAdminProfile = async (req, res) => {
   try {
     if (!ownProfileGuard(req, res)) return;
-    const updates = pickFields(req.body, ['fullName', 'email', 'degree']);
+    const updates = pickFields(req.body, ['fullName', 'email', 'degree', 'bio', 'avatar']);
 
     const admin = await User.findOneAndUpdate(
       { _id: req.user.id, role: 'Admin' },

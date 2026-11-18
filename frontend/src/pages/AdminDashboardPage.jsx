@@ -17,6 +17,17 @@ const signupData = [
   { name: 'JUN', signups: 500 },
 ];
 
+const fallbackLogs = [
+  { id: 1, type: 'user', icon: '👤', title: 'New user registered', desc: 'Student ID: #ST-9902', time: '2m ago', color: '#52C41A', bg: '#F6FFED' },
+  { id: 2, type: 'backup', icon: '☁️', title: 'Server backup completed', desc: 'Weekly routine backup', time: '45m ago', color: '#1890FF', bg: '#E6F7FF' },
+  { id: 3, type: 'policy', icon: '🛡️', title: 'Policy updated', desc: 'Revised student handbook v2.4', time: '2h ago', color: '#FAAD14', bg: '#FFFBE6' },
+  { id: 4, type: 'alert', icon: '⚠️', title: 'Login failure detected', desc: 'Multiple attempts from IP 192.168.1.1', time: '4h ago', color: '#FF4D4F', bg: '#FFF1F0' },
+  { id: 5, type: 'config', icon: '⚙️', title: 'Config change', desc: 'SMTP settings modified by admin', time: '6h ago', color: '#595959', bg: '#F5F5F5' },
+  { id: 6, type: 'user', icon: '👤', title: 'New user registered', desc: 'Student ID: #ST-9903', time: '8h ago', color: '#52C41A', bg: '#F6FFED' },
+  { id: 7, type: 'resource', icon: '🗂️', title: 'Resource flagged', desc: 'CS101 Midterm Masterclass', time: '12h ago', color: '#FAAD14', bg: '#FFFBE6' },
+  { id: 8, type: 'alert', icon: '⚠️', title: 'High CPU usage', desc: 'Server reached 95% CPU load', time: '1d ago', color: '#FF4D4F', bg: '#FFF1F0' },
+];
+
 const AdminDashboardPage = () => {
   
   const { isMaintenanceMode } = useMaintenance();
@@ -37,18 +48,6 @@ const AdminDashboardPage = () => {
   const [exportFormat, setExportFormat] = useState('pdf');
   const [includeLogs, setIncludeLogs] = useState(false);
   const [anonymizeData, setAnonymizeData] = useState(true);
-
-  // Dummy logs data
-  const fallbackLogs = [
-    { id: 1, type: 'user', icon: '👤', title: 'New user registered', desc: 'Student ID: #ST-9902', time: '2m ago', color: '#52C41A', bg: '#F6FFED' },
-    { id: 2, type: 'backup', icon: '☁️', title: 'Server backup completed', desc: 'Weekly routine backup', time: '45m ago', color: '#1890FF', bg: '#E6F7FF' },
-    { id: 3, type: 'policy', icon: '🛡️', title: 'Policy updated', desc: 'Revised student handbook v2.4', time: '2h ago', color: '#FAAD14', bg: '#FFFBE6' },
-    { id: 4, type: 'alert', icon: '⚠️', title: 'Login failure detected', desc: 'Multiple attempts from IP 192.168.1.1', time: '4h ago', color: '#FF4D4F', bg: '#FFF1F0' },
-    { id: 5, type: 'config', icon: '⚙️', title: 'Config change', desc: 'SMTP settings modified by admin', time: '6h ago', color: '#595959', bg: '#F5F5F5' },
-    { id: 6, type: 'user', icon: '👤', title: 'New user registered', desc: 'Student ID: #ST-9903', time: '8h ago', color: '#52C41A', bg: '#F6FFED' },
-    { id: 7, type: 'resource', icon: '🗂️', title: 'Resource flagged', desc: 'CS101 Midterm Masterclass', time: '12h ago', color: '#FAAD14', bg: '#FFFBE6' },
-    { id: 8, type: 'alert', icon: '⚠️', title: 'High CPU usage', desc: 'Server reached 95% CPU load', time: '1d ago', color: '#FF4D4F', bg: '#FFF1F0' },
-  ];
 
   const [stats, setStats] = useState({ totalStudents: '12,450', activeTasks: 856, resourceUploads: '3,210', systemAlerts: 5 });
   const [systemLogs, setSystemLogs] = useState([]);

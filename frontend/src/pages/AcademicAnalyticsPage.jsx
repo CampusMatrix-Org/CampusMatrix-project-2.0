@@ -95,14 +95,6 @@ function AcademicAnalyticsPage() {
                 <h2 className="metric-value">112</h2>
                 <div className="progress-bar-bg"><div className="progress-bar-fill" style={{width: '93%'}}></div></div>
               </div>
-
-              <div className="metric-card">
-                <div className="metric-header">
-                  <span className="metric-title">Ranking</span>
-                  <span className="metric-trend positive">+2%</span>
-                </div>
-                <h2 className="metric-value">Top 5%</h2>
-              </div>
             </div>
 
             {/* Charts Section */}

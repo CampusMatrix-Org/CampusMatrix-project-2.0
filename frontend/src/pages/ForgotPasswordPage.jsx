@@ -7,17 +7,27 @@ function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [resetUrl, setResetUrl] = useState('');
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e) => {
-    e.preventDefault(); setLoading(true); setError(''); setMessage('');
+    e.preventDefault(); 
+    setLoading(true); 
+    setError(''); 
+    setMessage('');
+    setResetUrl('');
+
     try {
       const response = await api.post('/auth/forgot-password', { email });
-      if (response.data.success) { setMessage("Success! We've sent password reset instructions to your email."); setEmail(''); }
-    } catch (err) { 
-      console.warn('Forgot password API failed. Simulating success fallback.', err);
-      setMessage("Success! We've sent password reset instructions to your email. (Simulated)"); 
-      setEmail(''); 
+      if (response.data.success) { 
+        setMessage("Success! Password reset instructions have been generated."); 
+        if (response.data.resetUrl) {
+          setResetUrl(response.data.resetUrl);
+        }
+        setEmail(''); 
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || 'Something went wrong. Please try again.');
     } finally { 
       setLoading(false); 
     }
@@ -40,6 +50,19 @@ function ForgotPasswordPage() {
           <p className="auth-form-subtitle">No worries, we'll send you reset instructions.</p>
           {error && <div className="auth-error-message">{error}</div>}
           {message && <div className="auth-success-message">{message}</div>}
+          {resetUrl && (
+            <div style={{ marginTop: '14px', marginBottom: '14px', padding: '12px', background: '#E3F2FD', borderRadius: '10px', border: '1px solid #90CAF9' }}>
+              <p style={{ margin: '0 0 8px 0', fontSize: '0.82rem', color: '#0D47A1', fontWeight: '600' }}>
+                🔗 Direct Reset Link (Development/QA):
+              </p>
+              <a 
+                href={resetUrl} 
+                style={{ display: 'inline-block', padding: '8px 14px', background: '#1976D2', color: '#fff', borderRadius: '8px', textDecoration: 'none', fontWeight: '600', fontSize: '0.82rem' }}
+              >
+                Reset Password Now &rarr;
+              </a>
+            </div>
+          )}
           <form onSubmit={handleSubmit}>
             <div className="auth-input-group" style={{ textAlign: 'left' }}>
               <label>Email</label>

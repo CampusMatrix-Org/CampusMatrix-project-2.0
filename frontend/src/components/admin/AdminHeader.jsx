@@ -57,11 +57,12 @@ function AdminHeader() {
   };
 
   const getInitials = (name) => {
-    const parts = name.trim().split(' ');
+    if (!name || typeof name !== 'string') return 'AU';
+    const parts = name.trim().split(' ').filter(Boolean);
     if (parts.length >= 2) {
       return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
     }
-    return name.substring(0, 2).toUpperCase();
+    return name.substring(0, 2).toUpperCase() || 'AU';
   };
 
   return (
@@ -158,10 +159,10 @@ function AdminHeader() {
         >
           <div className="profile-info" style={{ textAlign: 'right', marginRight: '12px' }}>
             <h4 className="profile-name" style={{ margin: 0, fontSize: '14px', color: isDarkMode ? '#FFF' : '#1A1A1A' }}>
-              {adminData.fullName}
+              {adminData?.fullName || 'Admin User'}
             </h4>
             <p className="profile-degree" style={{ margin: 0, fontSize: '12px', color: '#888' }}>
-              {adminData.email}
+              {adminData?.email || 'admin@campusmatrix.edu'}
             </p>
           </div>
           
@@ -170,10 +171,10 @@ function AdminHeader() {
             color: '#E64A19', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold', fontSize: '14px',
             overflow: 'hidden' 
           }}>
-            {adminData.profilePhoto ? (
+            {adminData?.profilePhoto ? (
               <img src={adminData.profilePhoto} alt="Admin" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
             ) : (
-              getInitials(adminData.fullName)
+              getInitials(adminData?.fullName)
             )}
           </div>
         </div>

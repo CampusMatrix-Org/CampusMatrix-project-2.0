@@ -1,18 +1,25 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSettings } from '../../context/SettingsContext';
+import { useAuth } from '../../context/AuthContext';
 import api from '../../services/api';
 
 function WelcomeBanner() {
   const navigate = useNavigate();
-  const { t } = useSettings();
+  const { t, language } = useSettings();
+  const { user } = useAuth();
   const [stats, setStats] = useState({ pendingAssignments: 3, gpa: 3.8 });
 
   useEffect(() => {
     const fetchStats = async () => {
       try {
         const response = await api.get('/dashboard/me');
-        if (response.data) setStats(response.data);
+        if (response.data) {
+          setStats({
+            pendingAssignments: typeof response.data.pendingAssignments === 'number' ? response.data.pendingAssignments : 0,
+            gpa: response.data.gpa ?? 3.8
+          });
+        }
       } catch (err) {
         console.warn('Failed to fetch dashboard stats. Using fallback.', err);
       }
@@ -20,10 +27,17 @@ function WelcomeBanner() {
     fetchStats();
   }, []);
 
+  const displayName = user?.fullName || 'Student';
+  const welcomeTitle = language === 'si'
+    ? `නැවත සාදරයෙන් පිළිගනිමු, ${displayName}! 👋`
+    : language === 'ta'
+    ? `மீண்டும் வருக, ${displayName}! 👋`
+    : `Welcome back, ${displayName}! 👋`;
+
   return (
     <div className="welcome-banner">
       <div className="banner-content">
-        <h2>{t('welcomeTitle')}</h2>
+        <h2>{welcomeTitle}</h2>
         <p>{t('welcomeSubtitle1')}<strong>{stats.pendingAssignments}{t('welcomeSubtitle2')}</strong>{t('welcomeSubtitle3')}<br/>{t('welcomeGpa')}<strong>{stats.gpa}</strong>{t('welcomeGpaEnd')}</p>
         <div className="banner-buttons">
           <button className="btn primary-btn btn-white" onClick={() => navigate('/exam-countdown')}>{t('viewExamSchedule')}</button>

@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import axios from "axios";
 import Flashcard from "../models/Flashcard.js";
 import ChatSession from "../models/ChatSession.js";
@@ -71,9 +72,11 @@ export const generateFlashcards = async (req, res) => {
 export const getFlashcards = async (req, res) => {
   try {
     const cards = await Flashcard.find({ userId: req.user.id });
-    const formatted = cards.map((c, i) => ({
-      id: c._id,
+    const formatted = cards.map((c) => ({
+      id: c._id.toString(),
+      _id: c._id.toString(),
       deck: c.subject || "General",
+      subject: c.subject || "General",
       question: c.question,
       answer: c.answer
     }));
@@ -84,21 +87,95 @@ export const getFlashcards = async (req, res) => {
 };
 
 /**
- * @desc    Save flashcards array
+ * @desc    Save flashcards array or single flashcard
  * @route   POST /api/v1/flashcards
  */
 export const saveFlashcards = async (req, res) => {
   try {
-    const cardsArray = req.body; // Expects an array of flashcards
-    const toSave = cardsArray.map(c => ({
-      question: c.question,
-      answer: c.answer,
-      subject: c.deck || "General",
-      userId: req.user.id
-    }));
+    const body = req.body;
+    let cardsArray = [];
 
-    await Flashcard.insertMany(toSave);
-    res.status(201).json({ success: true, message: "Flashcards saved successfully" });
+    if (Array.isArray(body)) {
+      cardsArray = body;
+    } else if (body && Array.isArray(body.cards)) {
+      cardsArray = body.cards;
+    } else if (body && body.question) {
+      cardsArray = [body];
+    }
+
+    if (cardsArray.length === 0) {
+      return res.status(400).json({ success: false, message: "No flashcards provided" });
+    }
+
+    const savedCards = [];
+    for (const c of cardsArray) {
+      const cardId = c.id || c._id;
+      if (cardId && mongoose.Types.ObjectId.isValid(cardId)) {
+        const updated = await Flashcard.findOneAndUpdate(
+          { _id: cardId, userId: req.user.id },
+          {
+            question: c.question,
+            answer: c.answer,
+            subject: c.deck || c.subject || "General"
+          },
+          { new: true }
+        );
+        if (updated) {
+          savedCards.push(updated);
+          continue;
+        }
+      }
+
+      const created = await Flashcard.create({
+        question: c.question,
+        answer: c.answer,
+        subject: c.deck || c.subject || "General",
+        userId: req.user.id
+      });
+      savedCards.push(created);
+    }
+
+    res.status(201).json({
+      success: true,
+      message: "Flashcards saved successfully",
+      data: savedCards
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+/**
+ * @desc    Update a flashcard
+ * @route   PUT /api/v1/flashcards/:id
+ */
+export const updateFlashcard = async (req, res) => {
+  try {
+    const { question, answer, deck, subject } = req.body;
+    const card = await Flashcard.findOneAndUpdate(
+      { _id: req.params.id, userId: req.user.id },
+      {
+        question,
+        answer,
+        subject: deck || subject || "General"
+      },
+      { new: true }
+    );
+
+    if (!card) {
+      return res.status(404).json({ success: false, message: "Flashcard not found" });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Flashcard updated successfully",
+      data: {
+        id: card._id.toString(),
+        deck: card.subject,
+        question: card.question,
+        answer: card.answer
+      }
+    });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
@@ -110,7 +187,7 @@ export const saveFlashcards = async (req, res) => {
  */
 export const deleteFlashcard = async (req, res) => {
   try {
-    await Flashcard.findByIdAndDelete(req.params.id);
+    await Flashcard.findOneAndDelete({ _id: req.params.id, userId: req.user.id });
     res.status(200).json({ success: true, message: "Flashcard deleted" });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
@@ -118,7 +195,7 @@ export const deleteFlashcard = async (req, res) => {
 };
 
 /**
- * @desc    Generate a structured study plan using AI
+ * @desc    Generate a structured study plan using AI with distributed timeline
  * @route   POST /api/v1/ai/study-plan/generate
  */
 export const generateStudyPlan = async (req, res) => {
@@ -128,9 +205,20 @@ export const generateStudyPlan = async (req, res) => {
     const apiKey = process.env.GROQ_API_KEY;
     const modelUrl = "https://api.groq.com/openai/v1/chat/completions";
 
+    const startDateStr = new Date().toISOString().split('T')[0];
+
     const prompt = `
-      Act as an academic planner. Create a study plan based on:
-      Target Date: ${targetDate}, Intensity: ${intensity}, Commitment: ${commitment}.
+      Act as an expert academic planner. Create a structured study plan based on:
+      Start Date: ${startDateStr}
+      Target Exam Date: ${targetDate}
+      Intensity: ${intensity || 'Moderate'}
+      Daily Commitment: ${commitment || '3 - 4 Hours'}.
+      
+      CRITICAL INSTRUCTION:
+      You MUST distribute the tasks across the timeline between ${startDateStr} and ${targetDate}.
+      DO NOT assign every task to the final target date (${targetDate})! Spread them evenly across days and weeks.
+      Each task must have a distinct, realistic "dueDate" (in YYYY-MM-DD format) chronologically leading up to ${targetDate}.
+
       Output a valid JSON object with a key named "tasks" containing an array of task objects.
       Each item in the array must strictly match this format:
       {
@@ -139,7 +227,7 @@ export const generateStudyPlan = async (req, res) => {
         "description": "string",
         "status": "to-do",
         "priority": "medium",
-        "dueDate": "${targetDate || new Date().toISOString()}",
+        "dueDate": "YYYY-MM-DD",
         "type": "task",
         "target": "A"
       }
@@ -167,17 +255,39 @@ export const generateStudyPlan = async (req, res) => {
     const parsedData = JSON.parse(response.data.choices[0].message.content);
     const tasks = parsedData.tasks || parsedData.plan || [];
 
-    // Map each item to guarantee integer id as requested by OpenAPI
-    const formattedTasks = tasks.map((task, idx) => ({
-      id: task.id || Date.now() + idx,
-      title: task.title || "Study Session",
-      description: task.description || "",
-      status: task.status || "to-do",
-      priority: task.priority || "medium",
-      dueDate: task.dueDate || targetDate,
-      type: task.type || "task",
-      target: task.target || ""
-    }));
+    // Calculate spread interval
+    const startDate = new Date();
+    const endDate = new Date(targetDate);
+    const totalDiffMs = endDate.getTime() - startDate.getTime();
+    const totalDays = Math.max(1, Math.round(totalDiffMs / (1000 * 60 * 60 * 24)));
+    const taskCount = Math.max(1, tasks.length);
+    const intervalDays = Math.max(1, Math.floor(totalDays / (taskCount + 1)));
+
+    // Map and guarantee distributed due dates across timeline
+    const targetDateFormatted = targetDate.includes('T') ? targetDate.split('T')[0] : targetDate;
+    const allSameDate = tasks.length > 1 && tasks.every(t => (t.dueDate || '').startsWith(targetDateFormatted));
+
+    const formattedTasks = tasks.map((task, idx) => {
+      let finalDueDate = task.dueDate;
+
+      if (!finalDueDate || allSameDate) {
+        const stepDate = new Date(startDate);
+        const addedDays = Math.min(totalDays - 1, (idx + 1) * intervalDays);
+        stepDate.setDate(stepDate.getDate() + addedDays);
+        finalDueDate = stepDate.toISOString().split('T')[0];
+      }
+
+      return {
+        id: task.id || Date.now() + idx,
+        title: task.title || "Study Session",
+        description: task.description || "",
+        status: task.status || "to-do",
+        priority: task.priority || "medium",
+        dueDate: finalDueDate,
+        type: task.type || "task",
+        target: task.target || ""
+      };
+    });
 
     res.status(200).json(formattedTasks);
   } catch (error) {
@@ -202,14 +312,14 @@ export const handleAIChat = async (req, res) => {
     }
 
     let session;
-    if (sessionId) {
+    if (sessionId && mongoose.Types.ObjectId.isValid(sessionId)) {
       session = await ChatSession.findOne({ _id: sessionId, user: req.user._id });
     }
 
     if (!session) {
       session = new ChatSession({
         user: req.user._id,
-        title: messages[0].content.substring(0, 30) + "...",
+        title: (messages[0]?.content || "Conversation").substring(0, 30) + "...",
         messages: []
       });
     }
@@ -324,6 +434,9 @@ export const createChatSession = async (req, res) => {
  */
 export const getChatSessionById = async (req, res) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(404).json({ success: false, message: "Session not found" });
+    }
     const session = await ChatSession.findOne({ _id: req.params.id, user: req.user._id });
     if (!session) {
       return res.status(404).json({ success: false, message: "Session not found" });
@@ -347,6 +460,9 @@ export const getChatSessionById = async (req, res) => {
  */
 export const deleteChatSession = async (req, res) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(404).json({ success: false, message: "Session not found" });
+    }
     const session = await ChatSession.findOneAndDelete({ _id: req.params.id, user: req.user._id });
     if (!session) {
       return res.status(404).json({ success: false, message: "Session not found" });

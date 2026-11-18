@@ -2,7 +2,7 @@ import Task from '../models/Task.js';
 
 const ALLOWED_FIELDS = [
   'title', 'description', 'type', 'target',
-  'courseId', 'courseName', 'dueDate', 'priority', 'status'
+  'courseId', 'courseName', 'dueDate', 'dueTime', 'priority', 'status'
 ];
 
 // userId, _id wage fields client ta wenas karanna denne nෑ

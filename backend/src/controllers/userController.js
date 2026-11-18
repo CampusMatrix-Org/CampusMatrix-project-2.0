@@ -74,3 +74,53 @@ export const updateMyPreferences = async (req, res) => {
     });
   }
 };
+
+// PUT /users/me
+export const updateMyProfile = async (req, res) => {
+  try {
+    const { fullName, degree, bio, avatar } = req.body;
+    const user = await User.findById(req.user._id);
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: 'User not found'
+      });
+    }
+
+    if (fullName && fullName.trim()) {
+      user.fullName = fullName.trim();
+    }
+    if (degree !== undefined) {
+      user.degree = degree.trim();
+    }
+    if (bio !== undefined) {
+      user.bio = bio.trim();
+    }
+    if (avatar !== undefined) {
+      user.avatar = avatar;
+    }
+
+    await user.save();
+
+    res.status(200).json({
+      success: true,
+      message: 'Profile updated successfully',
+      data: {
+        _id: user._id,
+        fullName: user.fullName,
+        email: user.email,
+        degree: user.degree,
+        bio: user.bio,
+        avatar: user.avatar,
+        role: user.role
+      }
+    });
+  } catch (error) {
+    console.error('UPDATE PROFILE ERROR:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server error'
+    });
+  }
+};

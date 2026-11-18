@@ -1,10 +1,23 @@
 import express from 'express';
-import { getNotifications, updateNotification } from '../controllers/notificationController.js';
+import {
+  getNotifications,
+  createNotification,
+  markAllNotificationsRead,
+  updateNotification,
+  deleteNotification
+} from '../controllers/notificationController.js';
 import { protect } from '../middlewares/authMiddleware.js';
 
 const router = express.Router();
 
-router.get('/', protect, getNotifications);
-router.put('/:id', protect, updateNotification);
+router.route('/')
+  .get(protect, getNotifications)
+  .post(protect, createNotification);
+
+router.put('/read-all', protect, markAllNotificationsRead);
+
+router.route('/:id')
+  .put(protect, updateNotification)
+  .delete(protect, deleteNotification);
 
 export default router;

@@ -20,9 +20,20 @@ const fallbackGoals = [
   { title: 'Open Source Contribution', progress: '15%', color: '#0984E3' }
 ];
 
+const fallbackYearlyGoals = [
+  { title: 'Complete 30 Credit Units', progress: '75%', color: '#0984E3' },
+  { title: 'Maintain GPA above 3.7', progress: '90%', color: '#FF7043' },
+  { title: 'Publish 1 Research Paper', progress: '50%', color: '#6C5CE7' },
+  { title: 'Complete Industry Internship', progress: '100%', color: '#00B894' },
+  { title: 'Learn Cloud Architecture (AWS)', progress: '60%', color: '#FDCB6E' },
+  { title: 'Contribute to Open Source Projects', progress: '40%', color: '#E17055' }
+];
+
 function SemesterGoals() {
   const { t } = useSettings();
+  const [activeTab, setActiveTab] = useState('semester');
   const [goals, setGoals] = useState([]);
+  const [yearlyGoals, setYearlyGoals] = useState([]);
   const [stats, setStats] = useState({ gpa: 3.8, credits: 18 });
 
   useEffect(() => {
@@ -31,25 +42,64 @@ function SemesterGoals() {
         const response = await api.get('/dashboard/me');
         if (response.data) {
           setGoals(response.data.goals || fallbackGoals);
+          setYearlyGoals(response.data.yearlyGoals?.length ? response.data.yearlyGoals : fallbackYearlyGoals);
           setStats({ gpa: response.data.gpa || 3.8, credits: response.data.credits || 18 });
         }
       } catch (err) {
         console.warn('Failed to fetch semester goals. Using fallback.', err);
         setGoals(fallbackGoals);
+        setYearlyGoals(fallbackYearlyGoals);
       }
     };
     fetchGoals();
   }, []);
 
+  const displayedGoals = activeTab === 'semester' ? goals : yearlyGoals;
+
   return (
     <div className="widget-card flex-col">
-      <div className="widget-header">
-        <h3>{t('semesterGoals')}</h3>
-        <span className="subtitle-tag">{t('spring2026')}</span>
+      <div className="widget-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div style={{ display: 'flex', gap: '4px', background: '#F5F5F5', padding: '3px', borderRadius: '10px' }}>
+          <button
+            type="button"
+            onClick={() => setActiveTab('semester')}
+            style={{
+              border: 'none',
+              background: activeTab === 'semester' ? '#FF7043' : 'transparent',
+              color: activeTab === 'semester' ? '#FFFFFF' : '#666',
+              borderRadius: '8px',
+              padding: '4px 10px',
+              fontSize: '0.82rem',
+              fontWeight: '700',
+              cursor: 'pointer',
+              transition: 'all 0.2s'
+            }}
+          >
+            {t('semesterGoals')}
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('yearly')}
+            style={{
+              border: 'none',
+              background: activeTab === 'yearly' ? '#FF7043' : 'transparent',
+              color: activeTab === 'yearly' ? '#FFFFFF' : '#666',
+              borderRadius: '8px',
+              padding: '4px 10px',
+              fontSize: '0.82rem',
+              fontWeight: '700',
+              cursor: 'pointer',
+              transition: 'all 0.2s'
+            }}
+          >
+            Yearly Goals
+          </button>
+        </div>
+        <span className="subtitle-tag">{activeTab === 'semester' ? t('spring2026') : '2025/2026'}</span>
       </div>
       
       <div className="widget-scroll-area">
-        {goals.map((goal, index) => (
+        {displayedGoals.map((goal, index) => (
           <div className="goal-item" key={index}>
             <div className="goal-info">
               <span>{goal.title}</span>

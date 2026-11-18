@@ -37,7 +37,8 @@ function AdminRegisterPage() {
       const response = await api.post('/auth/register', {
         fullName: formData.fullName,
         email: formData.email,
-        password: formData.password
+        password: formData.password,
+        role: 'Admin'
       });
 
       if (response.status === 201 || response.data?.success) {
@@ -72,6 +73,10 @@ function AdminRegisterPage() {
         <div className="auth-form-container">
           <h2 className="auth-form-title">Admin Registration</h2>
           <p className="auth-form-subtitle">Enter your details to register as an Administrator</p>
+          
+          <div style={{ background: '#E8F5E9', border: '1px solid #A5D6A7', borderRadius: '8px', padding: '10px 14px', marginBottom: '16px', fontSize: '0.82rem', color: '#1B5E20' }}>
+            🛡️ <strong>Administrator Portal:</strong> Registered accounts are granted full Administrator privileges immediately. No Super Admin approval is required.
+          </div>
           
           {error && <div className="auth-error-message">{error}</div>}
           {success && <div className="auth-success-message">{success}</div>}
@@ -128,6 +133,9 @@ function AdminRegisterPage() {
                   )}
                 </button>
               </div>
+              <small style={{ color: '#8899aa', fontSize: '0.75rem', marginTop: '4px', display: 'block' }}>
+                Must be at least 8 characters with letters and numbers (e.g. Pass1234)
+              </small>
             </div>
 
             <div className="auth-input-group">

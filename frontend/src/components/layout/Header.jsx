@@ -3,14 +3,32 @@ import { useNavigate } from 'react-router-dom';
 import './Layout.css';
 import { useSettings } from '../../context/SettingsContext';
 import { useTasks } from '../../context/TaskContext';
+import { useAuth } from '../../context/AuthContext';
+import api from '../../services/api';
 
 function Header() {
   const { t, isMobileMenuOpen, setIsMobileMenuOpen } = useSettings();
   const navigate = useNavigate();
   const { tasks } = useTasks();
+  const { user } = useAuth();
   const [searchTerm, setSearchTerm] = useState('');
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [unreadNotifCount, setUnreadNotifCount] = useState(0);
   const searchRef = useRef(null);
+
+  useEffect(() => {
+    const fetchUnread = async () => {
+      try {
+        const res = await api.get('/notifications');
+        const list = Array.isArray(res.data) ? res.data : [];
+        const unread = list.filter(n => !n.read && !n.isRead).length;
+        setUnreadNotifCount(unread);
+      } catch (err) {
+        console.warn('Could not fetch unread notification count in Header', err);
+      }
+    };
+    fetchUnread();
+  }, []);
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -87,16 +105,19 @@ function Header() {
       </div>
 
       <div className="header-right">
-        <button className="notification-btn" onClick={() => navigate('/notifications')}>
-          🔔 <span className="notification-dot"></span>
+        <button className="notification-btn" onClick={() => navigate('/notifications')} title="Notifications">
+          🔔 {unreadNotifCount > 0 && <span className="notification-dot">{unreadNotifCount > 9 ? '9+' : unreadNotifCount}</span>}
         </button>
         <div className="profile-section" onClick={() => navigate('/profile')} style={{ cursor: 'pointer' }}>
           <div className="profile-info">
-            <h4 className="profile-name">Jeewantha</h4>
-            <p className="profile-degree">Software Engineering</p>
+            <h4 className="profile-name">{user?.fullName || 'Student'}</h4>
+            <p className="profile-degree">{user?.degree || (user?.role === 'Admin' ? 'Administrator' : 'Student')}</p>
           </div>
           <div className="profile-avatar">
-            <img src="https://ui-avatars.com/api/?name=Jeewantha&background=FF7043&color=fff" alt="Profile" />
+            <img 
+              src={user?.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(user?.fullName || 'Student')}&background=FF7043&color=fff`} 
+              alt={user?.fullName || 'Profile'} 
+            />
           </div>
         </div>
       </div>

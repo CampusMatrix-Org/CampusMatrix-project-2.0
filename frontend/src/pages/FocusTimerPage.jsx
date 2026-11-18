@@ -2,12 +2,26 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Sidebar from '../components/layout/Sidebar';
 import Header from '../components/layout/Header';
+import { useTasks } from '../context/TaskContext';
 import api from '../services/api';
 import './FocusTimerPage.css';
 import './DashboardPage.css';
 
 function FocusTimerPage() {
   const navigate = useNavigate();
+  const { tasks, addTask } = useTasks();
+
+  // Task Integration
+  const [currentTask, setCurrentTask] = useState({
+    title: 'Self-Directed Study Session',
+    totalSessions: 4,
+    completedSessions: 0
+  });
+  const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
+  const [taskSelectMode, setTaskSelectMode] = useState('existing'); // 'existing' or 'new'
+  const [selectedExistingTaskId, setSelectedExistingTaskId] = useState('');
+  const [customTaskTitle, setCustomTaskTitle] = useState('');
+  const [customTaskSessions, setCustomTaskSessions] = useState(4);
 
   // Settings State
   const [settings, setSettings] = useState({
@@ -63,6 +77,12 @@ function FocusTimerPage() {
       alert(`${mode === 'focus' ? 'Focus session' : 'Break'} completed!`);
       
       // Auto-switch logic could go here
+      if (mode === 'focus') {
+        setCurrentTask(prev => ({
+          ...prev,
+          completedSessions: Math.min(prev.totalSessions, prev.completedSessions + 1)
+        }));
+      }
       if (mode === 'focus' && settings.autoBreak) {
         handleModeSwitch('shortBreak');
       } else if (mode !== 'focus' && settings.autoFocus) {
@@ -79,6 +99,42 @@ function FocusTimerPage() {
     if (mode === 'focus') setTimeLeft(settings.focus * 60);
     if (mode === 'shortBreak') setTimeLeft(settings.shortBreak * 60);
     if (mode === 'longBreak') setTimeLeft(settings.longBreak * 60);
+  };
+
+  const handleSaveTaskSelection = (e) => {
+    e.preventDefault();
+    if (taskSelectMode === 'existing') {
+      const found = tasks.find(t => (t.id || t._id)?.toString() === selectedExistingTaskId);
+      if (found) {
+        setCurrentTask({
+          title: found.title,
+          totalSessions: parseInt(customTaskSessions) || 4,
+          completedSessions: 0
+        });
+      }
+    } else {
+      if (!customTaskTitle.trim()) return;
+      const title = customTaskTitle.trim();
+      const sessionsCount = parseInt(customTaskSessions) || 4;
+      setCurrentTask({
+        title,
+        totalSessions: sessionsCount,
+        completedSessions: 0
+      });
+      try {
+        addTask({
+          title,
+          description: 'Added from Focus Timer',
+          priority: 'medium',
+          type: 'task',
+          status: 'in-progress'
+        });
+      } catch (err) {
+        console.warn('Could not add task to TaskContext', err);
+      }
+      setCustomTaskTitle('');
+    }
+    setIsTaskModalOpen(false);
   };
 
   const formatTime = (seconds) => {
@@ -160,9 +216,18 @@ function FocusTimerPage() {
               </div>
 
               {/* Task Label */}
-              <div className="timer-task-label">
-                <span className="task-icon">💼</span> UI Design Project Dashboard
-                <div className="task-session">Session 1 of 4</div>
+              <div 
+                className="timer-task-label" 
+                onClick={() => setIsTaskModalOpen(true)}
+                style={{ cursor: 'pointer', padding: '10px 18px', borderRadius: '12px' }}
+                title="Click to select or add task"
+              >
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
+                  <span className="task-icon">💼</span>
+                  <span style={{ fontWeight: 700 }}>{currentTask.title}</span>
+                  <span style={{ fontSize: '0.8rem', color: '#FF7043', textDecoration: 'underline', marginLeft: '6px' }}>Change Task</span>
+                </div>
+                <div className="task-session">Session {currentTask.completedSessions + 1} of {currentTask.totalSessions}</div>
               </div>
 
             </div>
@@ -246,6 +311,93 @@ function FocusTimerPage() {
               <button className="btn-cancel" onClick={() => setIsSettingsOpen(false)}>Cancel</button>
               <button className="btn-save" onClick={saveSettings}>Save Settings</button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Task Selection / Creation Modal */}
+      {isTaskModalOpen && (
+        <div className="modal-overlay" onClick={() => setIsTaskModalOpen(false)}>
+          <div className="modal-content settings-modal-box" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '480px' }}>
+            <div className="settings-modal-header">
+              <h3>Select or Add Focus Task</h3>
+              <button className="close-btn" onClick={() => setIsTaskModalOpen(false)}>✕</button>
+            </div>
+            
+            <form onSubmit={handleSaveTaskSelection}>
+              <div className="settings-modal-body">
+                <div style={{ display: 'flex', gap: '10px', marginBottom: '20px' }}>
+                  <button 
+                    type="button" 
+                    className={`timer-tab ${taskSelectMode === 'existing' ? 'active' : ''}`}
+                    onClick={() => setTaskSelectMode('existing')}
+                    style={{ flex: 1, padding: '8px' }}
+                  >
+                    Pick Existing Task
+                  </button>
+                  <button 
+                    type="button" 
+                    className={`timer-tab ${taskSelectMode === 'new' ? 'active' : ''}`}
+                    onClick={() => setTaskSelectMode('new')}
+                    style={{ flex: 1, padding: '8px' }}
+                  >
+                    + Create New Task
+                  </button>
+                </div>
+
+                {taskSelectMode === 'existing' ? (
+                  <div className="settings-group">
+                    <label className="settings-group-label">SELECT PENDING TASK</label>
+                    {tasks.length === 0 ? (
+                      <p style={{ color: '#888', fontSize: '0.9rem' }}>No existing tasks found. Switch to "+ Create New Task" above!</p>
+                    ) : (
+                      <select 
+                        value={selectedExistingTaskId} 
+                        onChange={(e) => setSelectedExistingTaskId(e.target.value)}
+                        style={{ width: '100%', padding: '12px', borderRadius: '12px', border: '1px solid #EAEAEA', fontSize: '0.95rem' }}
+                      >
+                        <option value="">-- Choose a task to focus on --</option>
+                        {tasks.filter(t => t.status !== 'completed').map(t => (
+                          <option key={t.id || t._id} value={(t.id || t._id).toString()}>
+                            {t.title} ({t.priority} priority)
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                  </div>
+                ) : (
+                  <div className="settings-group">
+                    <label className="settings-group-label">TASK TITLE</label>
+                    <input 
+                      type="text" 
+                      placeholder="e.g. Chapter 4 Algorithms Review" 
+                      value={customTaskTitle} 
+                      onChange={(e) => setCustomTaskTitle(e.target.value)}
+                      style={{ width: '100%', padding: '12px', borderRadius: '12px', border: '1px solid #EAEAEA', fontSize: '0.95rem', marginBottom: '15px' }}
+                      required={taskSelectMode === 'new'}
+                    />
+                  </div>
+                )}
+
+                <div className="settings-group" style={{ marginTop: '15px' }}>
+                  <label className="settings-group-label">ESTIMATED POMODORO SESSIONS</label>
+                  <div className="d-input" style={{ width: '120px' }}>
+                    <input 
+                      type="number" 
+                      min="1" 
+                      max="16" 
+                      value={customTaskSessions} 
+                      onChange={(e) => setCustomTaskSessions(e.target.value)} 
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="settings-modal-footer">
+                <button type="button" className="btn-cancel" onClick={() => setIsTaskModalOpen(false)}>Cancel</button>
+                <button type="submit" className="btn-save">Set as Focus Task</button>
+              </div>
+            </form>
           </div>
         </div>
       )}

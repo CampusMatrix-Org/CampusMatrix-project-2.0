@@ -39,6 +39,7 @@ function FlashcardsPage() {
         isOpen={isModalOpen} 
         onClose={() => setIsModalOpen(false)} 
         editData={editingCard}
+        onSaved={() => window.dispatchEvent(new Event('flashcards-updated'))}
       />
     </div>
   );

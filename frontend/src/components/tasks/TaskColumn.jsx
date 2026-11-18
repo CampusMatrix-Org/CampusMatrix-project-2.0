@@ -10,7 +10,9 @@ function TaskColumn({ title, tasks, status, onDropTask }) {
   const onDrop = (e) => {
     e.preventDefault();
     const taskId = e.dataTransfer.getData('taskId');
-    onDropTask(parseInt(taskId, 10), status);
+    if (taskId) {
+      onDropTask(taskId, status);
+    }
   };
 
   return (
@@ -20,7 +22,7 @@ function TaskColumn({ title, tasks, status, onDropTask }) {
       </div>
       <div className="column-content scrollable">
         {tasks.map((task) => (
-          <TaskCard key={task.id} task={task} />
+          <TaskCard key={task.id || task._id} task={task} />
         ))}
       </div>
     </div>

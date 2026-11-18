@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Sidebar from '../components/layout/Sidebar';
 import Header from '../components/layout/Header';
+import api from '../services/api';
 import './ChangePasswordPage.css';
 import './DashboardPage.css';
 
@@ -24,17 +25,16 @@ const EyeOffIcon = () => (
 function ChangePasswordPage() {
   const navigate = useNavigate();
 
-  // Form States
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-
-  // Visibility States (ඇහැ ලකුණ ඔබද්දී අකුරු පේන/නොපේන එක)
   const [showCurrent, setShowCurrent] = useState(false);
   const [showNew, setShowNew] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
 
-  // Password Strength Logic
   const getStrength = (password) => {
     if (!password) return { label: '', percent: 0, color: 'transparent' };
     let strength = 0;
@@ -50,19 +50,43 @@ function ChangePasswordPage() {
 
   const strength = getStrength(newPassword);
 
-  const handleUpdate = () => {
-    if (newPassword !== confirmPassword) {
-      alert("Passwords do not match!");
+  const handleUpdate = async () => {
+    setError('');
+    setSuccess('');
+
+    if (!currentPassword || !newPassword || !confirmPassword) {
+      setError('All fields are required.');
       return;
     }
-    // මෙතනින් Backend API එකට යවන්න පුළුවන්
-    alert('Password updated successfully!');
-    navigate('/profile'); // Save උනාට පස්සේ Profile එකට යනවා
+
+    if (newPassword !== confirmPassword) {
+      setError('New passwords do not match!');
+      return;
+    }
+
+    if (newPassword.length < 8 || !/[a-zA-Z]/.test(newPassword) || !/[0-9]/.test(newPassword)) {
+      setError('New password must be at least 8 characters with letters and numbers.');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const response = await api.put('/auth/change-password', { currentPassword, newPassword });
+      if (response.data.success) {
+        setSuccess('Password changed successfully!');
+        setCurrentPassword('');
+        setNewPassword('');
+        setConfirmPassword('');
+        setTimeout(() => navigate('/profile'), 1500);
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to change password. Please try again.');
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleCancel = () => {
-    navigate('/profile'); // Cancel කරාමත් Profile එකට යනවා
-  };
+  const handleCancel = () => navigate('/profile');
 
   return (
     <div className="dashboard-layout">
@@ -73,7 +97,6 @@ function ChangePasswordPage() {
         <div className="page-content">
           <div className="cp-container">
             
-            {/* Clickable Breadcrumb */}
             <div className="cp-breadcrumb">
               <span className="cp-link" onClick={() => navigate('/profile')}>Personal Information</span>
               <span className="cp-separator"> &gt; </span>
@@ -84,6 +107,9 @@ function ChangePasswordPage() {
               <div className="cp-header">
                 <h2>Change Password</h2>
               </div>
+
+              {error && <div style={{ background: '#fff0f0', border: '1px solid #ffcdd2', color: '#c0392b', padding: '12px 16px', borderRadius: '8px', marginBottom: '16px', fontSize: '0.9rem' }}>{error}</div>}
+              {success && <div style={{ background: '#f0fff4', border: '1px solid #c3e6cb', color: '#155724', padding: '12px 16px', borderRadius: '8px', marginBottom: '16px', fontSize: '0.9rem' }}>{success}</div>}
 
               <div className="cp-form">
                 
@@ -155,8 +181,10 @@ function ChangePasswordPage() {
 
               {/* Actions */}
               <div className="cp-actions">
-                <button className="cp-btn-update" onClick={handleUpdate}>Update Password</button>
-                <button className="cp-btn-cancel" onClick={handleCancel}>Cancel</button>
+                <button className="cp-btn-update" onClick={handleUpdate} disabled={loading}>
+                  {loading ? 'Updating...' : 'Update Password'}
+                </button>
+                <button className="cp-btn-cancel" onClick={handleCancel} disabled={loading}>Cancel</button>
               </div>
 
             </div>

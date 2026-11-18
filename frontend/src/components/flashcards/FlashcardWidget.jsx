@@ -18,37 +18,47 @@ function FlashcardWidget({ onEditClick }) {
   const [cardToDelete, setCardToDelete] = useState(null);
   const [newAiCount, setNewAiCount] = useState(0);
 
+  const fetchCards = async () => {
+    try {
+      const response = await api.get('/flashcards');
+      const raw = Array.isArray(response.data) ? response.data : (response.data?.data || []);
+      const apiCards = raw.map(c => ({
+        id: c.id || c._id,
+        _id: c._id || c.id,
+        deck: c.deck || c.subject || 'General',
+        question: c.question,
+        answer: c.answer
+      }));
+      if (apiCards.length > 0) {
+        setCards(apiCards);
+      } else {
+        setCards(hardcodedCards);
+      }
+    } catch (err) {
+      console.warn('Failed to fetch flashcards from API. Using localStorage fallback.', err);
+      const saved = JSON.parse(localStorage.getItem('campusMatrixFlashcards')) || [];
+      const savedIds = new Set(saved.map(c => c.id || c._id));
+      const unique = hardcodedCards.filter(c => !savedIds.has(c.id));
+      setCards([...unique, ...saved]);
+    }
+  };
+
   // Initial Fetch
   useEffect(() => {
-    const fetchCards = async () => {
-      try {
-        const response = await api.get('/flashcards');
-        const apiCards = response.data || [];
-        setCards([...hardcodedCards, ...apiCards]);
-      } catch (err) {
-        console.warn('Failed to fetch flashcards from API. Using localStorage fallback.', err);
-        const saved = JSON.parse(localStorage.getItem('campusMatrixFlashcards')) || [];
-        const savedIds = new Set(saved.map(c => c.id));
-        const unique = hardcodedCards.filter(c => !savedIds.has(c.id));
-        setCards([...unique, ...saved]);
-      }
-    };
     fetchCards();
   }, []);
 
-  // Watch localStorage for new AI cards being added
+  // Watch storage for new AI or custom cards being added/edited
   useEffect(() => {
     const handleStorage = () => {
-      const saved = JSON.parse(localStorage.getItem('campusMatrixFlashcards')) || [];
-      const savedIds = new Set(saved.map(c => c.id));
-      const existing = hardcodedCards.filter(c => !savedIds.has(c.id));
-      const merged = [...existing, ...saved];
-      setCards(merged);
-      const aiCards = saved.filter(c => c.deck === 'AI Generated');
-      setNewAiCount(aiCards.length);
+      fetchCards();
     };
     window.addEventListener('storage', handleStorage);
-    return () => window.removeEventListener('storage', handleStorage);
+    window.addEventListener('flashcards-updated', handleStorage);
+    return () => {
+      window.removeEventListener('storage', handleStorage);
+      window.removeEventListener('flashcards-updated', handleStorage);
+    };
   }, []);
   
   // Study Session State
@@ -106,15 +116,17 @@ function FlashcardWidget({ onEditClick }) {
   };
 
   const confirmDelete = async () => {
+    if (!cardToDelete) return;
+    const idToDelete = cardToDelete.id || cardToDelete._id;
     try {
-      await api.delete(`/flashcards/${cardToDelete.id}`);
-      setCards(cards.filter(c => c.id !== cardToDelete.id)); 
+      await api.delete(`/flashcards/${idToDelete}`);
+      setCards(prev => prev.filter(c => (c.id || c._id) !== idToDelete)); 
     } catch (err) {
       console.warn('Failed to delete flashcard via API. Trying localStorage fallback.', err);
       const saved = JSON.parse(localStorage.getItem('campusMatrixFlashcards')) || [];
-      const updated = saved.filter(c => c.id !== cardToDelete.id);
+      const updated = saved.filter(c => (c.id || c._id) !== idToDelete);
       localStorage.setItem('campusMatrixFlashcards', JSON.stringify(updated));
-      setCards(cards.filter(c => c.id !== cardToDelete.id)); 
+      setCards(prev => prev.filter(c => (c.id || c._id) !== idToDelete)); 
     }
     setCardToDelete(null); 
     setCurrentCardIndex(0); 

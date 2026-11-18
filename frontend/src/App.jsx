@@ -2,6 +2,7 @@ import React from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 
 // --- Context Providers ---
+import { AuthProvider } from './context/AuthContext';
 import { TaskProvider } from './context/TaskContext'; 
 import { SettingsProvider } from './context/SettingsContext';
 import { MaintenanceProvider } from './context/MaintenanceContext';
@@ -53,49 +54,51 @@ function App() {
       <ThemeProvider> 
         <MaintenanceProvider> 
           <AdminProvider>
-            <Router>
-              <ThemeController />
-              <TaskProvider> 
-                <Routes>
-                  {/* Public Auth Routes */}
-                  <Route path="/" element={<LandingPage />} />
-                  <Route path="/login" element={<LoginPage />} />
-                  <Route path="/register" element={<RegisterPage />} />
-                  <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-                  <Route path="/support" element={<SupportPage />} />
+            <AuthProvider>
+              <Router>
+                <ThemeController />
+                <TaskProvider> 
+                  <Routes>
+                    {/* Public Auth Routes */}
+                    <Route path="/" element={<LandingPage />} />
+                    <Route path="/login" element={<LoginPage />} />
+                    <Route path="/register" element={<RegisterPage />} />
+                    <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+                    <Route path="/support" element={<SupportPage />} />
 
-                  {/* Admin Auth Routes */}
-                  <Route path="/admin/login" element={<AdminLoginPage />} />
-                  <Route path="/admin/register" element={<AdminRegisterPage />} />
-                  
-                  {/* Protected Main Routes (Student Dashboard & Tools) */}
-                  <Route path="/dashboard" element={<DashboardPage />} />
-                  <Route path="/tasks" element={<TaskManagementPage />} />
-                  <Route path="/task-manager" element={<TaskManagementPage />} />
-                  <Route path="/calendar" element={<CalendarPage />} />
-                  <Route path="/study-tools" element={<StudyToolsPage />} />
-                  <Route path="/smart-flashcards" element={<FlashcardsPage />} />
-                  <Route path="/focus-timer" element={<FocusTimerPage />} />
-                  <Route path="/ai-assistant" element={<AIAssistantPage />} />
-                  <Route path="/settings" element={<SettingsPage />} />
-                  <Route path="/profile" element={<ProfilePage />} />
-                  <Route path="/change-password" element={<ChangePasswordPage />} />
-                  <Route path="/notifications" element={<NotificationsPage />} />
-                  <Route path="/personal-library" element={<PersonalLibraryPage />} />
-                  <Route path="/academic-analytics" element={<AcademicAnalyticsPage />} />
-                  <Route path="/exam-countdown" element={<ExamCountdownPage />} />
-                  <Route path="/study-plan-generator" element={<StudyPlanGeneratorPage />} />
+                    {/* Admin Auth Routes */}
+                    <Route path="/admin/login" element={<AdminLoginPage />} />
+                    <Route path="/admin/register" element={<AdminRegisterPage />} />
+                    
+                    {/* Protected Main Routes (Student Dashboard & Tools) */}
+                    <Route path="/dashboard" element={<DashboardPage />} />
+                    <Route path="/tasks" element={<TaskManagementPage />} />
+                    <Route path="/task-manager" element={<TaskManagementPage />} />
+                    <Route path="/calendar" element={<CalendarPage />} />
+                    <Route path="/study-tools" element={<StudyToolsPage />} />
+                    <Route path="/smart-flashcards" element={<FlashcardsPage />} />
+                    <Route path="/focus-timer" element={<FocusTimerPage />} />
+                    <Route path="/ai-assistant" element={<AIAssistantPage />} />
+                    <Route path="/settings" element={<SettingsPage />} />
+                    <Route path="/profile" element={<ProfilePage />} />
+                    <Route path="/change-password" element={<ChangePasswordPage />} />
+                    <Route path="/notifications" element={<NotificationsPage />} />
+                    <Route path="/personal-library" element={<PersonalLibraryPage />} />
+                    <Route path="/academic-analytics" element={<AcademicAnalyticsPage />} />
+                    <Route path="/exam-countdown" element={<ExamCountdownPage />} />
+                    <Route path="/study-plan-generator" element={<StudyPlanGeneratorPage />} />
 
-                  {/* Admin Portal Routes */}
-                  <Route path="/admin" element={<AdminDashboardPage />} />
-                  <Route path="/admin/users" element={<StudentManagementPage />} />
-                  <Route path="/admin/resources" element={<ResourceModerationPage />} />
-                  <Route path="/admin/settings" element={<SystemSettingsPage />} />
-                  <Route path="/admin/profile" element={<AdminProfilePage />} />
-                  <Route path="/admin/notifications" element={<AdminNotificationsPage />} />
-                </Routes>
-              </TaskProvider>
-            </Router>
+                    {/* Admin Portal Routes */}
+                    <Route path="/admin" element={<AdminDashboardPage />} />
+                    <Route path="/admin/users" element={<StudentManagementPage />} />
+                    <Route path="/admin/resources" element={<ResourceModerationPage />} />
+                    <Route path="/admin/settings" element={<SystemSettingsPage />} />
+                    <Route path="/admin/profile" element={<AdminProfilePage />} />
+                    <Route path="/admin/notifications" element={<AdminNotificationsPage />} />
+                  </Routes>
+                </TaskProvider>
+              </Router>
+            </AuthProvider>
           </AdminProvider>
         </MaintenanceProvider>
       </ThemeProvider>

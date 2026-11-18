@@ -10,6 +10,7 @@ const taskSchema = new mongoose.Schema(
     courseId: { type: String, default: '' },
     courseName: { type: String, default: '' },
     dueDate: { type: Date },
+    dueTime: { type: String, default: '' },
     priority: { type: String, enum: ['low', 'medium', 'high'], default: 'medium' },
     status: { type: String, enum: ['to-do', 'in-progress', 'completed'], default: 'to-do' }
   },

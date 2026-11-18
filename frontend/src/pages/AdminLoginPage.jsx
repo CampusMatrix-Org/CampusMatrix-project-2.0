@@ -24,12 +24,19 @@ function AdminLoginPage() {
       const response = await api.post('/auth/login', { email: formData.email, password: formData.password });
       if (response.data.success) {
         const { token, role } = response.data.data || response.data;
+
+        // Role check — only Admins can access this portal
+        if (role !== 'Admin') {
+          setError('Access denied. This portal is for administrators only.');
+          return;
+        }
+
         if (formData.rememberMe) { 
           localStorage.setItem('token', token); 
-          localStorage.setItem('role', role || 'admin'); 
+          localStorage.setItem('role', role); 
         } else { 
           sessionStorage.setItem('token', token); 
-          sessionStorage.setItem('role', role || 'admin'); 
+          sessionStorage.setItem('role', role); 
         }
         
         navigate('/admin'); 

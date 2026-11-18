@@ -1,4 +1,6 @@
 import Analytics from '../models/Analytics.js';
+import Task from '../models/Task.js';
+import User from '../models/User.js';
 
 /**
  * @desc    Get user dashboard stats
@@ -6,25 +8,41 @@ import Analytics from '../models/Analytics.js';
  */
 export const getDashboardStats = async (req, res) => {
   try {
-    let stats = await Analytics.findOne({ userId: req.user.id });
+    const userId = req.user.id || req.user._id;
+    let stats = await Analytics.findOne({ userId });
+    const user = await User.findById(userId);
+
+    const pendingAssignments = await Task.countDocuments({
+      userId,
+      status: { $ne: 'completed' }
+    });
 
     if (!stats) {
       stats = await Analytics.create({
-        userId: req.user.id,
-        gpa: 3.65,
-        credits: 18,
-        goals: [
+        userId,
+        gpa: user?.currentGpa || 3.65,
+        credits: user?.totalCredits || 18,
+        goals: (user?.semesterGoals && user.semesterGoals.length > 0) ? user.semesterGoals : [
           { title: "Complete Software Architecture", progress: "80%", color: "#3B82F6" },
           { title: "Review Network Security", progress: "50%", color: "#10B981" }
         ]
       });
     }
 
+    const goals = (user?.semesterGoals && user.semesterGoals.length > 0) ? user.semesterGoals : (stats.goals || []);
+    const yearlyGoals = (user?.yearlyGoals && user.yearlyGoals.length > 0) ? user.yearlyGoals : [
+      { title: "Achieve Dean's List (> 3.8 GPA)", progress: "75%", color: "#FF7043" },
+      { title: "Complete 36 Academic Credits", progress: "60%", color: "#00B894" },
+      { title: "Publish Final Year Research Paper", progress: "40%", color: "#6C5CE7" },
+      { title: "Summer Industry Internship", progress: "85%", color: "#0984E3" }
+    ];
+
     res.status(200).json({
-      gpa: stats.gpa,
-      credits: stats.credits,
-      pendingAssignments: 3,
-      goals: stats.goals
+      gpa: user?.currentGpa || stats.gpa || 3.65,
+      credits: user?.totalCredits || stats.credits || 18,
+      pendingAssignments,
+      goals,
+      yearlyGoals
     });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });

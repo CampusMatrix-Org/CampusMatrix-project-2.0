@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './StudyPlanGeneratorPage.css';
 import { LuPlus, LuCalendar } from "react-icons/lu"; 
@@ -19,11 +19,30 @@ const StudyPlanGeneratorPage = () => {
   const [date, setDate] = useState('');
   const [commitment, setCommitment] = useState('3 - 4 Hours');
 
-  // Dynamic Documents State
-  const [documents, setDocuments] = useState([
-    { id: 1, name: 'Calculus_Syllabus.pdf', size: '1.2 MB', uploaded: '2h ago', color: '#FF4D4F', bg: '#FFE0E0' },
-    { id: 2, name: 'Physics_Notes_V2.pdf', size: '4.5 MB', uploaded: '1d ago', color: '#1890FF', bg: '#E6F7FF' }
-  ]);
+  // Dynamic Documents State - loads from library or file uploads
+  const [documents, setDocuments] = useState([]);
+
+  useEffect(() => {
+    const fetchDocs = async () => {
+      try {
+        const res = await api.get('/library/documents');
+        const list = Array.isArray(res.data) ? res.data : [];
+        if (list.length > 0) {
+          setDocuments(list.slice(0, 3).map((d, i) => ({
+            id: d.id || d._id || i,
+            name: d.name,
+            size: d.size || '1.0 MB',
+            uploaded: d.modified || 'Recently',
+            color: '#1890FF',
+            bg: '#E6F7FF'
+          })));
+        }
+      } catch (err) {
+        console.warn('Could not fetch initial documents', err);
+      }
+    };
+    fetchDocs();
+  }, []);
 
   // AI Generation States
   const [isGenerating, setIsGenerating] = useState(false);
@@ -32,6 +51,10 @@ const StudyPlanGeneratorPage = () => {
   // File Upload Handlers
   const handleAddMoreClick = () => {
     if (fileInputRef.current) fileInputRef.current.click();
+  };
+
+  const handleRemoveDoc = (docId) => {
+    setDocuments(prev => prev.filter(d => d.id !== docId));
   };
 
   const handleFileChange = (e) => {
@@ -45,7 +68,7 @@ const StudyPlanGeneratorPage = () => {
         color: '#20C997', // Greenish for new
         bg: '#E6FCF5'
       }));
-      setDocuments([...documents, ...newDocs]);
+      setDocuments(prev => [...prev, ...newDocs]);
     }
   };
 
@@ -103,19 +126,22 @@ const StudyPlanGeneratorPage = () => {
           }
         ];
 
-        // Automatically add to TaskContext (Calendar & Tasks)
+        // Automatically add to TaskContext (Calendar & Tasks) distributed chronologically
         const targetDateObj = new Date(date);
+        const startDateObj = new Date();
+        const totalDiffDays = Math.max(1, Math.round((targetDateObj - startDateObj) / (1000 * 60 * 60 * 24)));
+        const interval = Math.max(1, Math.floor(totalDiffDays / (mockTasks.length + 1)));
+
         mockTasks.forEach((task, index) => {
-          // Distribute dates leading up to the exam
-          const taskDate = new Date(targetDateObj);
-          taskDate.setDate(taskDate.getDate() - (index + 1));
+          const taskDate = new Date(startDateObj);
+          taskDate.setDate(startDateObj.getDate() + Math.min(totalDiffDays - 1, (index + 1) * interval));
           
           addTask({
             title: task.title,
             description: task.description,
             status: 'to-do',
             priority: task.priority,
-            dueDate: taskDate.toISOString(),
+            dueDate: taskDate.toISOString().split('T')[0],
             type: task.type
           });
         });
@@ -170,17 +196,33 @@ const StudyPlanGeneratorPage = () => {
                   </div>
                   
                   <div className="spg-doc-list">
-                    {documents.map(doc => (
-                      <div className="spg-doc-item" key={doc.id}>
-                        <div className="spg-doc-icon" style={{ backgroundColor: doc.bg, color: doc.color, fontSize: '20px' }}>
-                          📄 
-                        </div>
-                        <div className="spg-doc-info">
-                          <h4>{doc.name}</h4>
-                          <span>{doc.size} • Uploaded {doc.uploaded}</span>
-                        </div>
+                    {documents.length === 0 ? (
+                      <div style={{ color: '#888', padding: '16px 0', fontSize: '0.9rem' }}>
+                        No documents attached yet. Click "+ Add More" to upload materials for your study plan.
                       </div>
-                    ))}
+                    ) : (
+                      documents.map(doc => (
+                        <div className="spg-doc-item" key={doc.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                            <div className="spg-doc-icon" style={{ backgroundColor: doc.bg || '#E6F7FF', color: doc.color || '#1890FF', fontSize: '20px' }}>
+                              📄 
+                            </div>
+                            <div className="spg-doc-info">
+                              <h4>{doc.name}</h4>
+                              <span>{doc.size} • Uploaded {doc.uploaded}</span>
+                            </div>
+                          </div>
+                          <button 
+                            type="button" 
+                            onClick={() => handleRemoveDoc(doc.id)} 
+                            title="Remove document"
+                            style={{ background: 'none', border: 'none', color: '#888', cursor: 'pointer', fontSize: '16px', padding: '4px 8px' }}
+                          >
+                            ✕
+                          </button>
+                        </div>
+                      ))
+                    )}
                   </div>
                 </div>
 

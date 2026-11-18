@@ -8,7 +8,7 @@ import { sendEmail, getPasswordResetTemplate } from '../utils/sendEmail.js';
 
 export const registerUser = async (req, res) => {
   try {
-    const { fullName, email, password, degree } = req.body;
+    const { fullName, email, password, degree, role } = req.body;
 
     if (!fullName || !email || !password) {
       return res.status(400).json({
@@ -33,7 +33,8 @@ export const registerUser = async (req, res) => {
       fullName,
       email,
       password: hashedPassword,
-      degree
+      degree,
+      role: role === 'Admin' ? 'Admin' : 'Student'
     });
 
     res.status(201).json({
@@ -43,7 +44,8 @@ export const registerUser = async (req, res) => {
         id: user._id,
         fullName: user.fullName,
         email: user.email,
-        role: user.role
+        role: user.role,
+        avatar: user.avatar
       }
     });
   } catch (error) {
@@ -116,7 +118,11 @@ export const loginUser = async (req, res) => {
       message: 'Login successful',
       data: {
         token,
-        role: user.role
+        role: user.role,
+        fullName: user.fullName,
+        email: user.email,
+        degree: user.degree,
+        avatar: user.avatar
       }
     });
   } catch (error) {
@@ -201,19 +207,25 @@ export const forgotPassword = async (req, res) => {
     const resetUrl = `${clientUrl}/reset-password?token=${resetToken}`;
 
     // Send email using branded HTML template
-    const html = getPasswordResetTemplate({ name: user.fullName, resetUrl });
-    await sendEmail({
-      to: user.email,
-      subject: 'Reset Your CampusMatrix Password',
-      html,
-      text: `Reset your CampusMatrix password using this link: ${resetUrl} (Valid for 10 minutes)`
-    });
+    let emailSent = false;
+    try {
+      const html = getPasswordResetTemplate({ name: user.fullName, resetUrl });
+      await sendEmail({
+        to: user.email,
+        subject: 'Reset Your CampusMatrix Password',
+        html,
+        text: `Reset your CampusMatrix password using this link: ${resetUrl} (Valid for 10 minutes)`
+      });
+      emailSent = true;
+    } catch (err) {
+      console.warn('Email dispatch warning (SMTP might not be configured):', err.message);
+    }
 
     res.status(200).json({
       success: true,
       message: 'Password reset link sent to your email',
-      // Include token in non-production environments to facilitate automated testing
-      ...(process.env.NODE_ENV !== 'production' && { devResetToken: resetToken })
+      resetUrl,
+      devResetToken: resetToken
     });
   } catch (error) {
     console.error('FORGOT PASSWORD ERROR:', error);

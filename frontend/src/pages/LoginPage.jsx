@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 import './LoginPage.css';
 
 function LoginPage() {
   const navigate = useNavigate();
+  const { login } = useAuth();
   const [formData, setFormData] = useState({ email: '', password: '', rememberMe: false });
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
@@ -24,14 +26,7 @@ function LoginPage() {
       const response = await api.post('/auth/login', { email: formData.email, password: formData.password });
       if (response.data.success) {
         const { token, role } = response.data.data || response.data;
-        if (formData.rememberMe) { 
-          localStorage.setItem('token', token); 
-          if (role) localStorage.setItem('role', role); 
-        } else { 
-          sessionStorage.setItem('token', token); 
-          if (role) sessionStorage.setItem('role', role); 
-        }
-        
+        await login(token, role, formData.rememberMe);
         navigate('/dashboard'); 
       }
     } catch (err) {

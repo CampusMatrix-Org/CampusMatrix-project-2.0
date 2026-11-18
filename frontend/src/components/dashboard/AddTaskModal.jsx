@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import axios from 'axios';
 import { useTasks } from '../../context/TaskContext'; 
 import { useSettings } from '../../context/SettingsContext';
 import './Modal.css';
@@ -12,6 +11,7 @@ function AddTaskModal({ isOpen, onClose }) {
     title: '',
     description: '',
     dueDate: '',
+    dueTime: '',
     priority: 'medium',
     type: 'task',
     target: 'A'
@@ -50,10 +50,19 @@ function AddTaskModal({ isOpen, onClose }) {
     setIsLoading(true);
     setError('');
 
+    let dueDateTimeIso = new Date(formData.dueDate).toISOString();
+    if (formData.dueDate && formData.dueTime) {
+      const combined = new Date(`${formData.dueDate}T${formData.dueTime}`);
+      if (!isNaN(combined.getTime())) {
+        dueDateTimeIso = combined.toISOString();
+      }
+    }
+
     const payload = {
       title: formData.title,
       description: formData.description, 
-      dueDate: new Date(formData.dueDate).toISOString(),
+      dueDate: dueDateTimeIso,
+      dueTime: formData.dueTime || '',
       status: 'to-do', 
       priority: formData.priority,
       type: formData.type,
@@ -61,21 +70,10 @@ function AddTaskModal({ isOpen, onClose }) {
     };
 
     try {
-      const token = localStorage.getItem('token'); 
-      
-      await axios.post('http://localhost:8080/api/v1/tasks', payload, {
-        headers: {
-          Authorization: `Bearer ${token}`
-        }
-      }).catch(err => {
-        console.warn('Backend API failed, but adding to UI locally.', err);
-      });
-
-      addTask(payload); 
-      setFormData({ title: '', description: '', dueDate: '', priority: 'medium', type: 'task', target: 'A' });
+      // addTask() handles the API call + local state update
+      await addTask(payload);
+      setFormData({ title: '', description: '', dueDate: '', dueTime: '', priority: 'medium', type: 'task', target: 'A' });
       onClose();
-      alert('Task created successfully! 🎉'); 
-      
     } catch (err) {
       console.error('Error in task creation flow:', err);
       setError('Failed to create task. Please try again.');
@@ -171,15 +169,27 @@ function AddTaskModal({ isOpen, onClose }) {
             </select>
           </div>
 
-          <div className="form-group">
-            <label>{t('dateLabel')}</label>
-            <input 
-              type="date" 
-              name="dueDate"
-              value={formData.dueDate}
-              onChange={handleChange}
-              required 
-            />
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px' }}>
+            <div className="form-group">
+              <label>{t('dateLabel')}</label>
+              <input 
+                type="date" 
+                name="dueDate"
+                value={formData.dueDate}
+                onChange={handleChange} 
+                required 
+              />
+            </div>
+            <div className="form-group">
+              <label>Time</label>
+              <input 
+                type="time" 
+                name="dueTime"
+                value={formData.dueTime}
+                onChange={handleChange}
+                style={{ width: '100%', padding: '12px 15px', borderRadius: '12px', border: '1.5px solid #EAEAEA', outline: 'none' }}
+              />
+            </div>
           </div>
 
           <button type="submit" className="btn-primary" disabled={isLoading}>

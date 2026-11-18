@@ -728,3 +728,130 @@
   .ai-chat-input-wrapper { padding: 15px !important; }
 }
 
+/* Attachment Badge */
+.ai-attachment-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #FFF0EB;
+  border: 1px solid #FFD8CC;
+  color: #D63031;
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin-bottom: 10px;
+  max-width: fit-content;
+}
+
+.ai-attachment-remove {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: #FF7043;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  padding: 0;
+  margin-left: 4px;
+}
+
+.ai-attachment-remove:hover {
+  color: #C0392B;
+}
+
+/* History Item with Delete Button */
+.ai-history-item-row {
+  display: flex;
+  align-items: center;
+  border-radius: 10px;
+  transition: all 0.2s;
+  position: relative;
+}
+
+.ai-history-item-row:hover {
+  background: #F0F0F0;
+}
+
+.dark-mode .ai-history-item-row:hover {
+  background: #2D2D2D;
+}
+
+.ai-history-item-row.active {
+  background: #FFF0EB;
+}
+
+.dark-mode .ai-history-item-row.active {
+  background: rgba(255, 112, 67, 0.15);
+}
+
+.ai-history-item-row .ai-history-item {
+  flex: 1;
+  padding: 10px 8px 10px 12px;
+}
+
+.ai-history-item-row.active .ai-history-item {
+  background: transparent;
+}
+
+.ai-history-item-row:hover .ai-history-item {
+  background: transparent;
+}
+
+.ai-history-del-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: #A0A0A0;
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: 0.95rem;
+  opacity: 0.5;
+  transition: all 0.2s;
+}
+
+.ai-history-item-row:hover .ai-history-del-btn {
+  opacity: 1;
+}
+
+.ai-history-del-btn:hover {
+  color: #FF5252;
+  background: rgba(255, 82, 82, 0.1);
+}
+
+/* Chat Header Bar with Clear Button */
+.ai-chat-header-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 24px;
+  border-bottom: 1px solid #F0F0F0;
+  background: #FAFAFA;
+}
+
+.dark-mode .ai-chat-header-bar {
+  background: #1E1E1E;
+  border-bottom-color: #2D2D2D;
+}
+
+.ai-clear-chat-btn {
+  background: #FFF0EB;
+  color: #FF7043;
+  border: 1px solid #FFD8CC;
+  padding: 6px 14px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.2s;
+}
+
+.ai-clear-chat-btn:hover {
+  background: #FF5252;
+  border-color: #FF5252;
+  color: white;
+}
+

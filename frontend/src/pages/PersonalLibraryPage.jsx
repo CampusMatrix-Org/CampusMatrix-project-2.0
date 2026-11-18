@@ -141,14 +141,17 @@ function PersonalLibraryPage() {
     }
   };
 
+  const [isUploading, setIsUploading] = useState(false);
+
   const handleFileChange = (e) => {
     const files = Array.from(e.target.files);
     if (files.length > 0) {
       const newFiles = files.map(f => ({
+        file: f,
         name: f.name,
         size: (f.size / (1024 * 1024)).toFixed(1) + ' MB'
       }));
-      setUploadFiles([...uploadFiles, ...newFiles]);
+      setUploadFiles(prev => [...prev, ...newFiles]);
     }
   };
 
@@ -156,11 +159,34 @@ function PersonalLibraryPage() {
     setUploadFiles(uploadFiles.filter((_, index) => index !== indexToRemove));
   };
 
-  const handleUploadSubmit = () => {
-    // In a real app, send files to backend here.
-    alert(`${uploadFiles.length} files uploaded successfully!`);
-    setUploadFiles([]);
-    closeUploadModal();
+  const handleUploadSubmit = async () => {
+    if (uploadFiles.length === 0) return;
+    setIsUploading(true);
+    try {
+      const uploadedDocs = [];
+      for (const item of uploadFiles) {
+        const formData = new FormData();
+        formData.append('file', item.file);
+        if (activeFolder) {
+          formData.append('folderId', activeFolder.id || activeFolder._id);
+        }
+        const res = await api.post('/library/upload', formData, {
+          headers: { 'Content-Type': 'multipart/form-data' }
+        });
+        if (res.data) {
+          uploadedDocs.push(res.data);
+        }
+      }
+      setDocuments(prev => [...uploadedDocs, ...prev]);
+      alert(`${uploadFiles.length} file(s) uploaded successfully!`);
+      setUploadFiles([]);
+      closeUploadModal();
+    } catch (err) {
+      console.error('File upload error:', err);
+      alert(err.response?.data?.message || 'File upload failed. Please try again.');
+    } finally {
+      setIsUploading(false);
+    }
   };
 
   const handleCreateFolder = async () => {
@@ -407,8 +433,8 @@ function PersonalLibraryPage() {
             </div>
             <div className="upload-modal-footer">
               <button className="btn-cancel" onClick={closeUploadModal}>Cancel</button>
-              <button className="btn-upload" onClick={handleUploadSubmit} disabled={uploadFiles.length === 0}>
-                Upload Files
+              <button className="btn-upload" onClick={handleUploadSubmit} disabled={uploadFiles.length === 0 || isUploading}>
+                {isUploading ? 'Uploading...' : 'Upload Files'}
               </button>
             </div>
           </div>

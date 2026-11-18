@@ -27,8 +27,8 @@ const ResourceModerationPage = () => {
   // Logical Filtering
   const displayedResources = useMemo(() => {
     return resources.filter(res => {
-      const matchesSearch = res.title.toLowerCase().includes(searchQuery.toLowerCase()) || res.uploader.toLowerCase().includes(searchQuery.toLowerCase());
-      const matchesTab = activeTab === 'all' ? true : res.status === 'pending';
+      const matchesSearch = res.title?.toLowerCase().includes(searchQuery.toLowerCase()) || res.uploader?.toLowerCase().includes(searchQuery.toLowerCase());
+      const matchesTab = activeTab === 'all' ? true : (res.status?.toLowerCase() === 'pending');
       return matchesSearch && matchesTab;
     });
   }, [resources, activeTab, searchQuery]);
@@ -57,16 +57,24 @@ const ResourceModerationPage = () => {
   const handlePageClick = (pageNumber) => setCurrentPage(pageNumber);
 
   // Reset to page 1 when filters or tabs change
-  useMemo(() => { setCurrentPage(1); }, [searchQuery, activeTab]);
+  const handleSearchChange = (e) => {
+    setSearchQuery(e.target.value);
+    setCurrentPage(1);
+  };
+
+  const handleTabChange = (tab) => {
+    setActiveTab(tab);
+    setCurrentPage(1);
+  };
 
   // Actions
   const handleApprove = async (id) => {
     try {
-      await api.put(`/admin/resources/${id}/status`, { status: 'approved' });
-      setResources(resources.map(r => r.id === id ? { ...r, status: 'approved' } : r));
+      await api.put(`/admin/resources/${id}/status`, { status: 'Approved' });
+      setResources(resources.map(r => r.id === id ? { ...r, status: 'Approved' } : r));
     } catch (err) {
       console.warn('Failed to approve resource in API. Approving locally.', err);
-      setResources(resources.map(r => r.id === id ? { ...r, status: 'approved' } : r));
+      setResources(resources.map(r => r.id === id ? { ...r, status: 'Approved' } : r));
     }
     if (modalType === 'view') setModalType(null);
   };
@@ -74,7 +82,7 @@ const ResourceModerationPage = () => {
   const handleDeleteConfirm = async () => {
     try {
       // Deleting works similarly to rejecting in this context
-      await api.put(`/admin/resources/${selectedRes.id}/status`, { status: 'rejected' });
+      await api.put(`/admin/resources/${selectedRes.id}/status`, { status: 'Rejected' });
       setResources(resources.filter(r => r.id !== selectedRes.id));
     } catch (err) {
       console.warn('Failed to delete resource in API. Deleting locally.', err);
@@ -111,7 +119,7 @@ const ResourceModerationPage = () => {
                     type="text" 
                     placeholder="Search resources..." 
                     value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
+                    onChange={handleSearchChange}
                   />
                 </div>
                 <button className="btn-orange-solid" onClick={() => openModal('filter')}>
@@ -123,8 +131,8 @@ const ResourceModerationPage = () => {
 
             {/* Tabs */}
             <div className="res-tabs">
-              <button className={`res-tab ${activeTab === 'all' ? 'active' : ''}`} onClick={() => setActiveTab('all')}>All Resources</button>
-              <button className={`res-tab ${activeTab === 'pending' ? 'active' : ''}`} onClick={() => setActiveTab('pending')}>Pending Review</button>
+              <button className={`res-tab ${activeTab === 'all' ? 'active' : ''}`} onClick={() => handleTabChange('all')}>All Resources</button>
+              <button className={`res-tab ${activeTab === 'pending' ? 'active' : ''}`} onClick={() => handleTabChange('pending')}>Pending Review</button>
             </div>
 
             {/* Resources Grid */}

@@ -9,6 +9,7 @@ const userSchema = new mongoose.Schema({
   degree: { type: String },
   studentId: { type: String },
   bio: { type: String, default: '' },
+  avatar: { type: String, default: '' },
   status: { type: String, enum: ['Active', 'Suspended', 'Inactive'], default: 'Active' },
   lastLogin: { type: Date },
 
@@ -55,6 +56,11 @@ const userSchema = new mongoose.Schema({
     color: String
   }],
   semesterGoals: [{
+    title: String,
+    progress: String,
+    color: String
+  }],
+  yearlyGoals: [{
     title: String,
     progress: String,
     color: String

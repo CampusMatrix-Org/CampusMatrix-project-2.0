@@ -5,9 +5,6 @@ import api from '../services/api';
 import './NotificationsPage.css';
 import './DashboardPage.css';
 
-function NotificationsPage() {
-  const [activeTab, setActiveTab] = useState('All');
-  
 // Dummy Data Fallback
 const fallbackNotifications = [
   {
@@ -46,11 +43,27 @@ function NotificationsPage() {
   const [activeTab, setActiveTab] = useState('All');
   const [notifications, setNotifications] = useState([]);
 
+  // Helper to derive a group label from a notification
+  const deriveGroup = (n) => {
+    if (n.group) return n.group; // use if backend ever adds it
+    const time = n.time || '';
+    if (time.includes('min') || time.includes('h ago') && parseInt(time) < 12) return 'New';
+    if (time.includes('Yesterday') || time.includes('yesterday')) return 'Yesterday';
+    return 'Earlier Today';
+  };
+
   useEffect(() => {
     const fetchNotifications = async () => {
       try {
         const response = await api.get('/notifications');
-        setNotifications(response.data || []);
+        // Normalize API fields: backend uses `read`, frontend uses `isRead`
+        const normalized = (response.data || []).map(n => ({
+          ...n,
+          isRead: n.isRead !== undefined ? n.isRead : !!n.read,
+          tags: n.tags || [],
+          group: deriveGroup(n)
+        }));
+        setNotifications(normalized);
       } catch (err) {
         console.warn('Failed to fetch notifications from API. Using fallback.', err);
         setNotifications(fallbackNotifications);
@@ -63,22 +76,32 @@ function NotificationsPage() {
 
   const handleMarkAllRead = async () => {
     try {
-      // Assuming PUT /notifications marks all as read if no ID is passed, or you loop through them
-      await Promise.all(notifications.map(n => api.put(`/notifications/${n.id}`, { read: true })));
-      setNotifications(notifications.map(n => ({ ...n, isRead: true })));
+      await api.put('/notifications/read-all');
+      setNotifications(notifications.map(n => ({ ...n, isRead: true, read: true })));
     } catch (err) {
       console.warn('Failed to mark all as read in API. Doing locally.', err);
-      setNotifications(notifications.map(n => ({ ...n, isRead: true })));
+      setNotifications(notifications.map(n => ({ ...n, isRead: true, read: true })));
     }
   };
 
   const handleNotificationClick = async (id) => {
     try {
-      await api.put(`/notifications/${id}`, { read: true });
-      setNotifications(notifications.map(n => n.id === id ? { ...n, isRead: true } : n));
+      await api.put(`/notifications/${id}`, { read: true, isRead: true });
+      setNotifications(notifications.map(n => n.id === id ? { ...n, isRead: true, read: true } : n));
     } catch (err) {
       console.warn('Failed to mark notification as read in API. Doing locally.', err);
-      setNotifications(notifications.map(n => n.id === id ? { ...n, isRead: true } : n));
+      setNotifications(notifications.map(n => n.id === id ? { ...n, isRead: true, read: true } : n));
+    }
+  };
+
+  const handleDeleteNotification = async (id, e) => {
+    e.stopPropagation();
+    try {
+      await api.delete(`/notifications/${id}`);
+      setNotifications(notifications.filter(n => n.id !== id));
+    } catch (err) {
+      console.warn('Failed to delete notification in API. Doing locally.', err);
+      setNotifications(notifications.filter(n => n.id !== id));
     }
   };
 
@@ -86,9 +109,7 @@ function NotificationsPage() {
   const filteredNotifications = notifications.filter(n => {
     if (activeTab === 'All') return true;
     if (activeTab === 'Unread') return !n.isRead;
-    if (activeTab === 'System') return n.type === 'System';
-    if (activeTab === 'User Activity') return n.type === 'User Activity';
-    return true;
+    return (n.type || '').toLowerCase() === activeTab.toLowerCase();
   });
 
   // Group Logic
@@ -97,6 +118,15 @@ function NotificationsPage() {
     acc[notif.group].push(notif);
     return acc;
   }, {});
+
+  const getNotifIcon = (noti) => {
+    if (noti.icon) return noti.icon;
+    const type = (noti.type || '').toLowerCase();
+    if (type.includes('alert')) return '⚠️';
+    if (type.includes('academic') || type.includes('resource')) return '📚';
+    if (type.includes('user')) return '👤';
+    return '⚙️';
+  };
 
   return (
     <div className="dashboard-layout">
@@ -119,7 +149,7 @@ function NotificationsPage() {
             </div>
 
             <div className="noti-tabs">
-              {['All', 'Unread', 'System', 'User Activity'].map(tab => (
+              {['All', 'Unread', 'Academic', 'Alert', 'System', 'User Activity'].map(tab => (
                 <button 
                   key={tab} 
                   className={`noti-tab ${activeTab === tab ? 'active' : ''}`}
@@ -144,15 +174,26 @@ function NotificationsPage() {
                           className={`noti-card ${noti.isRead ? 'read' : 'unread'}`}
                           onClick={() => handleNotificationClick(noti.id)}
                         >
-                          <div className="noti-icon">{noti.icon}</div>
+                          <div className="noti-icon">{getNotifIcon(noti)}</div>
                           <div className="noti-content">
                             <div className="noti-top">
                               <h4>{noti.title}</h4>
-                              <span className="noti-time">{noti.time}</span>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                <span className="noti-time">{noti.time}</span>
+                                <button 
+                                  className="noti-del-btn"
+                                  title="Dismiss notification"
+                                  onClick={(e) => handleDeleteNotification(noti.id, e)}
+                                  style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '14px', color: '#888', padding: '2px' }}
+                                >
+                                  ✕
+                                </button>
+                              </div>
                             </div>
                             <p>{noti.desc}</p>
                             <div className="noti-tags">
-                              {noti.tags.map(tag => (
+                              <span className="noti-tag tag-system">{noti.type || 'Notice'}</span>
+                              {(noti.tags || []).map(tag => (
                                 <span key={tag} className={`noti-tag ${tag === 'SYSTEM' ? 'tag-system' : tag === 'USER ACTIVITY' ? 'tag-user' : 'tag-default'}`}>
                                   {tag}
                                 </span>
@@ -172,7 +213,6 @@ function NotificationsPage() {
       </div>
     </div>
   );
-}
 }
 
 export default NotificationsPage;

@@ -22,10 +22,8 @@ function RegisterPage() {
       if (response.data.success) { 
         navigate('/login'); 
       }
-    } catch (err) { 
-      console.warn('Registration API failed. Using fallback to simulate success.', err);
-      // Simulate success since backend might be down
-      setTimeout(() => navigate('/login'), 1000);
+    } catch (err) {
+      setError(err.response?.data?.message || 'Registration failed. Please try again.');
     } finally { 
       setLoading(false); 
     }
@@ -78,6 +76,9 @@ function RegisterPage() {
                   {renderEyeIcon(showPassword)}
                 </button>
               </div>
+              <small style={{ color: '#8899aa', fontSize: '0.75rem', marginTop: '4px', display: 'block' }}>
+                Must be at least 8 characters with letters and numbers (e.g. Pass1234)
+              </small>
             </div>
 
             <div className="auth-input-group">

@@ -15,6 +15,12 @@ const fallbackTasks = [
   { id: 6, title: 'Lab: React Basics', description: 'Computer Lab 3', status: 'in-progress', priority: 'medium', dueDate: '2026-04-14T13:00:00Z', type: 'lecture' },
 ];
 
+// Normalize MongoDB _id -> id so all components work uniformly
+const normalizeTask = (task) => ({
+  ...task,
+  id: task._id?.toString() || task.id,
+});
+
 export const TaskProvider = ({ children }) => {
   const [tasks, setTasks] = useState([]);
 
@@ -22,7 +28,10 @@ export const TaskProvider = ({ children }) => {
     const fetchTasks = async () => {
       try {
         const response = await api.get('/tasks');
-        setTasks(response.data || []);
+        // Backend returns: { success: true, count: N, data: [...tasks] }
+        const raw = response.data?.data ?? response.data;
+        const list = Array.isArray(raw) ? raw.map(normalizeTask) : [];
+        setTasks(list.length > 0 ? list : fallbackTasks);
       } catch (error) {
         console.warn('Failed to fetch tasks from API. Loading fallback data.', error);
         setTasks(fallbackTasks);
@@ -34,7 +43,9 @@ export const TaskProvider = ({ children }) => {
   const addTask = async (newTask) => {
     try {
       const response = await api.post('/tasks', newTask);
-      setTasks((prevTasks) => [...prevTasks, response.data]);
+      // Backend returns: { success: true, data: task }
+      const created = response.data?.data ?? response.data;
+      setTasks((prevTasks) => [...prevTasks, normalizeTask(created)]);
     } catch (error) {
       console.warn('Failed to add task to API. Adding locally.', error);
       const taskWithId = { ...newTask, id: Date.now(), type: newTask.type || 'task' };
@@ -42,64 +53,53 @@ export const TaskProvider = ({ children }) => {
     }
   };
 
+  const getId = (task) => task._id?.toString() || task.id?.toString();
+
   const updateTaskStatus = async (taskId, newStatus) => {
+    const id = taskId?.toString();
     try {
-      await api.patch(`/tasks/${taskId}`, { status: newStatus });
-      setTasks((prevTasks) =>
-        prevTasks.map((task) =>
-          task.id === taskId ? { ...task, status: newStatus } : task
-        )
-      );
+      await api.patch(`/tasks/${id}`, { status: newStatus });
     } catch (error) {
       console.warn('Failed to update task status in API. Updating locally.', error);
-      setTasks((prevTasks) =>
-        prevTasks.map((task) =>
-          task.id === taskId ? { ...task, status: newStatus } : task
-        )
-      );
     }
+    setTasks((prevTasks) =>
+      prevTasks.map((task) => (getId(task) === id ? { ...task, status: newStatus } : task))
+    );
   };
 
   const updateTaskDate = async (taskId, newDate) => {
+    const id = taskId?.toString();
+    const iso = newDate instanceof Date ? newDate.toISOString() : newDate;
     try {
-      await api.patch(`/tasks/${taskId}`, { dueDate: newDate.toISOString() });
-      setTasks((prevTasks) =>
-        prevTasks.map((task) =>
-          task.id === taskId ? { ...task, dueDate: newDate.toISOString() } : task
-        )
-      );
+      await api.patch(`/tasks/${id}`, { dueDate: iso });
     } catch (error) {
       console.warn('Failed to update task date in API. Updating locally.', error);
-      setTasks((prevTasks) =>
-        prevTasks.map((task) =>
-          task.id === taskId ? { ...task, dueDate: newDate.toISOString() } : task
-        )
-      );
     }
+    setTasks((prevTasks) =>
+      prevTasks.map((task) => (getId(task) === id ? { ...task, dueDate: iso } : task))
+    );
   };
 
   const updateTask = async (updatedTask) => {
+    const id = getId(updatedTask);
     try {
-      await api.put(`/tasks/${updatedTask.id}`, updatedTask);
-      setTasks((prevTasks) =>
-        prevTasks.map((task) => (task.id === updatedTask.id ? updatedTask : task))
-      );
+      await api.put(`/tasks/${id}`, updatedTask);
     } catch (error) {
       console.warn('Failed to replace task in API. Updating locally.', error);
-      setTasks((prevTasks) =>
-        prevTasks.map((task) => (task.id === updatedTask.id ? updatedTask : task))
-      );
     }
+    setTasks((prevTasks) =>
+      prevTasks.map((task) => (getId(task) === id ? { ...updatedTask, id } : task))
+    );
   };
 
   const deleteTask = async (taskId) => {
+    const id = taskId?.toString();
     try {
-      await api.delete(`/tasks/${taskId}`);
-      setTasks((prevTasks) => prevTasks.filter((task) => task.id !== taskId));
+      await api.delete(`/tasks/${id}`);
     } catch (error) {
       console.warn('Failed to delete task in API. Deleting locally.', error);
-      setTasks((prevTasks) => prevTasks.filter((task) => task.id !== taskId));
     }
+    setTasks((prevTasks) => prevTasks.filter((task) => getId(task) !== id));
   };
 
   return (

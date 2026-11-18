@@ -79,7 +79,10 @@ const StudentManagementPage = () => {
   const handlePageClick = (pageNumber) => setCurrentPage(pageNumber);
 
   // Reset to page 1 when filters or search change
-  useMemo(() => { setCurrentPage(1); }, [searchQuery, filterStatus]);
+  const handleSearchChange = (e) => {
+    setSearchQuery(e.target.value);
+    setCurrentPage(1);
+  };
 
   // Modal Handlers
   const openModal = (type, student = null) => {
@@ -114,8 +117,8 @@ const StudentManagementPage = () => {
     const initials = formData.name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
 
     if (modalType === 'add') {
-      const newId = studentsList.length > 0 ? Math.max(...studentsList.map(s => s.id)) + 1 : 1;
-      const newStudentId = `STU00${newId}`;
+      const newId = Date.now().toString();
+      const newStudentId = `STU${String(studentsList.length + 1).padStart(3, '0')}`;
       const newJoinDate = new Date().toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
 
       const newStudent = {
@@ -129,20 +132,22 @@ const StudentManagementPage = () => {
       };
 
       try {
-        await api.post('/admin/students', newStudent);
-        setStudentsList([newStudent, ...studentsList]);
+        const response = await api.post('/admin/students', newStudent);
+        const created = response.data?.data || newStudent;
+        setStudentsList([created, ...studentsList]);
       } catch (err) {
         console.warn('Failed to add student to API. Saving locally.', err);
         setStudentsList([newStudent, ...studentsList]);
       }
     } else if (modalType === 'edit') {
       const updatedStudent = { ...selectedStudent, name: formData.name, email: formData.email, initials: initials || 'ST' };
+      const studentId = selectedStudent._id || selectedStudent.id;
       try {
-        await api.put(`/admin/students/${selectedStudent.id}`, updatedStudent);
-        setStudentsList(studentsList.map(s => s.id === selectedStudent.id ? updatedStudent : s));
+        await api.put(`/admin/students/${studentId}`, updatedStudent);
+        setStudentsList(studentsList.map(s => (s._id || s.id) === studentId ? updatedStudent : s));
       } catch (err) {
         console.warn('Failed to update student in API. Saving locally.', err);
-        setStudentsList(studentsList.map(s => s.id === selectedStudent.id ? updatedStudent : s));
+        setStudentsList(studentsList.map(s => (s._id || s.id) === studentId ? updatedStudent : s));
       }
     }
     closeModal();
@@ -150,12 +155,13 @@ const StudentManagementPage = () => {
 
   // Delete Student Logic
   const handleDeleteConfirm = async () => {
+    const studentId = selectedStudent._id || selectedStudent.id;
     try {
-      await api.delete(`/admin/students/${selectedStudent.id}`);
-      setStudentsList(studentsList.filter(s => s.id !== selectedStudent.id));
+      await api.delete(`/admin/students/${studentId}`);
+      setStudentsList(studentsList.filter(s => (s._id || s.id) !== studentId));
     } catch (err) {
       console.warn('Failed to delete student in API. Deleting locally.', err);
-      setStudentsList(studentsList.filter(s => s.id !== selectedStudent.id));
+      setStudentsList(studentsList.filter(s => (s._id || s.id) !== studentId));
     }
     closeModal();
   };
@@ -163,6 +169,7 @@ const StudentManagementPage = () => {
   // Apply Filters Logic
   const handleApplyFilters = () => {
     setFilterStatus(tempFilterStatus);
+    setCurrentPage(1);
     closeModal();
   };
 
@@ -241,7 +248,7 @@ const StudentManagementPage = () => {
                     type="text" 
                     placeholder="Search by ID, Name, Email..." 
                     value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
+                    onChange={handleSearchChange}
                   />
                 </div>
                 <div className="table-actions">

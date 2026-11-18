@@ -29,6 +29,10 @@ function AdminSidebar() {
     const confirmLogout = window.confirm("Are you sure you want to log out from the Admin Panel?");
     
     if (confirmLogout) {
+      localStorage.removeItem('token');
+      localStorage.removeItem('role');
+      sessionStorage.removeItem('token');
+      sessionStorage.removeItem('role');
       navigate('/login'); 
     }
   };

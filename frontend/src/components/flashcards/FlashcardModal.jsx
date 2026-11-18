@@ -1,29 +1,31 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import api from '../../services/api';
 import '../dashboard/Modal.css'; // Reusing existing modal styles
 
-function FlashcardModal({ isOpen, onClose, editData }) {
+function FlashcardModal({ isOpen, onClose, editData, onSaved }) {
   const [formData, setFormData] = useState({
     deck: 'Algorithms',
     question: '',
     answer: ''
   });
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
 
   const isEditMode = !!editData;
 
   // Pre-fill data if editing
   useEffect(() => {
     if (editData) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setFormData({
-        deck: 'Algorithms',
+        deck: editData.deck || editData.subject || 'Algorithms',
         question: editData.question || '',
         answer: editData.answer || ''
       });
     } else {
-       
       setFormData({ deck: 'Algorithms', question: '', answer: '' });
     }
+    setError('');
   }, [editData, isOpen]);
 
   if (!isOpen) return null;
@@ -32,11 +34,34 @@ function FlashcardModal({ isOpen, onClose, editData }) {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    console.log(isEditMode ? "Updating Card:" : "Creating Card:", formData);
-    // Add API logic here later
-    onClose();
+    setLoading(true);
+    setError('');
+    try {
+      if (isEditMode) {
+        const id = editData.id || editData._id;
+        await api.put(`/flashcards/${id}`, {
+          question: formData.question,
+          answer: formData.answer,
+          deck: formData.deck
+        });
+      } else {
+        await api.post('/flashcards', {
+          question: formData.question,
+          answer: formData.answer,
+          deck: formData.deck
+        });
+      }
+      if (onSaved) onSaved();
+      window.dispatchEvent(new Event('storage'));
+      onClose();
+    } catch (err) {
+      console.error('Failed to save flashcard:', err);
+      setError(err.response?.data?.message || 'Failed to save flashcard. Please try again.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return createPortal(
@@ -49,14 +74,24 @@ function FlashcardModal({ isOpen, onClose, editData }) {
           <p>{isEditMode ? 'Update content for your active recall sessions' : 'Create your own flashcards'}</p>
         </div>
 
+        {error && (
+          <div style={{ background: '#FFF0F0', border: '1px solid #FFC9C9', color: '#D63031', padding: '10px 14px', borderRadius: '10px', marginBottom: '14px', fontSize: '0.9rem' }}>
+            {error}
+          </div>
+        )}
+
         <form onSubmit={handleSubmit}>
           <div className="form-group">
             <label>Study Deck</label>
-            <select name="deck" value={formData.deck} onChange={handleChange} style={{ width: '100%', padding: '12px', borderRadius: '12px', border: '1px solid #EAEAEA' }}>
-              <option value="Algorithms">Algorithms</option>
-              <option value="Database Systems">Database Systems</option>
-              <option value="Macroeconomics">Macroeconomics</option>
-            </select>
+            <input 
+              type="text"
+              name="deck" 
+              value={formData.deck} 
+              onChange={handleChange} 
+              placeholder="e.g. Algorithms, Database Systems, General"
+              style={{ width: '100%', padding: '12px', borderRadius: '12px', border: '1px solid #EAEAEA' }}
+              required
+            />
           </div>
           
           <div className="form-group">
@@ -85,8 +120,8 @@ function FlashcardModal({ isOpen, onClose, editData }) {
 
           <div style={{ display: 'flex', gap: '10px', marginTop: '20px' }}>
             <button type="button" className="btn outline-btn" onClick={onClose} style={{ flex: 1 }}>Cancel</button>
-            <button type="submit" className="btn-primary" style={{ flex: 1 }}>
-              {isEditMode ? 'Save Changes' : 'Create'}
+            <button type="submit" className="btn-primary" disabled={loading} style={{ flex: 1 }}>
+              {loading ? 'Saving...' : (isEditMode ? 'Save Changes' : 'Create')}
             </button>
           </div>
         </form>

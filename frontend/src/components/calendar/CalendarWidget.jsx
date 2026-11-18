@@ -33,9 +33,27 @@ const CustomToolbar = (toolbar) => {
     toolbar.onView(view);
   };
 
+  const goToBack = () => {
+    toolbar.onNavigate('PREV');
+  };
+
+  const goToNext = () => {
+    toolbar.onNavigate('NEXT');
+  };
+
+  const goToCurrent = () => {
+    toolbar.onNavigate('TODAY');
+  };
+
   return (
     <div className="rbc-toolbar">
-      <span className="rbc-toolbar-label" style={{ fontWeight: '800', fontSize: '1.2rem', color: '#1A1A1A', textAlign: 'left' }}>
+      <div className="rbc-nav-group" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+        <button type="button" onClick={goToBack} title="Previous">&lt;</button>
+        <button type="button" onClick={goToCurrent}>Today</button>
+        <button type="button" onClick={goToNext} title="Next">&gt;</button>
+      </div>
+
+      <span className="rbc-toolbar-label" style={{ fontWeight: '800', fontSize: '1.2rem', color: '#1A1A1A' }}>
         {toolbar.label}
       </span>
       
@@ -51,18 +69,28 @@ const CustomToolbar = (toolbar) => {
 function CalendarWidget() {
   const { tasks, updateTaskDate, updateTaskStatus } = useTasks();
   const [currentView, setCurrentView] = useState('month');
-  
-
+  const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedEvent, setSelectedEvent] = useState(null);
 
   const events = tasks
     .filter(task => task.dueDate) 
-    .map(task => ({
-      ...task, 
-      start: new Date(task.dueDate),
-      end: new Date(task.dueDate),
-      allDay: true 
-    }));
+    .map(task => {
+      const start = new Date(task.dueDate);
+      // If task has dueTime (e.g., "14:30") or non-midnight hour, assign accurate time
+      if (task.dueTime && typeof task.dueTime === 'string' && task.dueTime.includes(':')) {
+        const [hours, minutes] = task.dueTime.split(':');
+        start.setHours(parseInt(hours, 10), parseInt(minutes, 10), 0, 0);
+      }
+      const end = new Date(start.getTime() + 60 * 60 * 1000); // 1-hour block
+      const hasSpecificTime = Boolean(task.dueTime) || (start.getHours() !== 0 || start.getMinutes() !== 0);
+
+      return {
+        ...task, 
+        start,
+        end,
+        allDay: !hasSpecificTime
+      };
+    });
 
   const onEventDrop = ({ event, start }) => {
     updateTaskDate(event.id, start);
@@ -114,6 +142,8 @@ function CalendarWidget() {
         <DragAndDropCalendar
           localizer={localizer}
           events={events}
+          date={currentDate}
+          onNavigate={(newDate) => setCurrentDate(newDate)}
           onEventDrop={onEventDrop}
           onSelectEvent={onSelectEvent} 
           resizable={false}
