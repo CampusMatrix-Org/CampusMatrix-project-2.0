@@ -34,6 +34,12 @@ dotenv.config();
 
 const app = express();
 
+// Trust the hosting platform's reverse proxy (Render/Railway/etc.) so rate
+// limiting and client IPs stay correct in production.
+if (process.env.NODE_ENV === 'production') {
+  app.set('trust proxy', 1);
+}
+
 // Security HTTP headers (allow cross-origin resource loading & framing for /uploads previews from frontend)
 app.use(helmet({
   crossOriginResourcePolicy: { policy: 'cross-origin' },
