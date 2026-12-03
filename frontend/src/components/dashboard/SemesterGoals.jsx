@@ -15,9 +15,6 @@ function SemesterGoals() {
   const [activeTab] = useState('semester');
   const [goals, setGoals] = useState([]);
   const [yearlyGoals, setYearlyGoals] = useState([]);
-  const [isAddingGoal, setIsAddingGoal] = useState(false);
-  const [goalTitle, setGoalTitle] = useState('');
-  const [goalProgress, setGoalProgress] = useState('0');
   const [editingGoalIdx, setEditingGoalIdx] = useState(null);
   const [editingProgress, setEditingProgress] = useState('0');
   const [savingGoal, setSavingGoal] = useState(false);
@@ -50,29 +47,6 @@ function SemesterGoals() {
     await api.put('/users/me', activeTab === 'semester' ? { semesterGoals: nextList } : { yearlyGoals: nextList });
     if (activeTab === 'semester') setGoals(nextList);
     else setYearlyGoals(nextList);
-  };
-
-  const handleAddGoal = async (e) => {
-    e.preventDefault();
-    if (!goalTitle.trim()) return;
-    const colors = ['#FF7043', '#0984E3', '#00B894', '#6C5CE7', '#FDCB6E'];
-    const parsed = parseInt(goalProgress, 10);
-    const pct = Number.isNaN(parsed) ? 0 : Math.max(0, Math.min(100, parsed));
-    const currentList = activeTab === 'semester' ? goals : yearlyGoals;
-    const newGoal = {
-      title: goalTitle.trim(),
-      progress: `${pct}%`,
-      color: colors[currentList.length % colors.length]
-    };
-    const nextList = [...currentList, newGoal];
-    try {
-      await saveGoalsList(nextList);
-      setGoalTitle('');
-      setGoalProgress('0');
-      setIsAddingGoal(false);
-    } catch (err) {
-      console.warn('Failed to save goal:', err);
-    }
   };
 
   const handleStartEditGoal = (index, currentProgress) => {
@@ -211,17 +185,6 @@ function SemesterGoals() {
 
   return (
     <div className="widget-card flex-col">
-      <div className="widget-header" style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', marginBottom: '12px' }}>
-        <button
-          type="button"
-          onClick={() => setIsAddingGoal(v => !v)}
-          title="Add Goal"
-          style={{ border: '1px solid #EAEAEA', background: 'transparent', color: '#FF7043', borderRadius: '8px', padding: '2px 8px', fontSize: '0.8rem', fontWeight: '700', cursor: 'pointer' }}
-        >
-          +
-        </button>
-      </div>
-
       <div className={`semester-countdown ${semesterInfo.state}`}>
         <div className="semester-countdown-row">
           <span className="semester-countdown-emoji">🗓️</span>
@@ -306,30 +269,6 @@ function SemesterGoals() {
       </div>
 
       <div className="widget-scroll-area">
-        {isAddingGoal && (
-          <form onSubmit={handleAddGoal} style={{ display: 'flex', gap: '6px', marginBottom: '12px', flexWrap: 'wrap' }}>
-            <input
-              type="text"
-              placeholder="Goal title..."
-              value={goalTitle}
-              onChange={(e) => setGoalTitle(e.target.value)}
-              required
-              style={{ flex: 2, minWidth: '120px', padding: '6px 10px', borderRadius: '8px', border: '1px solid #ddd', fontSize: '0.82rem' }}
-            />
-            <input
-              type="number"
-              min="0"
-              max="100"
-              placeholder="%"
-              value={goalProgress}
-              onChange={(e) => setGoalProgress(e.target.value)}
-              style={{ width: '58px', padding: '6px 8px', borderRadius: '8px', border: '1px solid #ddd', fontSize: '0.82rem' }}
-            />
-            <button type="submit" style={{ border: 'none', background: '#FF7043', color: '#fff', borderRadius: '8px', padding: '6px 10px', fontSize: '0.8rem', fontWeight: '700', cursor: 'pointer' }}>
-              Add
-            </button>
-          </form>
-        )}
         {displayedGoals.length === 0 ? (
           <div style={{ textAlign: 'center', color: '#888', padding: '24px 10px', fontSize: '0.88rem' }}>
             No {activeTab === 'semester' ? 'semester' : 'yearly'} goals added yet.
