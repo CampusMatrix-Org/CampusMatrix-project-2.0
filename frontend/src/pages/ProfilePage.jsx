@@ -138,6 +138,7 @@ function ProfilePage() {
         <Header />
         
         <div className="page-content">
+          <div className="profile-scroll">
           <div className="profile-container">
             <h1 className="page-title">Personal Information</h1>
             
@@ -239,6 +240,7 @@ function ProfilePage() {
               </div>
 
             </div>
+          </div>
           </div>
         </div>
       </div>
