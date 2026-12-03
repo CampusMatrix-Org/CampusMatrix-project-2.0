@@ -33,6 +33,7 @@ function SettingsPage() {
         <Header />
         
         <div className="page-content">
+          <div className="settings-scroll">
           <div className="settings-container">
             
             <div className="settings-header">
@@ -128,6 +129,7 @@ function SettingsPage() {
               <button className="btn-save" onClick={saveSettings}>{t('save')}</button>
             </div>
 
+          </div>
           </div>
         </div>
       </div>
