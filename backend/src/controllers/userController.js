@@ -78,7 +78,7 @@ export const updateMyPreferences = async (req, res) => {
 // PUT /users/me
 export const updateMyProfile = async (req, res) => {
   try {
-    const { fullName, degree, bio, avatar, currentGpa, totalCredits, semesterGoals, yearlyGoals } = req.body;
+    const { fullName, degree, bio, avatar, currentGpa, totalCredits, semesterGoals, yearlyGoals, semester } = req.body;
     const user = await User.findById(req.user._id);
 
     if (!user) {
@@ -113,6 +113,47 @@ export const updateMyProfile = async (req, res) => {
       user.yearlyGoals = yearlyGoals;
     }
 
+    // Semester window used by the dashboard countdown
+    if (semester && typeof semester === 'object') {
+      if (!user.semester) {
+        user.semester = { name: 'Spring 2026', startDate: null, endDate: null };
+      }
+
+      if (typeof semester.name === 'string' && semester.name.trim()) {
+        user.semester.name = semester.name.trim();
+      }
+
+      const parseSemesterDate = (value) => {
+        if (value === null || value === '') return null;
+        if (value === undefined) return undefined;
+        const parsed = new Date(value);
+        return Number.isNaN(parsed.getTime()) ? undefined : parsed;
+      };
+
+      const nextStart = parseSemesterDate(semester.startDate);
+      const nextEnd = parseSemesterDate(semester.endDate);
+
+      if (nextStart === undefined || nextEnd === undefined) {
+        return res.status(400).json({
+          success: false,
+          message: 'Semester start and end must be valid dates'
+        });
+      }
+
+      const finalStart = nextStart !== undefined ? nextStart : user.semester.startDate;
+      const finalEnd = nextEnd !== undefined ? nextEnd : user.semester.endDate;
+
+      if (finalStart && finalEnd && new Date(finalStart) >= new Date(finalEnd)) {
+        return res.status(400).json({
+          success: false,
+          message: 'Semester start date must be before the end date'
+        });
+      }
+
+      user.semester.startDate = finalStart;
+      user.semester.endDate = finalEnd;
+    }
+
     await user.save();
 
     res.status(200).json({
@@ -129,7 +170,8 @@ export const updateMyProfile = async (req, res) => {
         currentGpa: user.currentGpa,
         totalCredits: user.totalCredits,
         semesterGoals: user.semesterGoals,
-        yearlyGoals: user.yearlyGoals
+        yearlyGoals: user.yearlyGoals,
+        semester: user.semester
       }
     });
   } catch (error) {

@@ -153,6 +153,116 @@
 .goal-item { margin-bottom: 15px; }
 .goal-info { display: flex; justify-content: space-between; font-size: 0.85rem; font-weight: 600; margin-bottom: 8px; color: var(--text-main); }
 .subtitle-tag { font-size: 0.8rem; color: var(--text-muted); font-weight: 600; }
+
+/* Semester countdown (Dashboard > Semester Goals) */
+.semester-countdown {
+  flex-shrink: 0;
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(255, 112, 67, 0.12), rgba(255, 112, 67, 0.04));
+  border: 1px solid rgba(255, 112, 67, 0.18);
+}
+.semester-countdown.ended {
+  background: #F7F7F7;
+  border-color: #ECECEC;
+}
+.semester-countdown-row { display: flex; align-items: center; gap: 10px; }
+.semester-countdown-emoji { font-size: 1.15rem; line-height: 1; }
+.semester-countdown-text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.semester-countdown-text strong {
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: #1A1A1A;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.semester-countdown-text small { font-size: 0.74rem; font-weight: 600; color: #8A6A5C; }
+.semester-countdown.ended .semester-countdown-text small { color: #8A8A8A; }
+.semester-edit-btn {
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 112, 67, 0.35);
+  background: #FFFFFF;
+  color: #FF7043;
+  font-size: 0.78rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.semester-edit-btn:hover { background: #FF7043; color: #FFFFFF; border-color: #FF7043; }
+.semester-progress {
+  height: 6px;
+  margin-top: 10px;
+  border-radius: 4px;
+  background: rgba(255, 112, 67, 0.18);
+  overflow: hidden;
+}
+.semester-progress span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #FF7043, #FF9A76);
+  transition: width 0.6s ease;
+}
+.semester-countdown-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #A06450;
+  letter-spacing: 0.02em;
+}
+.semester-countdown.ended .semester-countdown-meta { color: #8A8A8A; }
+
+/* Inline semester date editor */
+.semester-form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.semester-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #7A7A7A;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.semester-form-name { grid-column: 1 / -1; }
+.semester-form input {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid #E6E1DE;
+  border-radius: 8px;
+  background: #FFFFFF;
+  color: #2D3436;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.semester-form input:focus { outline: none; border-color: #FF7043; box-shadow: 0 0 0 2px rgba(255, 112, 67, 0.15); }
+.semester-form-error { grid-column: 1 / -1; font-size: 0.72rem; font-weight: 700; color: #D63031; }
+.semester-form-actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 8px; }
+.semester-form-actions button {
+  border-radius: 8px;
+  padding: 5px 12px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.semester-form-cancel { background: #FFFFFF; border: 1px solid #E6E1DE; color: #7A7A7A; }
+.semester-form-cancel:hover { border-color: #C9C9C9; color: #4A4A4A; }
+.semester-form-save { background: #FF7043; border: 1px solid #FF7043; color: #FFFFFF; }
+.semester-form-save:hover { background: #E64A19; border-color: #E64A19; }
+.semester-form-save:disabled { opacity: 0.6; cursor: not-allowed; }
+
 .progress-bg { height: 10px; background: var(--border-color); border-radius: 5px; overflow: hidden; box-shadow: inset 0 1px 2px rgba(0,0,0,0.05); }
 .progress-fill { height: 100%; border-radius: 5px; transition: width 1s cubic-bezier(0.4, 0, 0.2, 1); box-shadow: 0 0 10px rgba(255, 255, 255, 0.3) inset; }
 .stats-footer { display: flex; }

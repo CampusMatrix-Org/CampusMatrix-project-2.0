@@ -37,12 +37,19 @@ export const getDashboardStats = async (req, res) => {
       ? user.yearlyGoals
       : [];
 
+    const semester = {
+      name: user?.semester?.name || 'Spring 2026',
+      startDate: user?.semester?.startDate || null,
+      endDate: user?.semester?.endDate || null
+    };
+
     res.status(200).json({
       gpa: userGpa,
       credits: userCredits,
       pendingAssignments,
       goals,
-      yearlyGoals
+      yearlyGoals,
+      semester
     });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });

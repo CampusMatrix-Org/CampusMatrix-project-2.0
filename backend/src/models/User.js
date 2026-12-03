@@ -65,6 +65,13 @@ const userSchema = new mongoose.Schema({
     progress: String,
     color: String
   }],
+
+  // --- Current Semester (drives the dashboard countdown) ---
+  semester: {
+    name: { type: String, default: 'Spring 2026' },
+    startDate: { type: Date, default: null },
+    endDate: { type: Date, default: null }
+  },
   currentGpa: { type: Number, default: 0.0 },
   totalCredits: { type: Number, default: 0 }
 

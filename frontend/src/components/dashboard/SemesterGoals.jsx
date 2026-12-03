@@ -21,6 +21,11 @@ function SemesterGoals() {
   const [editingGoalIdx, setEditingGoalIdx] = useState(null);
   const [editingProgress, setEditingProgress] = useState('0');
   const [savingGoal, setSavingGoal] = useState(false);
+  const [semester, setSemester] = useState(null);
+  const [isEditingSemester, setIsEditingSemester] = useState(false);
+  const [semesterForm, setSemesterForm] = useState({ name: '', startDate: '', endDate: '' });
+  const [semesterError, setSemesterError] = useState('');
+  const [savingSemester, setSavingSemester] = useState(false);
 
   useEffect(() => {
     if (!user) return;
@@ -31,6 +36,7 @@ function SemesterGoals() {
         if (!cancelled && response.data) {
           setGoals(Array.isArray(response.data.goals) ? response.data.goals : []);
           setYearlyGoals(Array.isArray(response.data.yearlyGoals) ? response.data.yearlyGoals : []);
+          setSemester(response.data.semester || null);
         }
       } catch (err) {
         console.warn('Failed to fetch semester goals:', err);
@@ -107,6 +113,102 @@ function SemesterGoals() {
   const completedTasks = tasks.filter((task) => task.status === 'completed').length;
   const totalTasks = tasks.length;
 
+  // --- Semester countdown ---
+  const DAY_MS = 24 * 60 * 60 * 1000;
+  const toDayStart = (value) => {
+    const d = new Date(value);
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  };
+  const daysBetween = (later, earlier) => Math.round((later - earlier) / DAY_MS);
+  const formatSemesterDate = (date) => date.toLocaleDateString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric'
+  });
+  const toDateInputValue = (value) => {
+    if (!value) return '';
+    const d = new Date(value);
+    if (Number.isNaN(d.getTime())) return '';
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  };
+
+  const semesterInfo = (() => {
+    const start = semester?.startDate ? toDayStart(semester.startDate) : null;
+    const end = semester?.endDate ? toDayStart(semester.endDate) : null;
+    if (!start || !end) return { state: 'unset' };
+
+    const today = toDayStart(new Date());
+    const totalDays = daysBetween(end, start) + 1;
+
+    if (today < start) {
+      return { state: 'upcoming', days: daysBetween(start, today), start, end, totalDays };
+    }
+    if (today > end) {
+      return { state: 'ended', days: daysBetween(today, end), start, end, totalDays };
+    }
+
+    const dayNumber = daysBetween(today, start) + 1;
+    const daysLeft = daysBetween(end, today);
+    const percent = Math.min(100, Math.max(0, (dayNumber / totalDays) * 100));
+    return { state: 'active', dayNumber, daysLeft, percent, start, end, totalDays };
+  })();
+
+  const countdownText = (() => {
+    if (semesterInfo.state === 'unset') {
+      return 'Set the start & end dates to start the countdown';
+    }
+    if (semesterInfo.state === 'upcoming') {
+      return `Starts in ${semesterInfo.days} day${semesterInfo.days === 1 ? '' : 's'} · ${formatSemesterDate(semesterInfo.start)}`;
+    }
+    if (semesterInfo.state === 'ended') {
+      return `Ended ${semesterInfo.days} day${semesterInfo.days === 1 ? '' : 's'} ago · ${formatSemesterDate(semesterInfo.end)}`;
+    }
+    return `${formatSemesterDate(semesterInfo.start)} → ${formatSemesterDate(semesterInfo.end)}`;
+  })();
+
+  const openSemesterEditor = () => {
+    setSemesterError('');
+    setSemesterForm({
+      name: semester?.name || t('spring2026'),
+      startDate: toDateInputValue(semester?.startDate),
+      endDate: toDateInputValue(semester?.endDate)
+    });
+    setIsEditingSemester(true);
+  };
+
+  const handleSaveSemester = async (e) => {
+    e.preventDefault();
+    setSemesterError('');
+
+    if (semesterForm.startDate && semesterForm.endDate && semesterForm.startDate >= semesterForm.endDate) {
+      setSemesterError('Start date must be before the end date.');
+      return;
+    }
+
+    setSavingSemester(true);
+    try {
+      const response = await api.put('/users/me', {
+        semester: {
+          name: semesterForm.name,
+          startDate: semesterForm.startDate || null,
+          endDate: semesterForm.endDate || null
+        }
+      });
+      const saved = response.data?.data?.semester;
+      setSemester(saved || {
+        name: semesterForm.name,
+        startDate: semesterForm.startDate || null,
+        endDate: semesterForm.endDate || null
+      });
+      setIsEditingSemester(false);
+    } catch (err) {
+      setSemesterError(err.response?.data?.message || 'Failed to save semester dates.');
+    } finally {
+      setSavingSemester(false);
+    }
+  };
+
   return (
     <div className="widget-card flex-col">
       <div className="widget-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -147,7 +249,7 @@ function SemesterGoals() {
           </button>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <span className="subtitle-tag">{activeTab === 'semester' ? t('spring2026') : '2025/2026'}</span>
+          <span className="subtitle-tag">{activeTab === 'semester' ? (semester?.name || t('spring2026')) : '2025/2026'}</span>
           <button
             type="button"
             onClick={() => setIsAddingGoal(v => !v)}
@@ -158,7 +260,90 @@ function SemesterGoals() {
           </button>
         </div>
       </div>
-      
+
+      <div className={`semester-countdown ${semesterInfo.state}`}>
+        <div className="semester-countdown-row">
+          <span className="semester-countdown-emoji">🗓️</span>
+          <div className="semester-countdown-text">
+            <strong>{semester?.name || t('spring2026')}</strong>
+            <small>{countdownText}</small>
+          </div>
+          <button
+            type="button"
+            className="semester-edit-btn"
+            onClick={() => (isEditingSemester ? setIsEditingSemester(false) : openSemesterEditor())}
+            title="Set semester dates"
+          >
+            {isEditingSemester ? '✕' : '✎'}
+          </button>
+        </div>
+
+        {semesterInfo.state === 'active' && (
+          <>
+            <div className="semester-progress">
+              <span style={{ width: `${semesterInfo.percent}%` }} />
+            </div>
+            <div className="semester-countdown-meta">
+              <span>Day {semesterInfo.dayNumber} of {semesterInfo.totalDays}</span>
+              <span>{semesterInfo.daysLeft} day{semesterInfo.daysLeft === 1 ? '' : 's'} left</span>
+            </div>
+          </>
+        )}
+
+        {semesterInfo.state === 'upcoming' && (
+          <div className="semester-countdown-meta">
+            <span>Starts {formatSemesterDate(semesterInfo.start)}</span>
+            <span>{semesterInfo.totalDays} days long</span>
+          </div>
+        )}
+
+        {semesterInfo.state === 'ended' && (
+          <div className="semester-countdown-meta">
+            <span>Ended {formatSemesterDate(semesterInfo.end)}</span>
+            <span>{semesterInfo.totalDays} days long</span>
+          </div>
+        )}
+
+        {isEditingSemester && (
+          <form className="semester-form" onSubmit={handleSaveSemester}>
+            <label className="semester-form-name">
+              Semester name
+              <input
+                type="text"
+                value={semesterForm.name}
+                onChange={(e) => setSemesterForm((prev) => ({ ...prev, name: e.target.value }))}
+                placeholder="e.g. Spring 2026"
+              />
+            </label>
+            <label>
+              Start date
+              <input
+                type="date"
+                value={semesterForm.startDate}
+                onChange={(e) => setSemesterForm((prev) => ({ ...prev, startDate: e.target.value }))}
+              />
+            </label>
+            <label>
+              End date
+              <input
+                type="date"
+                value={semesterForm.endDate}
+                onChange={(e) => setSemesterForm((prev) => ({ ...prev, endDate: e.target.value }))}
+              />
+            </label>
+            {semesterError && <div className="semester-form-error">{semesterError}</div>}
+            <div className="semester-form-actions">
+              <button type="button" className="semester-form-cancel" onClick={() => setIsEditingSemester(false)}>
+                Cancel
+              </button>
+              <button type="submit" className="semester-form-save" disabled={savingSemester}>
+                {savingSemester ? 'Saving...' : 'Save'}
+              </button>
+            </div>
+          </form>
+        )}
+      </div>
+
       <div className="widget-scroll-area">
         {isAddingGoal && (
           <form onSubmit={handleAddGoal} style={{ display: 'flex', gap: '6px', marginBottom: '12px', flexWrap: 'wrap' }}>
