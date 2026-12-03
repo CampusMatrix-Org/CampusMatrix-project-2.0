@@ -165,16 +165,22 @@ function FocusTimerPage() {
             {/* Stats Footer */}
             <div className="timer-stats-footer">
               <div className="stat-box">
-                <span className="stat-title">TOTAL FOCUSED</span>
+                <span className="stat-title">Total Focused</span>
                 <span className="stat-value">{stats.totalFocused}</span>
               </div>
               <div className="stat-box">
-                <span className="stat-title">SESSIONS</span>
-                <span className="stat-value">{stats.sessionsToday} today</span>
+                <span className="stat-title">Sessions</span>
+                <span className="stat-value">
+                  {stats.sessionsToday}
+                  <span className="stat-unit">today</span>
+                </span>
               </div>
               <div className="stat-box">
-                <span className="stat-title">STREAK</span>
-                <span className="stat-value">{stats.streakDays} Days</span>
+                <span className="stat-title">Streak</span>
+                <span className="stat-value">
+                  {stats.streakDays}
+                  <span className="stat-unit">day{stats.streakDays === 1 ? '' : 's'}</span>
+                </span>
               </div>
             </div>
 
