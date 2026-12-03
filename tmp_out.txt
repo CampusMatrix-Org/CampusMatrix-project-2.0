@@ -1,2 +1,0 @@
-🚀 Server is running on http://localhost:8089
-MongoDB Connected: ac-zeik5fs-shard-00-00.m0iz39h.mongodb.net
