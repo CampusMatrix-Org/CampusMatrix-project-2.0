@@ -1,3 +1,16 @@
+/* Page wrapper — fills the page content area and scrolls when the list overflows */
+.study-tools-wrapper {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.study-tools-wrapper::-webkit-scrollbar { width: 6px; }
+.study-tools-wrapper::-webkit-scrollbar-thumb { background: #E4E4E4; border-radius: 10px; }
+.study-tools-wrapper::-webkit-scrollbar-track { background: transparent; }
+
 /* Breadcrumb Navigation */
 .breadcrumb {
   font-size: 1.2rem;
