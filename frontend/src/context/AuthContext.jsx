@@ -7,12 +7,44 @@ const AuthContext = createContext();
 export const useAuth = () => useContext(AuthContext);
 
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(null);
+  const [user, setUser] = useState(() => {
+    const token = localStorage.getItem('token') || sessionStorage.getItem('token');
+    if (!token) return null;
+    try {
+      const cached = localStorage.getItem('cm_user_cache') || sessionStorage.getItem('cm_user_cache');
+      return cached ? JSON.parse(cached) : null;
+    } catch {
+      return null;
+    }
+  });
   const [loading, setLoading] = useState(true);
+
+  const cacheUser = (userData) => {
+    try {
+      const serialized = JSON.stringify(userData);
+      if (localStorage.getItem('token')) {
+        localStorage.setItem('cm_user_cache', serialized);
+      } else if (sessionStorage.getItem('token')) {
+        sessionStorage.setItem('cm_user_cache', serialized);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  };
+
+  const clearAuthStorage = () => {
+    localStorage.removeItem('token');
+    localStorage.removeItem('role');
+    localStorage.removeItem('cm_user_cache');
+    sessionStorage.removeItem('token');
+    sessionStorage.removeItem('role');
+    sessionStorage.removeItem('cm_user_cache');
+  };
 
   const fetchUser = async () => {
     const token = localStorage.getItem('token') || sessionStorage.getItem('token');
     if (!token) {
+      clearAuthStorage();
       setUser(null);
       setLoading(false);
       return;
@@ -21,10 +53,16 @@ export const AuthProvider = ({ children }) => {
       const response = await api.get('/auth/me');
       if (response.data.success) {
         setUser(response.data.data);
+        cacheUser(response.data.data);
       }
     } catch (err) {
+      const status = err.response?.status;
       console.warn('Could not fetch logged in user.', err);
-      setUser(null);
+      // Only log out on explicit invalid/expired token (401); preserve session on transient 429/5xx/network errors
+      if (status === 401) {
+        clearAuthStorage();
+        setUser(null);
+      }
     } finally {
       setLoading(false);
     }
@@ -32,9 +70,12 @@ export const AuthProvider = ({ children }) => {
 
   useEffect(() => {
     fetchUser();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const login = async (token, role, rememberMe) => {
+    clearAuthStorage();
+
     if (rememberMe) {
       localStorage.setItem('token', token);
       if (role) localStorage.setItem('role', role);
@@ -46,15 +87,16 @@ export const AuthProvider = ({ children }) => {
   };
 
   const logout = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('role');
-    sessionStorage.removeItem('token');
-    sessionStorage.removeItem('role');
+    clearAuthStorage();
     setUser(null);
   };
 
   const updateUser = (data) => {
-    setUser(prev => ({ ...prev, ...data }));
+    setUser(prev => {
+      const updated = { ...prev, ...data };
+      cacheUser(updated);
+      return updated;
+    });
   };
 
   return (

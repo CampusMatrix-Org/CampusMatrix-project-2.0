@@ -1,5 +1,13 @@
 /* eslint-disable react-refresh/only-export-components */
-import React, { createContext, useState, useContext } from 'react';
+import React, { createContext, useState, useContext, useEffect, useRef } from 'react';
+import { useAuth } from './AuthContext';
+import api from '../services/api';
+import {
+  isDesktopNotificationSupported,
+  getDesktopNotificationPermission,
+  requestDesktopNotificationPermission,
+  showDesktopNotification
+} from '../utils/desktopNotifications';
 
 // --- Simple Translation Dictionary ---
 const translations = {
@@ -9,7 +17,7 @@ const translations = {
     // Settings Page
     systemPrefs: "System Preferences", sysDesc: "Configure how you interact with the CampusMatrix platform.", appearance: "Appearance & Experience", darkMode: "Dark Mode", darkDesc: "Switch between light and dark themes", primaryLang: "Primary Language", langDesc: "Set your preferred interface language", notifications: "Notification Settings", emailNotifs: "Email Notifications", emailDesc: "Receive summaries and task alerts via email", desktopAlerts: "Desktop Alerts", desktopDesc: "Show push notifications on your device", reset: "Reset to Defaults", save: "Save Changes", saveSuccess: "Settings saved successfully!",
     // Dashboard Core
-    welcomeTitle: "Welcome back, Jeewantha! 👋", welcomeSubtitle1: "You have ", welcomeSubtitle2: " pending assignments", welcomeSubtitle3: " due within the next 48 hours.", welcomeGpa: "Your semester GPA is currently ", welcomeGpaEnd: " — keep up the great work!", viewExamSchedule: "View Exam Schedule", courseMaterials: "Course Materials",
+    welcomeTitle: "Welcome back! 👋", welcomeSubtitle1: "You have ", welcomeSubtitle2: " pending assignments", welcomeSubtitle3: " due within the next 48 hours.", welcomeGpa: "Your semester GPA is currently ", welcomeGpaEnd: " — keep up the great work!", viewExamSchedule: "View Exam Schedule", courseMaterials: "Course Materials",
     todaySchedule: "Today's Schedule", seeFull: "See Full", noEvents: "No events for today!", dragEvent: "(Drag an event to today in the Calendar to see it here)",
     pendingAssignments: "Pending Assignments", addNewTask: "+ Add New Task",
     semesterGoals: "Semester Goals", spring2026: "Spring 2026", currentGpa: "CURRENT GPA", credits: "CREDITS",
@@ -29,7 +37,7 @@ const translations = {
     dashboard: "උපකරණ පුවරුව", tasks: "කාර්යයන්", calendar: "දින දර්ශනය", studyTools: "අධ්‍යයන මෙවලම්", aiAssistant: "AI සහායකයා", settings: "සැකසුම්", searchPlaceholder: "සොයන්න...",
     systemPrefs: "පද්ධති සැකසුම්", sysDesc: "ඔබ CampusMatrix භාවිතා කරන ආකාරය සකසන්න.", appearance: "පෙනුම සහ අත්දැකීම", darkMode: "අඳුරු තේමාව", darkDesc: "ආලෝක සහ අඳුරු තේමා අතර මාරු වන්න", primaryLang: "ප්‍රධාන භාෂාව", langDesc: "ඔබ කැමති භාෂාව තෝරන්න", notifications: "දැනුම්දීම් සැකසුම්", emailNotifs: "විද්‍යුත් තැපැල් දැනුම්දීම්", emailDesc: "ඊමේල් හරහා දැනුම්දීම් ලබා ගන්න", desktopAlerts: "ඩෙස්ක්ටොප් දැනුම්දීම්", desktopDesc: "ඔබේ උපාංගයේ දැනුම්දීම් පෙන්වන්න", reset: "යළි පිහිටුවන්න", save: "සුරකින්න", saveSuccess: "සැකසුම් සාර්ථකව සුරැකිණි!",
     // Dashboard Core
-    welcomeTitle: "නැවත සාදරයෙන් පිළිගනිමු, ජිවන්ත! 👋", welcomeSubtitle1: "ඉදිරි පැය 48 තුළ සම්පූර්ණ කළ යුතු ", welcomeSubtitle2: " පවරා ඇති කාර්යයන් ", welcomeSubtitle3: " ක් ඇත.", welcomeGpa: "ඔබගේ වත්මන් GPA අගය ", welcomeGpaEnd: " වේ — විශිෂ්ටයි!", viewExamSchedule: "විභාග කාලසටහන බලන්න", courseMaterials: "පාඨමාලා ද්‍රව්‍ය",
+    welcomeTitle: "නැවත සාදරයෙන් පිළිගනිමු! 👋", welcomeSubtitle1: "ඉදිරි පැය 48 තුළ සම්පූර්ණ කළ යුතු ", welcomeSubtitle2: " පවරා ඇති කාර්යයන් ", welcomeSubtitle3: " ක් ඇත.", welcomeGpa: "ඔබගේ වත්මන් GPA අගය ", welcomeGpaEnd: " වේ — විශිෂ්ටයි!", viewExamSchedule: "විභාග කාලසටහන බලන්න", courseMaterials: "පාඨමාලා ද්‍රව්‍ය",
     todaySchedule: "අද කාලසටහන", seeFull: "සම්පූර්ණ බලන්න", noEvents: "අද දිනය සඳහා සිදුවීම් නොමැත!", dragEvent: "(මෙය දැකීමට දින දර්ශනයෙන් සිදුවීමක් අද දිනයට අදින්න)",
     pendingAssignments: "පොරොත්තු කාර්යයන්", addNewTask: "+ නව කාර්යයක් එක් කරන්න",
     semesterGoals: "අර්ධ වාර්ෂික අරමුණු", spring2026: "වසන්ත 2026", currentGpa: "වත්මන් GPA", credits: "ක්‍රෙඩිට්",
@@ -49,7 +57,7 @@ const translations = {
     dashboard: "டாஷ்போர்டு", tasks: "பணிகள்", calendar: "நாள்காட்டி", studyTools: "ஆய்வு கருவிகள்", aiAssistant: "AI உதவியாளர்", settings: "அமைப்புகள்", searchPlaceholder: "தேடல்...",
     systemPrefs: "கணினி அமைப்புகள்", sysDesc: "க্যাম্পஸ் மேட்ரிக்ஸ் தளத்தை நீங்கள் எவ்வாறு பயன்படுத்துகிறீர்கள் என்பதை உள்ளமைக்கவும்.", appearance: "தோற்றம் மற்றும் அனுபவம்", darkMode: "இருண்ட பயன்முறை", darkDesc: "ஒளி மற்றும் இருண்ட கருப்பொருள்களுக்கு இடையில் மாறுக", primaryLang: "முதன்மை மொழி", langDesc: "உங்கள் விருப்பமான மொழியை அமைக்கவும்", notifications: "அறிவிப்பு அமைப்புகள்", emailNotifs: "மின்னஞ்சல் அறிவிப்புகள்", emailDesc: "மின்னஞ்சல் வழியாக சுருக்கங்களைப் பெறுங்கள்", desktopAlerts: "டெஸ்க்டாப் விழிப்பூட்டல்கள்", desktopDesc: "உங்கள் சாதனத்தில் அறிவிப்புகளைக் காட்டு", reset: "இயல்புநிலைக்கு மீட்டமை", save: "மாற்றங்களை சேமிக்கவும்", saveSuccess: "அமைப்புகள் சேமிக்கப்பட்டன!",
     // Dashboard Core
-    welcomeTitle: "மீண்டும் வருக, ஜீவந்த! 👋", welcomeSubtitle1: "அடுத்த 48 மணிநேரத்தில் முடிக்க வேண்டிய ", welcomeSubtitle2: " பணிகள் ", welcomeSubtitle3: " உள்ளன.", welcomeGpa: "உங்கள் தற்போதைய GPA ", welcomeGpaEnd: " ஆகும் — சிறப்பாக செயல்படுகிறீர்கள்!", viewExamSchedule: "தேர்வு அட்டவணையைப் காண்க", courseMaterials: "பாடக் குறிப்புகள்",
+    welcomeTitle: "மீண்டும் வருக! 👋", welcomeSubtitle1: "அடுத்த 48 மணிநேரத்தில் முடிக்க வேண்டிய ", welcomeSubtitle2: " பணிகள் ", welcomeSubtitle3: " உள்ளன.", welcomeGpa: "உங்கள் தற்போதைய GPA ", welcomeGpaEnd: " ஆகும் — சிறப்பாக செயல்படுகிறீர்கள்!", viewExamSchedule: "தேர்வு அட்டவணையைப் காண்க", courseMaterials: "பாடக் குறிப்புகள்",
     todaySchedule: "இன்றைய அட்டவணை", seeFull: "முழுமையாகக் காண்க", noEvents: "இன்று நிகழ்வுகள் எதுவும் இல்லை!", dragEvent: "(இதைக் காண ஒரு நிகழ்வை நாள்காட்டியிலிருந்து இன்றுக்கு இழுக்கவும்)",
     pendingAssignments: "நிலுவையிலுள்ள பணிகள்", addNewTask: "+ புதிய பணியைச் சேர்",
     semesterGoals: "பருவக்கால இலக்குகள்", spring2026: "வசந்தம் 2026", currentGpa: "தற்போதைய GPA", credits: "கிரெடிட்",
@@ -70,6 +78,7 @@ const translations = {
 const SettingsContext = createContext();
 
 export const SettingsProvider = ({ children }) => {
+  const { user } = useAuth();
   // Load initial states from LocalStorage or set Defaults
   const [isDarkMode, setIsDarkMode] = useState(() => JSON.parse(localStorage.getItem('cm_darkMode')) || false);
   const [language, setLanguage] = useState(() => localStorage.getItem('cm_language') || 'en');
@@ -78,18 +87,176 @@ export const SettingsProvider = ({ children }) => {
     return saved !== null ? JSON.parse(saved) : true;
   });
   const [desktopAlerts, setDesktopAlerts] = useState(() => JSON.parse(localStorage.getItem('cm_desktopAlerts')) || false);
+  const [desktopPermission, setDesktopPermission] = useState(() => getDesktopNotificationPermission());
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const seenNotifIdsRef = useRef(null);
 
+  useEffect(() => {
+    localStorage.setItem('cm_desktopAlerts', JSON.stringify(desktopAlerts));
+  }, [desktopAlerts]);
+
+  // Sync preferences with backend when logged-in user changes
+  useEffect(() => {
+    if (!user) {
+      seenNotifIdsRef.current = null;
+      return;
+    }
+
+    let cancelled = false;
+    const loadPrefs = async () => {
+      try {
+        const res = await api.get('/users/me/preferences');
+        if (!cancelled && res.data) {
+          if (res.data.theme === 'dark' || res.data.theme === 'light') {
+            setIsDarkMode(res.data.theme === 'dark');
+          }
+          if (res.data.language) setLanguage(res.data.language);
+          if (typeof res.data.emailNotifications === 'boolean') setEmailNotifs(res.data.emailNotifications);
+          if (typeof res.data.pushNotifications === 'boolean') setDesktopAlerts(res.data.pushNotifications);
+        }
+      } catch {
+        // Ignore when preferences fail to load
+      }
+    };
+    loadPrefs();
+    return () => { cancelled = true; };
+  }, [user]);
+
+  // Poll & listen for new backend notifications to show OS desktop alerts
+  useEffect(() => {
+    if (!user || !desktopAlerts || desktopPermission !== 'granted') return;
+
+    let cancelled = false;
+    const checkForNewNotifications = async () => {
+      try {
+        const res = await api.get('/notifications');
+        const list = Array.isArray(res.data) ? res.data : [];
+        if (cancelled) return;
+
+        if (seenNotifIdsRef.current === null) {
+          seenNotifIdsRef.current = new Set(list.map((n) => n.id || n._id));
+          return;
+        }
+
+        const freshUnread = list.filter((n) => {
+          const id = n.id || n._id;
+          return id && !n.read && !n.isRead && !seenNotifIdsRef.current.has(id);
+        });
+
+        list.forEach((n) => {
+          const id = n.id || n._id;
+          if (id) seenNotifIdsRef.current.add(id);
+        });
+
+        freshUnread.slice(0, 3).forEach((n) => {
+          showDesktopNotification({
+            title: n.title || 'CampusMatrix Notification',
+            body: n.desc || '',
+            tag: `cm-notif-${n.id || n._id}`,
+            force: true
+          });
+        });
+      } catch {
+        // Ignore transient polling failures
+      }
+    };
+
+    checkForNewNotifications();
+    const intervalId = setInterval(checkForNewNotifications, 60000);
+    window.addEventListener('notifications-updated', checkForNewNotifications);
+
+    return () => {
+      cancelled = true;
+      clearInterval(intervalId);
+      window.removeEventListener('notifications-updated', checkForNewNotifications);
+    };
+  }, [user, desktopAlerts, desktopPermission]);
+
+  const toggleDesktopAlerts = async () => {
+    if (desktopAlerts) {
+      setDesktopAlerts(false);
+      return;
+    }
+
+    if (!isDesktopNotificationSupported()) {
+      alert('Desktop notifications are not supported by this browser.');
+      return;
+    }
+
+    const permission = await requestDesktopNotificationPermission();
+    setDesktopPermission(permission);
+
+    if (permission === 'granted') {
+      setDesktopAlerts(true);
+      localStorage.setItem('cm_desktopAlerts', JSON.stringify(true));
+      showDesktopNotification({
+        title: 'Desktop Alerts Enabled',
+        body: 'You will now receive CampusMatrix task, deadline, and study alerts.',
+        tag: 'cm-alerts-enabled',
+        force: true
+      });
+    } else if (permission === 'denied') {
+      setDesktopAlerts(false);
+      alert('Desktop notifications are blocked in your browser. Click the lock/site-info icon in the address bar to allow Notifications.');
+    }
+  };
+
+  const sendTestDesktopAlert = async () => {
+    if (!isDesktopNotificationSupported()) {
+      alert('Desktop notifications are not supported by this browser.');
+      return;
+    }
+
+    const permission = await requestDesktopNotificationPermission();
+    setDesktopPermission(permission);
+
+    if (permission === 'granted') {
+      setDesktopAlerts(true);
+      localStorage.setItem('cm_desktopAlerts', JSON.stringify(true));
+      showDesktopNotification({
+        title: 'CampusMatrix Test Notification',
+        body: 'Desktop alerts are working properly on your device!',
+        tag: `cm-test-${Date.now()}`,
+        force: true
+      });
+    } else if (permission === 'denied') {
+      alert('Desktop notifications are blocked by your browser. Please allow Notifications in browser site settings.');
+    }
+  };
 
   // Function to get translated text
-  const t = (key) => translations[language][key] || translations['en'][key];
+  const t = (key) => translations[language]?.[key] || translations['en'][key];
 
-  // Save all settings to LocalStorage
-  const saveSettings = () => {
+  // Save all settings to LocalStorage and Backend
+  const saveSettings = async () => {
+    let nextDesktopAlerts = desktopAlerts;
+    if (desktopAlerts && isDesktopNotificationSupported() && getDesktopNotificationPermission() === 'default') {
+      const permission = await requestDesktopNotificationPermission();
+      setDesktopPermission(permission);
+      if (permission !== 'granted') {
+        nextDesktopAlerts = false;
+        setDesktopAlerts(false);
+      }
+    }
+
     localStorage.setItem('cm_darkMode', JSON.stringify(isDarkMode));
     localStorage.setItem('cm_language', language);
     localStorage.setItem('cm_emailNotifs', JSON.stringify(emailNotifs));
-    localStorage.setItem('cm_desktopAlerts', JSON.stringify(desktopAlerts));
+    localStorage.setItem('cm_desktopAlerts', JSON.stringify(nextDesktopAlerts));
+
+    const token = localStorage.getItem('token') || sessionStorage.getItem('token');
+    if (token) {
+      try {
+        await api.put('/users/me/preferences', {
+          theme: isDarkMode ? 'dark' : 'light',
+          language,
+          emailNotifications: emailNotifs,
+          pushNotifications: nextDesktopAlerts
+        });
+      } catch (err) {
+        console.warn('Could not save preferences to backend:', err);
+      }
+    }
     alert(t('saveSuccess'));
   };
 
@@ -107,6 +274,7 @@ export const SettingsProvider = ({ children }) => {
       language, setLanguage,
       emailNotifs, setEmailNotifs,
       desktopAlerts, setDesktopAlerts,
+      desktopPermission, toggleDesktopAlerts, sendTestDesktopAlert,
       isMobileMenuOpen, setIsMobileMenuOpen,
       saveSettings, resetToDefaults, t
     }}>

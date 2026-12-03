@@ -9,23 +9,23 @@ const analyticsSchema = new mongoose.Schema({
   },
   gpa: {
     type: Number,
-    default: 3.5
+    default: 0
   },
   credits: {
     type: Number,
-    default: 15
+    default: 0
   },
   totalFocusedHours: {
     type: String,
-    default: '24h 30m'
+    default: '0m'
   },
   sessionsToday: {
     type: Number,
-    default: 3
+    default: 0
   },
   streakDays: {
     type: Number,
-    default: 5
+    default: 0
   },
   goals: [
     {

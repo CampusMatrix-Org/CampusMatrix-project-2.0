@@ -1,4 +1,5 @@
 import Task from '../models/Task.js';
+import Notification from '../models/Notification.js';
 
 const ALLOWED_FIELDS = [
   'title', 'description', 'type', 'target',
@@ -20,6 +21,21 @@ const handleError = (res, error) => {
 export const createTask = async (req, res) => {
   try {
     const task = await Task.create({ ...pickFields(req.body), userId: req.user.id });
+
+    if (task.dueDate) {
+      const hoursUntilDue = (new Date(task.dueDate).getTime() - Date.now()) / (1000 * 60 * 60);
+      if (hoursUntilDue >= 0 && hoursUntilDue <= 48) {
+        await Notification.create({
+          title: task.type === 'exam' ? 'Upcoming Exam Soon' : 'Assignment Due Soon',
+          desc: `"${task.title}" is due within 48 hours.`,
+          time: 'Just now',
+          type: 'Alert',
+          read: false,
+          userId: req.user.id
+        }).catch(() => {});
+      }
+    }
+
     res.status(201).json({ success: true, message: 'Task created successfully', data: task });
   } catch (error) {
     handleError(res, error);

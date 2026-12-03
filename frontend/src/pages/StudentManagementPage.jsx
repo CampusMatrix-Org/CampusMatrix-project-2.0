@@ -6,14 +6,6 @@ import api from '../services/api';
 import AdminSidebar from '../components/admin/AdminSidebar';
 import AdminHeader from '../components/admin/AdminHeader';
 
-const fallbackStudents = [
-  { id: 1, name: 'Alice Johnson', initials: 'AJ', email: 'alice.j@example.com', studentId: 'STU001', joinDate: 'Aug 12, 2023', status: 'Active' },
-  { id: 2, name: 'Bob Smith', initials: 'BS', email: 'bob.smith@example.com', studentId: 'STU002', joinDate: 'Sep 05, 2023', status: 'Active' },
-  { id: 3, name: 'Charlie Davis', initials: 'CD', email: 'c.davis@example.com', studentId: 'STU003', joinDate: 'Jan 15, 2024', status: 'Inactive' },
-  { id: 4, name: 'Diana Prince', initials: 'DP', email: 'diana.p@example.com', studentId: 'STU004', joinDate: 'Oct 20, 2023', status: 'Active' },
-  { id: 5, name: 'Ethan Hunt', initials: 'EH', email: 'ethan.h@example.com', studentId: 'STU005', joinDate: 'Nov 11, 2023', status: 'Active' },
-];
-
 const StudentManagementPage = () => {
   // Application States
   const [studentsList, setStudentsList] = useState([]);
@@ -22,7 +14,7 @@ const StudentManagementPage = () => {
   // Modal States
   const [modalType, setModalType] = useState(null); // 'add', 'edit', 'delete', 'filter', null
   const [selectedStudent, setSelectedStudent] = useState(null);
-  const [formData, setFormData] = useState({ name: '', email: '' });
+  const [formData, setFormData] = useState({ name: '', email: '', degree: '', status: 'Active' });
 
   // Filter States
   const [filterStatus, setFilterStatus] = useState('all');
@@ -34,9 +26,11 @@ const StudentManagementPage = () => {
 
   // Calendar States
   const [calendarOpenFor, setCalendarOpenFor] = useState(null);
+  const [calMonth, setCalMonth] = useState(() => new Date().getMonth());
+  const [calYear, setCalYear] = useState(() => new Date().getFullYear());
   const [startDate, setStartDate] = useState('mm/dd/yyyy');
   const [endDate, setEndDate] = useState('mm/dd/yyyy');
-  const [tempSelectedDay, setTempSelectedDay] = useState(5);
+  const [tempSelectedDay, setTempSelectedDay] = useState(() => new Date().getDate());
 
   useEffect(() => {
     const fetchStudents = async () => {
@@ -44,8 +38,8 @@ const StudentManagementPage = () => {
         const response = await api.get('/admin/students');
         setStudentsList(response.data || []);
       } catch (error) {
-        console.warn('Failed to fetch students. Using fallback.', error);
-        setStudentsList(fallbackStudents);
+        console.warn('Failed to fetch students:', error);
+        setStudentsList([]);
       }
     };
     fetchStudents();
@@ -54,19 +48,32 @@ const StudentManagementPage = () => {
 
   // Handle Search and Filtering
   const filteredStudents = useMemo(() => {
+    const startDt = startDate !== 'mm/dd/yyyy' ? new Date(startDate) : null;
+    const endDt = endDate !== 'mm/dd/yyyy' ? new Date(endDate) : null;
+
     return studentsList.filter(student => {
       // Search Logic (by Name, ID, or Email)
       const matchesSearch = 
-        student.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        student.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        student.studentId.toLowerCase().includes(searchQuery.toLowerCase());
+        (student.name || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (student.email || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (student.studentId || '').toLowerCase().includes(searchQuery.toLowerCase());
       
       // Filter Logic (Status)
-      const matchesStatus = filterStatus === 'all' || student.status.toLowerCase() === filterStatus.toLowerCase();
+      const matchesStatus = filterStatus === 'all' || (student.status || '').toLowerCase() === filterStatus.toLowerCase();
 
-      return matchesSearch && matchesStatus;
+      // Filter Logic (Join Date Range)
+      let matchesDate = true;
+      if ((startDt || endDt) && student.joinDate) {
+        const joinDt = new Date(student.joinDate);
+        if (!isNaN(joinDt.getTime())) {
+          if (startDt && !isNaN(startDt.getTime()) && joinDt < startDt) matchesDate = false;
+          if (endDt && !isNaN(endDt.getTime()) && joinDt > endDt) matchesDate = false;
+        }
+      }
+
+      return matchesSearch && matchesStatus && matchesDate;
     });
-  }, [studentsList, searchQuery, filterStatus]);
+  }, [studentsList, searchQuery, filterStatus, startDate, endDate]);
 
   // Pagination Calculations
   const indexOfLastItem = currentPage * itemsPerPage;
@@ -90,9 +97,14 @@ const StudentManagementPage = () => {
     setModalType(type);
     
     if (type === 'edit' && student) {
-      setFormData({ name: student.name, email: student.email });
+      setFormData({
+        name: student.name || '',
+        email: student.email || '',
+        degree: student.degree || '',
+        status: student.status || 'Active'
+      });
     } else {
-      setFormData({ name: '', email: '' });
+      setFormData({ name: '', email: '', degree: '', status: 'Active' });
     }
 
     if (type === 'filter') {
@@ -103,7 +115,7 @@ const StudentManagementPage = () => {
   const closeModal = () => {
     setModalType(null);
     setSelectedStudent(null);
-    setFormData({ name: '', email: '' });
+    setFormData({ name: '', email: '', degree: '', status: 'Active' });
   };
 
   // Add / Edit Student Logic
@@ -114,21 +126,22 @@ const StudentManagementPage = () => {
     }
 
     // Generate Initials
-    const initials = formData.name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+    const initials = formData.name.split(' ').filter(Boolean).map(n => n[0]).join('').substring(0, 2).toUpperCase();
 
     if (modalType === 'add') {
       const newId = Date.now().toString();
       const newStudentId = `STU${String(studentsList.length + 1).padStart(3, '0')}`;
-      const newJoinDate = new Date().toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
+      const newJoinDate = new Date().toISOString().split('T')[0];
 
       const newStudent = {
         id: newId,
         name: formData.name,
         email: formData.email,
+        degree: formData.degree,
         initials: initials || 'ST',
         studentId: newStudentId,
         joinDate: newJoinDate,
-        status: 'Active'
+        status: formData.status || 'Active'
       };
 
       try {
@@ -140,14 +153,21 @@ const StudentManagementPage = () => {
         setStudentsList([newStudent, ...studentsList]);
       }
     } else if (modalType === 'edit') {
-      const updatedStudent = { ...selectedStudent, name: formData.name, email: formData.email, initials: initials || 'ST' };
+      const updatedPayload = {
+        name: formData.name,
+        email: formData.email,
+        degree: formData.degree,
+        status: formData.status
+      };
       const studentId = selectedStudent._id || selectedStudent.id;
       try {
-        await api.put(`/admin/students/${studentId}`, updatedStudent);
-        setStudentsList(studentsList.map(s => (s._id || s.id) === studentId ? updatedStudent : s));
+        const response = await api.put(`/admin/students/${studentId}`, updatedPayload);
+        const saved = response.data?.data || { ...selectedStudent, ...updatedPayload, initials: initials || 'ST' };
+        setStudentsList(studentsList.map(s => (s._id || s.id) === studentId ? saved : s));
       } catch (err) {
         console.warn('Failed to update student in API. Saving locally.', err);
-        setStudentsList(studentsList.map(s => (s._id || s.id) === studentId ? updatedStudent : s));
+        const localUpdated = { ...selectedStudent, ...updatedPayload, initials: initials || 'ST' };
+        setStudentsList(studentsList.map(s => (s._id || s.id) === studentId ? localUpdated : s));
       }
     }
     closeModal();
@@ -191,8 +211,11 @@ const StudentManagementPage = () => {
   };
 
   // Calendar Handlers
+  const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+  const calTitle = new Date(calYear, calMonth, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+
   const handleDateSelect = () => {
-    const formattedDate = `10/${tempSelectedDay < 10 ? '0'+tempSelectedDay : tempSelectedDay}/2023`;
+    const formattedDate = `${String(calMonth + 1).padStart(2, '0')}/${String(Math.min(tempSelectedDay, daysInMonth)).padStart(2, '0')}/${calYear}`;
     if (calendarOpenFor === 'start') setStartDate(formattedDate);
     if (calendarOpenFor === 'end') setEndDate(formattedDate);
     setCalendarOpenFor(null);
@@ -200,7 +223,7 @@ const StudentManagementPage = () => {
 
   const renderCalendarDays = () => {
     let days = [];
-    for (let i = 1; i <= 31; i++) {
+    for (let i = 1; i <= daysInMonth; i++) {
       days.push(
         <span key={i} className={`cal-day ${tempSelectedDay === i ? 'active' : ''}`} onClick={() => setTempSelectedDay(i)}>
           {i}
@@ -386,6 +409,28 @@ const StudentManagementPage = () => {
                   onChange={(e) => setFormData({...formData, email: e.target.value})}
                 />
               </div>
+              <div className="form-group">
+                <label>Degree Program</label>
+                <input 
+                  type="text" 
+                  placeholder="e.g. BSc Computer Science" 
+                  value={formData.degree}
+                  onChange={(e) => setFormData({...formData, degree: e.target.value})}
+                />
+              </div>
+              {modalType === 'edit' && (
+                <div className="form-group">
+                  <label>Account Status</label>
+                  <select
+                    value={formData.status}
+                    onChange={(e) => setFormData({...formData, status: e.target.value})}
+                    style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid #ddd' }}
+                  >
+                    <option value="Active">Active</option>
+                    <option value="Inactive">Inactive</option>
+                  </select>
+                </div>
+              )}
               
               <button className="btn-orange-full mt-4" onClick={handleSaveStudent}>
                 {modalType === 'add' ? 'Add Student' : 'Save Changes'}
@@ -428,7 +473,7 @@ const StudentManagementPage = () => {
               </div>
 
               <div className="filter-group">
-                <label>Join Date Range (Demo)</label>
+                <label>Join Date Range</label>
                 <div className="date-range-inputs">
                   <div className="date-display" onClick={() => setCalendarOpenFor('start')}>{startDate}</div>
                   <div className="date-display" onClick={() => setCalendarOpenFor('end')}>{endDate}</div>
@@ -453,8 +498,17 @@ const StudentManagementPage = () => {
               <button className="custom-cal-close" onClick={() => setCalendarOpenFor(null)}>✕</button>
               <span className="custom-cal-subtitle">SELECT A DATE</span>
               <div className="custom-cal-title-row">
-                <h2>October 2023</h2>
-                <div className="custom-cal-arrows"><span>&lt;</span><span>&gt;</span></div>
+                <h2>{calTitle}</h2>
+                <div className="custom-cal-arrows">
+                  <span style={{ cursor: 'pointer' }} onClick={() => {
+                    if (calMonth === 0) { setCalMonth(11); setCalYear(y => y - 1); }
+                    else setCalMonth(m => m - 1);
+                  }}>&lt;</span>
+                  <span style={{ cursor: 'pointer' }} onClick={() => {
+                    if (calMonth === 11) { setCalMonth(0); setCalYear(y => y + 1); }
+                    else setCalMonth(m => m + 1);
+                  }}>&gt;</span>
+                </div>
               </div>
             </div>
             <div className="custom-cal-body">

@@ -1,63 +1,188 @@
 import mongoose from "mongoose";
 import axios from "axios";
+import { GoogleGenerativeAI } from "@google/generative-ai";
 import Flashcard from "../models/Flashcard.js";
 import ChatSession from "../models/ChatSession.js";
+import SystemSetting from "../models/SystemSetting.js";
+
+const isHexObjectId = (val) => typeof val === "string" && /^[a-fA-F0-9]{24}$/.test(val);
+
+const GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-flash-latest", "gemini-3-flash-preview"];
+
+const getGeminiApiKey = () =>
+  (process.env.GEMINI_API_KEY || process.env.gemini_api_Key || process.env.gemini_api_key || "").trim();
+
+const recordTokenUsage = async (tokens) => {
+  if (!tokens || typeof tokens !== "number" || tokens <= 0) return;
+  try {
+    await SystemSetting.findOneAndUpdate({}, { $inc: { tokensUsed: tokens } }, { upsert: true });
+  } catch (err) {
+    console.warn("Failed to record token usage:", err.message);
+  }
+};
+
+const toGeminiContents = (messages, attachment = null) => {
+  const valid = (messages || [])
+    .filter((m) => m && m.content && (m.role === "user" || m.role === "assistant"))
+    .map((m) => ({
+      role: m.role === "assistant" ? "model" : "user",
+      text: String(m.content)
+    }));
+
+  // Gemini requires the first turn in contents to be 'user'
+  const firstUserIdx = valid.findIndex((m) => m.role === "user");
+  const sliced = firstUserIdx >= 0 ? valid.slice(firstUserIdx) : [];
+
+  const merged = [];
+  for (const item of sliced) {
+    if (merged.length > 0 && merged[merged.length - 1].role === item.role) {
+      merged[merged.length - 1].parts[0].text += `\n\n${item.text}`;
+    } else {
+      merged.push({ role: item.role, parts: [{ text: item.text }] });
+    }
+  }
+
+  if (attachment && attachment.data && attachment.mimeType && merged.length > 0) {
+    const lastTurn = merged[merged.length - 1];
+    if (lastTurn.role === "user") {
+      lastTurn.parts.push({
+        inlineData: {
+          mimeType: attachment.mimeType,
+          data: attachment.data
+        }
+      });
+    }
+  }
+
+  return merged;
+};
+
+const callGemini = async ({ systemInstruction, messages, prompt, attachment = null, jsonMode = false, temperature = 0.7 }) => {
+  const apiKey = getGeminiApiKey();
+  if (!apiKey) return null;
+
+  const genAI = new GoogleGenerativeAI(apiKey);
+  let lastError;
+
+  for (const modelName of GEMINI_MODELS) {
+    try {
+      const model = genAI.getGenerativeModel({
+        model: modelName,
+        ...(systemInstruction ? { systemInstruction } : {}),
+        generationConfig: {
+          temperature,
+          ...(jsonMode ? { responseMimeType: "application/json" } : {})
+        }
+      });
+
+      const contents = messages
+        ? toGeminiContents(messages, attachment)
+        : [
+            {
+              role: "user",
+              parts: [
+                { text: prompt || "" },
+                ...(attachment && attachment.data && attachment.mimeType
+                  ? [{ inlineData: { mimeType: attachment.mimeType, data: attachment.data } }]
+                  : [])
+              ]
+            }
+          ];
+
+      const result = await model.generateContent({ contents });
+
+      const totalTokens = result.response?.usageMetadata?.totalTokenCount;
+      await recordTokenUsage(totalTokens);
+
+      return result.response.text();
+    } catch (err) {
+      lastError = err;
+      const msg = String(err?.message || "");
+      const isRetryableModelErr = msg.includes("404") || msg.includes("503") || msg.includes("not found");
+      if (!isRetryableModelErr) throw err;
+    }
+  }
+
+  throw lastError;
+};
 
 /**
- * @desc    Generate flashcards using Groq AI
+ * @desc    Generate flashcards using Gemini AI (with Groq fallback)
  * @route   POST /api/v1/ai/flashcards/generate
  */
 export const generateFlashcards = async (req, res) => {
   try {
-    const { notes } = req.body;
+    const { notes = "", attachment = null } = req.body;
+    const hasNotes = typeof notes === "string" && notes.trim().length > 0;
+    const hasAttachment = Boolean(attachment && attachment.data && attachment.mimeType);
 
-    if (!notes) {
-      return res.status(400).json({ success: false, message: "Please provide notes." });
+    if (!hasNotes && !hasAttachment) {
+      return res.status(400).json({ success: false, message: "Please provide notes or upload a PDF/file." });
     }
 
-    const apiKey = process.env.GROQ_API_KEY;
-    const modelUrl = "https://api.groq.com/openai/v1/chat/completions";
-
     const prompt = `
-      Act as an expert educator. Convert the following lecture notes into a structured JSON object.
+      Act as an expert educator. Convert the provided lecture notes${hasAttachment ? " and attached document" : ""} into a structured JSON object.
       The object must contain a key named "cards" which is an array of flashcard objects.
       Each flashcard object MUST have exactly three fields: "question", "answer", and "deck".
-      Notes: ${notes}
+      Give "deck" a concise subject/topic name inferred from the content.
+      ${hasNotes ? `Notes:\n${notes.trim()}` : `Generate comprehensive study flashcards covering the key concepts, definitions, and important facts from the attached document (${attachment.name || "uploaded file"}).`}
     `;
 
-    const response = await axios.post(
-      modelUrl,
-      {
-        model: "openai/gpt-oss-20b",
-        messages: [
-          { role: "system", content: "You are a helpful assistant that outputs only valid JSON." },
-          { role: "user", content: prompt },
-        ],
-        response_format: { type: "json_object" },
-        temperature: 0.5,
-      },
-      {
-        headers: {
-          Authorization: `Bearer ${apiKey}`,
-          "Content-Type": "application/json",
-        },
-      }
-    );
+    let rawContent = await callGemini({
+      systemInstruction: "You are a helpful assistant that outputs only valid JSON.",
+      prompt,
+      attachment,
+      jsonMode: true,
+      temperature: 0.5
+    });
 
-    const parsedData = JSON.parse(response.data.choices[0].message.content);
+    if (!rawContent) {
+      if (hasAttachment && !hasNotes) {
+        return res.status(503).json({
+          success: false,
+          message: "Gemini AI service is unavailable to read PDF/image files right now."
+        });
+      }
+      const apiKey = process.env.GROQ_API_KEY;
+      const modelUrl = "https://api.groq.com/openai/v1/chat/completions";
+      const response = await axios.post(
+        modelUrl,
+        {
+          model: "openai/gpt-oss-20b",
+          messages: [
+            { role: "system", content: "You are a helpful assistant that outputs only valid JSON." },
+            { role: "user", content: prompt },
+          ],
+          response_format: { type: "json_object" },
+          temperature: 0.5,
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${apiKey}`,
+            "Content-Type": "application/json",
+          },
+        }
+      );
+      rawContent = response.data.choices[0].message.content;
+    }
+
+    const cleanedJson = String(rawContent).trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+    const parsedData = JSON.parse(cleanedJson);
     let rawCards = parsedData.cards || parsedData.flashcards || [];
 
     // Map to OpenAPI contract format
-    const formattedCards = rawCards.map((card, index) => ({
-      id: Date.now() + index,
-      deck: card.deck || "General",
-      question: card.question || card.q,
-      answer: card.answer || card.a
-    }));
+    const formattedCards = rawCards
+      .filter((card) => (card.question || card.q) && (card.answer || card.a))
+      .map((card, index) => ({
+        id: Date.now() + index,
+        deck: card.deck || "General",
+        question: card.question || card.q,
+        answer: card.answer || card.a
+      }));
 
     res.status(200).json(formattedCards);
   } catch (error) {
-    console.error("Groq Flashcards Error Details:", error.response?.data || error.message);
+    console.error("AI Flashcards Error Details:", error.response?.data || error.message);
     res.status(500).json({ 
       success: false, 
       message: error.response?.data?.error?.message || error.message 
@@ -110,7 +235,7 @@ export const saveFlashcards = async (req, res) => {
     const savedCards = [];
     for (const c of cardsArray) {
       const cardId = c.id || c._id;
-      if (cardId && mongoose.Types.ObjectId.isValid(cardId)) {
+      if (isHexObjectId(cardId)) {
         const updated = await Flashcard.findOneAndUpdate(
           { _id: cardId, userId: req.user.id },
           {
@@ -151,6 +276,9 @@ export const saveFlashcards = async (req, res) => {
  */
 export const updateFlashcard = async (req, res) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ success: false, message: "Invalid flashcard ID" });
+    }
     const { question, answer, deck, subject } = req.body;
     const card = await Flashcard.findOneAndUpdate(
       { _id: req.params.id, userId: req.user.id },
@@ -187,7 +315,13 @@ export const updateFlashcard = async (req, res) => {
  */
 export const deleteFlashcard = async (req, res) => {
   try {
-    await Flashcard.findOneAndDelete({ _id: req.params.id, userId: req.user.id });
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ success: false, message: "Invalid flashcard ID" });
+    }
+    const deleted = await Flashcard.findOneAndDelete({ _id: req.params.id, userId: req.user.id });
+    if (!deleted) {
+      return res.status(404).json({ success: false, message: "Flashcard not found" });
+    }
     res.status(200).json({ success: true, message: "Flashcard deleted" });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
@@ -200,10 +334,10 @@ export const deleteFlashcard = async (req, res) => {
  */
 export const generateStudyPlan = async (req, res) => {
   try {
-    const { targetDate, intensity, commitment, documentIds } = req.body;
-
-    const apiKey = process.env.GROQ_API_KEY;
-    const modelUrl = "https://api.groq.com/openai/v1/chat/completions";
+    const { targetDate, intensity, commitment } = req.body;
+    if (!targetDate || typeof targetDate !== 'string') {
+      return res.status(400).json({ success: false, message: "Please provide a valid targetDate." });
+    }
 
     const startDateStr = new Date().toISOString().split('T')[0];
 
@@ -233,26 +367,38 @@ export const generateStudyPlan = async (req, res) => {
       }
     `;
 
-    const response = await axios.post(
-      modelUrl,
-      {
-        model: "openai/gpt-oss-20b",
-        messages: [
-          { role: "system", content: "You are a helpful assistant that outputs only valid JSON." },
-          { role: "user", content: prompt }
-        ],
-        response_format: { type: "json_object" },
-        temperature: 0.5
-      },
-      {
-        headers: {
-          Authorization: `Bearer ${apiKey}`,
-          "Content-Type": "application/json"
-        }
-      }
-    );
+    let rawContent = await callGemini({
+      systemInstruction: "You are a helpful assistant that outputs only valid JSON.",
+      prompt,
+      jsonMode: true,
+      temperature: 0.5
+    });
 
-    const parsedData = JSON.parse(response.data.choices[0].message.content);
+    if (!rawContent) {
+      const apiKey = process.env.GROQ_API_KEY;
+      const modelUrl = "https://api.groq.com/openai/v1/chat/completions";
+      const response = await axios.post(
+        modelUrl,
+        {
+          model: "openai/gpt-oss-20b",
+          messages: [
+            { role: "system", content: "You are a helpful assistant that outputs only valid JSON." },
+            { role: "user", content: prompt }
+          ],
+          response_format: { type: "json_object" },
+          temperature: 0.5
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${apiKey}`,
+            "Content-Type": "application/json"
+          }
+        }
+      );
+      rawContent = response.data.choices[0].message.content;
+    }
+
+    const parsedData = JSON.parse(rawContent);
     const tasks = parsedData.tasks || parsedData.plan || [];
 
     // Calculate spread interval
@@ -300,16 +446,19 @@ export const generateStudyPlan = async (req, res) => {
 };
 
 /**
- * @desc    Send a message to AI / Summarize / Quiz using Groq AI
+ * @desc    Send a message to AI / Summarize / Quiz using Gemini AI (with Groq fallback)
  * @route   POST /api/v1/ai/chat
  */
 export const handleAIChat = async (req, res) => {
   try {
-    const { sessionId, messages, intent } = req.body;
+    const { sessionId, messages, intent, attachment } = req.body;
 
     if (!messages || messages.length === 0) {
       return res.status(400).json({ success: false, message: "Messages are required." });
     }
+
+    const latestUserMsg = messages[messages.length - 1];
+    const firstUserMsg = messages.find((m) => m.role === "user") || latestUserMsg;
 
     let session;
     if (sessionId && mongoose.Types.ObjectId.isValid(sessionId)) {
@@ -319,47 +468,59 @@ export const handleAIChat = async (req, res) => {
     if (!session) {
       session = new ChatSession({
         user: req.user._id,
-        title: (messages[0]?.content || "Conversation").substring(0, 30) + "...",
+        title: (firstUserMsg?.content || attachment?.name || "Conversation").substring(0, 30) + "...",
         messages: []
       });
     }
 
-    const latestUserMsg = messages[messages.length - 1];
-    session.messages.push(latestUserMsg);
+    const savedUserMsg = attachment?.name && !String(latestUserMsg.content || "").includes(attachment.name)
+      ? { role: "user", content: `${latestUserMsg.content} 📄 [Attached: ${attachment.name}]` }
+      : latestUserMsg;
+    session.messages.push(savedUserMsg);
 
     // Prepare system instruction based on OpenAPI intent
-    let systemInstruction = "You are an intelligent campus academic assistant.";
+    let systemInstruction = "You are an intelligent campus academic assistant. Format responses clearly using clean Markdown headings, bullet points, and well-structured GitHub Markdown tables when presenting comparisons or lists. Write complexity or math expressions cleanly (e.g., `O(n log n)`, `O(n^2)`) rather than raw LaTeX backslashes.";
     if (intent === "summary") {
-      systemInstruction = "You are an academic summarizer. Provide concise, clear summaries with bullet points.";
+      systemInstruction = "You are an academic summarizer. Provide concise, clear summaries with Markdown headings and bullet points.";
     } else if (intent === "quiz") {
-      systemInstruction = "You are an exam tutor. Generate multiple choice or short questions to test understanding.";
+      systemInstruction = "You are an exam tutor. Generate multiple choice or short questions to test understanding using clean Markdown formatting.";
     }
 
-    // Call Groq API
-    const apiKey = process.env.GROQ_API_KEY;
-    const modelUrl = "https://api.groq.com/openai/v1/chat/completions";
+    let replyContent = await callGemini({
+      systemInstruction,
+      messages,
+      attachment,
+      temperature: 0.7
+    });
 
-    const aiMessages = [
-      { role: "system", content: systemInstruction },
-      ...messages.map(m => ({ role: m.role, content: m.content }))
-    ];
+    if (!replyContent) {
+      // Fallback to Groq API if Gemini key is not set
+      const apiKey = process.env.GROQ_API_KEY;
+      const modelUrl = "https://api.groq.com/openai/v1/chat/completions";
 
-    const response = await axios.post(
-      modelUrl,
-      {
-        model: "openai/gpt-oss-20b",
-        messages: aiMessages,
-        temperature: 0.7,
-      },
-      {
-        headers: {
-          Authorization: `Bearer ${apiKey}`,
-          "Content-Type": "application/json",
+      const aiMessages = [
+        { role: "system", content: systemInstruction },
+        ...messages.map(m => ({ role: m.role, content: m.content }))
+      ];
+
+      const response = await axios.post(
+        modelUrl,
+        {
+          model: "openai/gpt-oss-20b",
+          messages: aiMessages,
+          temperature: 0.7,
         },
-      }
-    );
+        {
+          headers: {
+            Authorization: `Bearer ${apiKey}`,
+            "Content-Type": "application/json",
+          },
+        }
+      );
 
-    const replyContent = response.data.choices[0].message.content;
+      replyContent = response.data.choices[0].message.content;
+    }
+
     const assistantMsg = {
       role: "assistant",
       content: replyContent
@@ -373,7 +534,7 @@ export const handleAIChat = async (req, res) => {
       reply: assistantMsg
     });
   } catch (error) {
-    console.error("Groq AI Chat Error:", error.response?.data || error.message);
+    console.error("AI Chat Error:", error.response?.data || error.message);
     res.status(500).json({ 
       success: false, 
       message: error.response?.data?.error?.message || error.message 

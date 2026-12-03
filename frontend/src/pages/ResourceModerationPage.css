@@ -119,7 +119,13 @@
 .doc-header-actions { display: flex; gap: 16px; align-items: center; }
 
 .doc-modal-body { display: flex; flex: 1; overflow: hidden; }
-.doc-preview-area { flex: 7; background: #F5F5F5; padding: 30px; overflow-y: auto; display: flex; justify-content: center; }
+.doc-preview-area { flex: 7; background: #F5F5F5; padding: 18px; overflow-y: auto; display: flex; justify-content: center; align-items: stretch; }
+.doc-preview-iframe { width: 100%; height: 100%; min-height: 460px; border: 1px solid #EAEAEA; border-radius: 10px; background: white; }
+.doc-preview-media-wrap { width: 100%; display: flex; align-items: center; justify-content: center; background: white; border-radius: 10px; padding: 12px; }
+.doc-preview-media-wrap img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 8px; }
+.doc-preview-fallback { width: 100%; background: white; border-radius: 10px; padding: 40px 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: #666; }
+.doc-preview-fallback h4 { margin: 0 0 8px 0; color: #1A1A1A; }
+.doc-preview-fallback p { margin: 0; font-size: 13px; max-width: 360px; }
 .fake-doc { background: white; width: 100%; max-width: 600px; min-height: 800px; padding: 40px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); border-radius: 8px; }
 .fake-line { height: 12px; background: #F0F0F0; border-radius: 6px; margin-bottom: 16px; width: 100%; }
 .fake-line.title { height: 30px; width: 40%; margin-bottom: 40px; background: #E0E0E0; }
@@ -145,3 +151,87 @@
 .delete-modal h3 { margin: 0 0 24px 0; font-size: 16px; color: #1A1A1A; font-weight: 700; }
 .delete-actions { display: flex; justify-content: center; gap: 16px; }
 .delete-actions button { width: 100px; }
+
+/* Reject Card & Modal Styles */
+.btn-reject-card {
+  flex: 1;
+  background: #FFF1F0;
+  color: #D93025;
+  border: 1px solid #FFCCC7;
+  padding: 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: 0.2s;
+}
+.btn-reject-card:hover { background: #FF4D4F; color: white; border-color: #FF4D4F; }
+
+.btn-reject-solid {
+  background: #FF4D4F;
+  color: white;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: 0.2s;
+}
+.btn-reject-solid:hover:not(:disabled) { background: #D93025; }
+.btn-reject-solid:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.res-reject-note {
+  background: #FFF2F0;
+  border: 1px solid #FFCCC7;
+  color: #A8071A;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.4;
+  margin-bottom: 12px;
+  word-break: break-word;
+}
+
+.reject-modal {
+  width: 92%;
+  max-width: 460px;
+  padding: 24px;
+}
+.reject-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.reject-modal-header h3 { margin: 0; font-size: 18px; font-weight: 700; color: #1A1A1A; }
+.reject-modal-desc { margin: 0 0 14px 0; font-size: 13px; color: #555; line-height: 1.5; }
+.reject-error-box {
+  background: #FFF2F0;
+  border: 1px solid #FFCCC7;
+  color: #D93025;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+.reject-label { display: block; font-size: 12.5px; font-weight: 700; color: #333; margin-bottom: 6px; }
+.reject-textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1.5px solid #E0E0E0;
+  font-family: inherit;
+  font-size: 13.5px;
+  resize: vertical;
+  outline: none;
+  box-sizing: border-box;
+  margin-bottom: 18px;
+}
+.reject-textarea:focus { border-color: #FF7043; }
+.reject-modal-actions { display: flex; justify-content: flex-end; gap: 10px; }

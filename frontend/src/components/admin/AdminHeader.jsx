@@ -3,27 +3,82 @@ import { useNavigate } from 'react-router-dom';
 import '../layout/Layout.css'; 
 import { useAdmin } from '../../context/AdminContext'; 
 import { useTheme } from '../../context/ThemeContext'; 
+import { useAuth } from '../../context/AuthContext';
+import api from '../../services/api';
+
+const staticNavSearch = [
+  { id: 'page-settings', title: 'System Settings', type: 'Page', path: '/admin/settings' },
+  { id: 'page-users', title: 'Student Management', type: 'Page', path: '/admin/users' },
+  { id: 'page-resources', title: 'Resource Moderation', type: 'Page', path: '/admin/resources' },
+  { id: 'page-notifs', title: 'Notifications', type: 'Page', path: '/admin/notifications' },
+];
 
 function AdminHeader() {
   const navigate = useNavigate();
   const { adminData, isMobileMenuOpen, setIsMobileMenuOpen } = useAdmin(); 
   const { isDarkMode, toggleTheme } = useTheme(); 
+  const { user } = useAuth();
 
  
   const [searchQuery, setSearchQuery] = useState('');
   const [showSuggestions, setShowSuggestions] = useState(false);
+  const [searchData, setSearchData] = useState(staticNavSearch);
+  const [hasUnreadAlerts, setHasUnreadAlerts] = useState(false);
   const searchRef = useRef(null);
 
-  
-  const searchData = [
-    { id: 1, title: 'Alice Johnson', type: 'Student', path: '/admin/users' },
-    { id: 2, title: 'Bob Smith', type: 'Student', path: '/admin/users' },
-    { id: 3, title: 'CS101 Midterm Masterclass', type: 'Resource', path: '/admin/resources' },
-    { id: 4, title: 'System Settings', type: 'Page', path: '/admin/settings' },
-    { id: 5, title: 'API Configuration', type: 'Setting', path: '/admin/settings' },
-    { id: 6, title: 'Student Management', type: 'Page', path: '/admin/users' },
-    { id: 7, title: 'Notifications', type: 'Page', path: '/admin/notifications' },
-  ];
+  useEffect(() => {
+    if (!user || user.role !== 'Admin') return;
+    let cancelled = false;
+
+    const loadHeaderData = async () => {
+      try {
+        const [studentsRes, resourcesRes, notifsRes] = await Promise.allSettled([
+          api.get('/admin/students'),
+          api.get('/admin/resources'),
+          api.get('/notifications')
+        ]);
+
+        if (cancelled) return;
+
+        const dynamicItems = [...staticNavSearch];
+        if (studentsRes.status === 'fulfilled' && Array.isArray(studentsRes.value.data)) {
+          studentsRes.value.data.forEach(s => {
+            dynamicItems.push({
+              id: `stu-${s.id}`,
+              title: `${s.name} (${s.studentId || s.email})`,
+              type: 'Student',
+              path: '/admin/users'
+            });
+          });
+        }
+        if (resourcesRes.status === 'fulfilled' && Array.isArray(resourcesRes.value.data)) {
+          resourcesRes.value.data.forEach(r => {
+            dynamicItems.push({
+              id: `res-${r.id}`,
+              title: r.title,
+              type: 'Resource',
+              path: '/admin/resources'
+            });
+          });
+        }
+        setSearchData(dynamicItems);
+
+        if (notifsRes.status === 'fulfilled' && Array.isArray(notifsRes.value.data)) {
+          setHasUnreadAlerts(notifsRes.value.data.some(n => !n.read && !n.isRead));
+        }
+      } catch (err) {
+        console.warn('Could not load admin header search data:', err);
+      }
+    };
+
+    loadHeaderData();
+    const handleRefresh = () => loadHeaderData();
+    window.addEventListener('notifications-updated', handleRefresh);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('notifications-updated', handleRefresh);
+    };
+  }, [user]);
 
   
   const filteredResults = searchData.filter(item => 
@@ -144,7 +199,7 @@ function AdminHeader() {
 
       <div className="header-right">
         <button className="notification-btn" title="System Alerts" onClick={() => navigate('/admin/notifications')}>
-          🔔 <span className="notification-dot" style={{ background: '#F5222D' }}></span>
+          🔔 {hasUnreadAlerts && <span className="notification-dot" style={{ background: '#F5222D' }}></span>}
         </button>
 
         <button className="notification-btn" title="Toggle Theme" onClick={toggleTheme}>

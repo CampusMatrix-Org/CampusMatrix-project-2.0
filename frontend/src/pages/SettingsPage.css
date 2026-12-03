@@ -215,6 +215,45 @@
   margin-top: 20px;
 }
 
+/* --- Desktop Alert Controls --- */
+.desktop-alert-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.desktop-test-btn {
+  background: #FFF0EB;
+  color: #FF7043;
+  border: 1px solid #FFD8CC;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+
+.desktop-test-btn:hover {
+  background: #FF7043;
+  border-color: #FF7043;
+  color: white;
+}
+
+.desktop-perm-hint {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #FF7043;
+}
+
+.desktop-perm-hint.blocked {
+  color: #E74C3C;
+}
+
 /* --- Mobile Responsiveness --- */
 @media (max-width: 768px) {
   .settings-container {
@@ -233,6 +272,12 @@
   }
   .setting-info {
     width: 100%;
+  }
+  .desktop-alert-controls {
+    margin-left: 60px;
+  }
+  .desktop-alert-controls .toggle-switch {
+    margin-left: 0;
   }
   .toggle-switch {
     align-self: flex-start;

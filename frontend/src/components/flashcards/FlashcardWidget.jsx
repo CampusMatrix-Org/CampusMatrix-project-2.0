@@ -1,65 +1,59 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom'; 
+import { useAuth } from '../../context/AuthContext';
 import api from '../../services/api';
 import './SmartFlashcards.css';
 
-const hardcodedCards = [
-  { id: 1, deck: "Algorithms", question: "What is a Hash Collision?", answer: "A Hash Collision occurs when a hash function maps two distinct keys and calculates the exact same index for both of them in a hash table." },
-  { id: 2, deck: "Algorithms", question: "Time complexity of Binary Search?", answer: "The time complexity is O(log n). This is because with each comparison, the search space is effectively halved." },
-  { id: 3, deck: "Database Systems", question: "What is ACID property?", answer: "ACID stands for Atomicity, Consistency, Isolation, and Durability. It ensures reliable processing of database transactions." }
-];
-
 function FlashcardWidget({ onEditClick }) {
+  const { user } = useAuth();
   const [activeTab, setActiveTab] = useState('study'); 
   
   // App State
   const [cards, setCards] = useState([]);
   const [selectedDeck, setSelectedDeck] = useState('All');
   const [cardToDelete, setCardToDelete] = useState(null);
-  const [newAiCount, setNewAiCount] = useState(0);
+  const newAiCount = cards.filter(c => c.deck === 'AI Generated').length;
 
-  const fetchCards = async () => {
+  const loadCards = useCallback(async () => {
+    if (!user) return [];
     try {
       const response = await api.get('/flashcards');
       const raw = Array.isArray(response.data) ? response.data : (response.data?.data || []);
-      const apiCards = raw.map(c => ({
+      return raw.map(c => ({
         id: c.id || c._id,
         _id: c._id || c.id,
         deck: c.deck || c.subject || 'General',
         question: c.question,
         answer: c.answer
       }));
-      if (apiCards.length > 0) {
-        setCards(apiCards);
-      } else {
-        setCards(hardcodedCards);
-      }
     } catch (err) {
-      console.warn('Failed to fetch flashcards from API. Using localStorage fallback.', err);
-      const saved = JSON.parse(localStorage.getItem('campusMatrixFlashcards')) || [];
-      const savedIds = new Set(saved.map(c => c.id || c._id));
-      const unique = hardcodedCards.filter(c => !savedIds.has(c.id));
-      setCards([...unique, ...saved]);
+      console.warn('Failed to fetch flashcards from API:', err);
+      return [];
     }
-  };
+  }, [user]);
 
-  // Initial Fetch
+  // Initial Fetch & storage watcher
   useEffect(() => {
-    fetchCards();
-  }, []);
+    let cancelled = false;
+    const syncCards = async () => {
+      const loaded = await loadCards();
+      if (!cancelled) {
+        setCards(loaded);
+      }
+    };
+    syncCards();
 
-  // Watch storage for new AI or custom cards being added/edited
-  useEffect(() => {
     const handleStorage = () => {
-      fetchCards();
+      syncCards();
     };
     window.addEventListener('storage', handleStorage);
     window.addEventListener('flashcards-updated', handleStorage);
     return () => {
+      cancelled = true;
       window.removeEventListener('storage', handleStorage);
       window.removeEventListener('flashcards-updated', handleStorage);
     };
-  }, []);
+  }, [loadCards]);
   
   // Study Session State
   const [currentCardIndex, setCurrentCardIndex] = useState(0);
@@ -122,11 +116,7 @@ function FlashcardWidget({ onEditClick }) {
       await api.delete(`/flashcards/${idToDelete}`);
       setCards(prev => prev.filter(c => (c.id || c._id) !== idToDelete)); 
     } catch (err) {
-      console.warn('Failed to delete flashcard via API. Trying localStorage fallback.', err);
-      const saved = JSON.parse(localStorage.getItem('campusMatrixFlashcards')) || [];
-      const updated = saved.filter(c => (c.id || c._id) !== idToDelete);
-      localStorage.setItem('campusMatrixFlashcards', JSON.stringify(updated));
-      setCards(prev => prev.filter(c => (c.id || c._id) !== idToDelete)); 
+      console.warn('Failed to delete flashcard via API:', err);
     }
     setCardToDelete(null); 
     setCurrentCardIndex(0); 

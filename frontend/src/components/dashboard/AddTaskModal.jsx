@@ -47,36 +47,53 @@ function AddTaskModal({ isOpen, onClose }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const trimmedTitle = formData.title.trim();
+    if (!trimmedTitle) {
+      setError('Please enter a valid task name.');
+      return;
+    }
+
     setIsLoading(true);
     setError('');
 
-    let dueDateTimeIso = new Date(formData.dueDate).toISOString();
-    if (formData.dueDate && formData.dueTime) {
-      const combined = new Date(`${formData.dueDate}T${formData.dueTime}`);
-      if (!isNaN(combined.getTime())) {
-        dueDateTimeIso = combined.toISOString();
-      }
-    }
-
-    const payload = {
-      title: formData.title,
-      description: formData.description, 
-      dueDate: dueDateTimeIso,
-      dueTime: formData.dueTime || '',
-      status: 'to-do', 
-      priority: formData.priority,
-      type: formData.type,
-      ...(formData.type === 'exam' && { target: formData.target })
-    };
-
     try {
+      let dueDateTimeIso;
+      if (formData.dueDate) {
+        const parsed = formData.dueTime
+          ? new Date(`${formData.dueDate}T${formData.dueTime}`)
+          : new Date(formData.dueDate);
+        if (isNaN(parsed.getTime())) {
+          setError('Please select a valid date and time.');
+          setIsLoading(false);
+          return;
+        }
+        dueDateTimeIso = parsed.toISOString();
+      }
+
+      const payload = {
+        title: trimmedTitle,
+        description: formData.description.trim(),
+        ...(dueDateTimeIso ? { dueDate: dueDateTimeIso } : {}),
+        dueTime: formData.dueTime || '',
+        status: 'to-do',
+        priority: formData.priority,
+        type: formData.type,
+        ...(formData.type === 'exam' && { target: formData.target })
+      };
+
       // addTask() handles the API call + local state update
       await addTask(payload);
       setFormData({ title: '', description: '', dueDate: '', dueTime: '', priority: 'medium', type: 'task', target: 'A' });
       onClose();
     } catch (err) {
       console.error('Error in task creation flow:', err);
-      setError('Failed to create task. Please try again.');
+      if (!err.response) {
+        setError('Cannot connect to server. Please make sure the backend server is running.');
+      } else if (err.response.status === 401) {
+        setError('Your session has expired. Please log out and sign in again.');
+      } else {
+        setError(err.response?.data?.message || 'Failed to create task. Please try again.');
+      }
     } finally {
       setIsLoading(false);
     }

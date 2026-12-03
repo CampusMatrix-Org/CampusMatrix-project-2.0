@@ -47,7 +47,7 @@ function ProfilePage() {
             );
           }
         }
-      } catch (err) {
+      } catch {
         setError('Failed to load profile. Please refresh.');
       } finally {
         setLoading(false);

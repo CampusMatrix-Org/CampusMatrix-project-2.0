@@ -8,26 +8,6 @@ import AdminHeader from '../components/admin/AdminHeader';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { useMaintenance } from '../context/MaintenanceContext';
 
-const signupData = [
-  { name: 'JAN', signups: 120 },
-  { name: 'FEB', signups: 150 },
-  { name: 'MAR', signups: 300 },
-  { name: 'APR', signups: 280 },
-  { name: 'MAY', signups: 420 },
-  { name: 'JUN', signups: 500 },
-];
-
-const fallbackLogs = [
-  { id: 1, type: 'user', icon: '👤', title: 'New user registered', desc: 'Student ID: #ST-9902', time: '2m ago', color: '#52C41A', bg: '#F6FFED' },
-  { id: 2, type: 'backup', icon: '☁️', title: 'Server backup completed', desc: 'Weekly routine backup', time: '45m ago', color: '#1890FF', bg: '#E6F7FF' },
-  { id: 3, type: 'policy', icon: '🛡️', title: 'Policy updated', desc: 'Revised student handbook v2.4', time: '2h ago', color: '#FAAD14', bg: '#FFFBE6' },
-  { id: 4, type: 'alert', icon: '⚠️', title: 'Login failure detected', desc: 'Multiple attempts from IP 192.168.1.1', time: '4h ago', color: '#FF4D4F', bg: '#FFF1F0' },
-  { id: 5, type: 'config', icon: '⚙️', title: 'Config change', desc: 'SMTP settings modified by admin', time: '6h ago', color: '#595959', bg: '#F5F5F5' },
-  { id: 6, type: 'user', icon: '👤', title: 'New user registered', desc: 'Student ID: #ST-9903', time: '8h ago', color: '#52C41A', bg: '#F6FFED' },
-  { id: 7, type: 'resource', icon: '🗂️', title: 'Resource flagged', desc: 'CS101 Midterm Masterclass', time: '12h ago', color: '#FAAD14', bg: '#FFFBE6' },
-  { id: 8, type: 'alert', icon: '⚠️', title: 'High CPU usage', desc: 'Server reached 95% CPU load', time: '1d ago', color: '#FF4D4F', bg: '#FFF1F0' },
-];
-
 const AdminDashboardPage = () => {
   
   const { isMaintenanceMode } = useMaintenance();
@@ -38,44 +18,98 @@ const AdminDashboardPage = () => {
   
   // Custom Calendar State
   const [calendarOpenFor, setCalendarOpenFor] = useState(null); 
-  const [startDate, setStartDate] = useState('10/01/2023');
-  const [endDate, setEndDate] = useState('10/31/2023');
-  const [tempSelectedDay, setTempSelectedDay] = useState(5); 
+  const [calMonth, setCalMonth] = useState(() => new Date().getMonth());
+  const [calYear, setCalYear] = useState(() => new Date().getFullYear());
+  const [startDate, setStartDate] = useState(() => {
+    const d = new Date();
+    d.setDate(d.getDate() - 30);
+    return `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}/${d.getFullYear()}`;
+  });
+  const [endDate, setEndDate] = useState(() => {
+    const d = new Date();
+    return `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}/${d.getFullYear()}`;
+  });
+  const [tempSelectedDay, setTempSelectedDay] = useState(() => new Date().getDate()); 
   
   // Form States for the Modal
   const [reportType, setReportType] = useState('student');
-  const [dateRange, setDateRange] = useState('custom');
-  const [exportFormat, setExportFormat] = useState('pdf');
+  const [dateRange, setDateRange] = useState('last30');
+  const [exportFormat, setExportFormat] = useState('csv');
   const [includeLogs, setIncludeLogs] = useState(false);
   const [anonymizeData, setAnonymizeData] = useState(true);
 
-  const [stats, setStats] = useState({ totalStudents: '12,450', activeTasks: 856, resourceUploads: '3,210', systemAlerts: 5 });
+  const [stats, setStats] = useState({
+    totalStudents: 0,
+    activeUsers: 0,
+    activeTasks: 0,
+    resourceUploads: 0,
+    systemAlerts: 0,
+    storageUsed: '0 MB'
+  });
+  const [signupTrend, setSignupTrend] = useState([]);
   const [systemLogs, setSystemLogs] = useState([]);
 
   useEffect(() => {
+    const mapLogEntry = (item, idx) => {
+      const logType = (item.type || '').toLowerCase();
+      const iconMap = {
+        warning: { icon: '⚠️', color: '#FAAD14', bg: '#FFFBE6' },
+        error: { icon: '🚨', color: '#FF4D4F', bg: '#FFF1F0' },
+        success: { icon: '✅', color: '#52C41A', bg: '#F6FFED' },
+        info: { icon: 'ℹ️', color: '#1890FF', bg: '#E6F7FF' }
+      };
+      const style = iconMap[logType] || { icon: '👤', color: '#52C41A', bg: '#F6FFED' };
+      const parsedDate = item.time ? new Date(item.time) : null;
+      const formattedTime = parsedDate && !isNaN(parsedDate.getTime())
+        ? parsedDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+        : (item.time || 'Recently');
+
+      return {
+        id: item.id || idx + 1,
+        type: item.type || 'info',
+        icon: style.icon,
+        title: item.title || item.action || 'System Activity',
+        desc: item.desc || item.user || 'CampusMatrix',
+        time: formattedTime,
+        color: style.color,
+        bg: style.bg
+      };
+    };
+
     const fetchAdminData = async () => {
       try {
         const response = await api.get('/admin/dashboard');
         if (response.data) {
           setStats({
-            totalStudents: response.data.totalStudents || '12,450',
-            activeTasks: response.data.activeTasks || 856,
-            resourceUploads: response.data.resourceUploads || '3,210',
-            systemAlerts: response.data.systemAlerts || 5
+            totalStudents: response.data.totalStudents ?? 0,
+            activeUsers: response.data.activeUsers ?? 0,
+            activeTasks: response.data.activeTasks ?? 0,
+            resourceUploads: response.data.resourceUploads ?? 0,
+            systemAlerts: response.data.systemAlerts ?? 0,
+            storageUsed: response.data.storageUsed || '0 MB'
           });
-          setSystemLogs(response.data.recentActivity || fallbackLogs);
+          if (Array.isArray(response.data.signupTrend) && response.data.signupTrend.length > 0) {
+            setSignupTrend(response.data.signupTrend);
+          }
+          const rawLogs = Array.isArray(response.data.systemLogs)
+            ? response.data.systemLogs
+            : (Array.isArray(response.data.recentActivity) ? response.data.recentActivity : []);
+          setSystemLogs(rawLogs.map(mapLogEntry));
         }
       } catch (err) {
-        console.warn('Failed to fetch admin stats. Using fallback.', err);
-        setSystemLogs(fallbackLogs);
+        console.warn('Failed to fetch admin stats:', err);
+        setSystemLogs([]);
       }
     };
     fetchAdminData();
   }, []);
 
+  const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+  const calTitle = new Date(calYear, calMonth, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+
   const renderCalendarDays = () => {
     let days = [];
-    for (let i = 1; i <= 31; i++) {
+    for (let i = 1; i <= daysInMonth; i++) {
       days.push(
         <span 
           key={i} 
@@ -90,10 +124,78 @@ const AdminDashboardPage = () => {
   };
 
   const handleDateSelect = () => {
-    const formattedDate = `10/${tempSelectedDay < 10 ? '0'+tempSelectedDay : tempSelectedDay}/2023`;
+    const formattedDate = `${String(calMonth + 1).padStart(2, '0')}/${String(Math.min(tempSelectedDay, daysInMonth)).padStart(2, '0')}/${calYear}`;
     if (calendarOpenFor === 'start') setStartDate(formattedDate);
     if (calendarOpenFor === 'end') setEndDate(formattedDate);
     setCalendarOpenFor(null);
+  };
+
+  const downloadFile = (content, filename, mimeType = 'text/csv;charset=utf-8;') => {
+    const blob = new Blob([content], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
+  const handleDownloadLogs = () => {
+    const rows = ['TYPE,TITLE,DESCRIPTION,TIME'];
+    systemLogs.forEach(l => {
+      rows.push(`"${l.type}","${String(l.title).replace(/"/g, '""')}","${String(l.desc).replace(/"/g, '""')}","${l.time}"`);
+    });
+    downloadFile(rows.join('\n'), 'CampusMatrix_System_Logs.csv');
+  };
+
+  const handleDownloadReport = async () => {
+    try {
+      let rows = [];
+      if (reportType === 'student') {
+        const res = await api.get('/admin/students');
+        const students = Array.isArray(res.data) ? res.data : [];
+        rows.push('STUDENT ID,NAME,EMAIL,JOIN DATE,STATUS');
+        students.forEach((s, idx) => {
+          const displayName = anonymizeData ? `Student-${idx + 1}` : s.name;
+          const displayEmail = anonymizeData ? `hidden-${idx + 1}@campusmatrix.edu` : s.email;
+          rows.push(`"${s.studentId}","${displayName}","${displayEmail}","${s.joinDate || ''}","${s.status}"`);
+        });
+      } else if (reportType === 'resource') {
+        const res = await api.get('/admin/resources');
+        const resources = Array.isArray(res.data) ? res.data : [];
+        rows.push('TITLE,TYPE,UPLOADER,DATE,SIZE,STATUS');
+        resources.forEach((r, idx) => {
+          const uploader = anonymizeData ? `User-${idx + 1}` : r.uploader;
+          rows.push(`"${r.title}","${r.type}","${uploader}","${r.date}","${r.size}","${r.status}"`);
+        });
+      } else {
+        rows.push('METRIC,VALUE');
+        rows.push(`Total Students,${stats.totalStudents}`);
+        rows.push(`Active Students,${stats.activeUsers}`);
+        rows.push(`Active Tasks,${stats.activeTasks}`);
+        rows.push(`Resource Uploads,${stats.resourceUploads}`);
+        rows.push(`System Alerts,${stats.systemAlerts}`);
+        rows.push(`Storage Used,${stats.storageUsed}`);
+      }
+
+      if (includeLogs && systemLogs.length > 0) {
+        rows.push('');
+        rows.push('SYSTEM LOGS');
+        rows.push('TITLE,DESCRIPTION,TIME');
+        systemLogs.forEach(l => {
+          rows.push(`"${String(l.title).replace(/"/g, '""')}","${String(l.desc).replace(/"/g, '""')}","${l.time}"`);
+        });
+      }
+
+      const ext = exportFormat === 'csv' ? 'csv' : exportFormat === 'excel' ? 'xls' : 'txt';
+      downloadFile(rows.join('\n'), `CampusMatrix_${reportType}_report.${ext}`);
+      setIsModalOpen(false);
+    } catch (err) {
+      console.error('Report generation error:', err);
+      alert('Failed to generate report.');
+    }
   };
 
   return (
@@ -150,7 +252,7 @@ const AdminDashboardPage = () => {
                   </div>
                   <div className="stat-icon" style={{ color: '#E64A19', background: '#FFF0EB' }}>👤</div>
                 </div>
-                <div className="stat-trend positive"><strong>+12%</strong> <span className="trend-text">from last month</span></div>
+                <div className="stat-trend positive"><strong>{stats.activeUsers}</strong> <span className="trend-text">active accounts</span></div>
               </div>
 
               <div className="admin-stat-card">
@@ -161,7 +263,7 @@ const AdminDashboardPage = () => {
                   </div>
                   <div className="stat-icon" style={{ color: '#1890FF', background: '#E6F7FF' }}>📋</div>
                 </div>
-                <div className="stat-trend positive"><strong>+5%</strong> <span className="trend-text">from yesterday</span></div>
+                <div className="stat-trend positive"><span className="trend-text">Pending &amp; in-progress</span></div>
               </div>
 
               <div className="admin-stat-card">
@@ -172,7 +274,7 @@ const AdminDashboardPage = () => {
                   </div>
                   <div className="stat-icon" style={{ color: '#722ED1', background: '#F9F0FF' }}>📄</div>
                 </div>
-                <div className="stat-trend negative"><strong>-2%</strong> <span className="trend-text">lower than average</span></div>
+                <div className="stat-trend"><span className="trend-text">Storage: {stats.storageUsed}</span></div>
               </div>
 
               <div className="admin-stat-card border-red">
@@ -202,7 +304,7 @@ const AdminDashboardPage = () => {
                 </div>
                 <div className="admin-chart-container" style={{ width: '100%', height: 250, minHeight: 250 }}>
                   <ResponsiveContainer width="100%" height="100%" minHeight={250}>
-                    <AreaChart data={signupData} margin={{ top: 10, right: 0, left: -20, bottom: 0 }}>
+                    <AreaChart data={signupTrend} margin={{ top: 10, right: 0, left: -20, bottom: 0 }}>
                       <defs>
                         <linearGradient id="colorSignups" x1="0" y1="0" x2="0" y2="1">
                           <stop offset="5%" stopColor="#E64A19" stopOpacity={0.3}/>
@@ -225,17 +327,23 @@ const AdminDashboardPage = () => {
                   <button className="admin-link-btn" onClick={() => setIsLogsModalOpen(true)}>View All</button>
                 </div>
                 <div className="admin-logs-list">
-                  {systemLogs.slice(0, 5).map(log => (
-                    <div className="admin-log-item" key={log.id}>
-                      <div className="log-icon" style={{ backgroundColor: log.bg, color: log.color }}>
-                        {log.icon}
+                  {systemLogs.length === 0 ? (
+                    <p style={{ color: '#888', fontSize: '13px', textAlign: 'center', padding: '24px 0' }}>
+                      No recent system logs recorded yet.
+                    </p>
+                  ) : (
+                    systemLogs.slice(0, 5).map(log => (
+                      <div className="admin-log-item" key={log.id}>
+                        <div className="log-icon" style={{ backgroundColor: log.bg, color: log.color }}>
+                          {log.icon}
+                        </div>
+                        <div className="log-info">
+                          <h4>{log.title}</h4>
+                          <p>{log.desc} • {log.time}</p>
+                        </div>
                       </div>
-                      <div className="log-info">
-                        <h4>{log.title}</h4>
-                        <p>{log.desc} • {log.time}</p>
-                      </div>
-                    </div>
-                  ))}
+                    ))
+                  )}
                 </div>
               </div>
 
@@ -365,7 +473,7 @@ const AdminDashboardPage = () => {
 
             <div className="report-modal-footer">
               <button className="modal-btn-cancel" onClick={() => setIsModalOpen(false)}>Cancel</button>
-              <button className="modal-btn-submit">📥 Generate & Download</button>
+              <button className="modal-btn-submit" onClick={handleDownloadReport}>📥 Generate &amp; Download</button>
             </div>
 
           </div>
@@ -403,7 +511,7 @@ const AdminDashboardPage = () => {
             </div>
             <div className="report-modal-footer">
               <button className="modal-btn-cancel" onClick={() => setIsLogsModalOpen(false)}>Close</button>
-              <button className="modal-btn-submit">⬇️ Download Logs</button>
+              <button className="modal-btn-submit" onClick={handleDownloadLogs}>⬇️ Download Logs</button>
             </div>
           </div>
         </div>
@@ -418,10 +526,16 @@ const AdminDashboardPage = () => {
               <button className="custom-cal-close" onClick={() => setCalendarOpenFor(null)}>✕</button>
               <span className="custom-cal-subtitle">SELECT A DATE</span>
               <div className="custom-cal-title-row">
-                <h2>October 2023</h2>
+                <h2>{calTitle}</h2>
                 <div className="custom-cal-arrows">
-                  <span>&lt;</span>
-                  <span>&gt;</span>
+                  <span style={{ cursor: 'pointer' }} onClick={() => {
+                    if (calMonth === 0) { setCalMonth(11); setCalYear(y => y - 1); }
+                    else setCalMonth(m => m - 1);
+                  }}>&lt;</span>
+                  <span style={{ cursor: 'pointer' }} onClick={() => {
+                    if (calMonth === 11) { setCalMonth(0); setCalYear(y => y + 1); }
+                    else setCalMonth(m => m + 1);
+                  }}>&gt;</span>
                 </div>
               </div>
             </div>

@@ -4,10 +4,13 @@ import './AdminProfilePage.css';
 import AdminSidebar from '../components/admin/AdminSidebar';
 import AdminHeader from '../components/admin/AdminHeader';
 import { useAdmin } from '../context/AdminContext';
+import { useAuth } from '../context/AuthContext';
+import api from '../services/api';
 
 const AdminProfilePage = () => {
   const navigate = useNavigate();
   const { adminData, updateAdminData } = useAdmin();
+  const { logout } = useAuth();
   
   const [formData, setFormData] = useState({
     fullName: adminData.fullName,
@@ -20,13 +23,15 @@ const AdminProfilePage = () => {
   
   
   const [isPwdModalOpen, setIsPwdModalOpen] = useState(false);
+  const [pwdData, setPwdData] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
+  const [pwdError, setPwdError] = useState('');
+  const [pwdLoading, setPwdLoading] = useState(false);
   const [isSignOutModalOpen, setIsSignOutModalOpen] = useState(false); 
 
   const [alertModal, setAlertModal] = useState({ isOpen: false, type: '', message: '' });
   
   const fileInputRef = useRef(null);
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setFormData({
       fullName: adminData.fullName,
       email: adminData.email,
@@ -90,13 +95,40 @@ const AdminProfilePage = () => {
   };
 
   const confirmSignOut = () => {
+    logout();
     setIsSignOutModalOpen(false);
-    navigate('/login');
+    navigate('/admin/login');
   };
 
-  const handlePasswordUpdate = () => {
-    setIsPwdModalOpen(false);
-    showAlert('success', 'Password updated successfully!');
+  const handlePasswordUpdate = async () => {
+    setPwdError('');
+    if (!pwdData.currentPassword || !pwdData.newPassword || !pwdData.confirmPassword) {
+      setPwdError('All password fields are required.');
+      return;
+    }
+    if (pwdData.newPassword !== pwdData.confirmPassword) {
+      setPwdError('New passwords do not match.');
+      return;
+    }
+    if (pwdData.newPassword.length < 6) {
+      setPwdError('New password must be at least 6 characters.');
+      return;
+    }
+
+    setPwdLoading(true);
+    try {
+      await api.patch('/admin/change-password', {
+        currentPassword: pwdData.currentPassword,
+        newPassword: pwdData.newPassword
+      });
+      setIsPwdModalOpen(false);
+      setPwdData({ currentPassword: '', newPassword: '', confirmPassword: '' });
+      showAlert('success', 'Password updated successfully!');
+    } catch (err) {
+      setPwdError(err.response?.data?.message || 'Failed to update password.');
+    } finally {
+      setPwdLoading(false);
+    }
   };
 
   return (
@@ -142,6 +174,7 @@ const AdminProfilePage = () => {
               <div className="form-group">
                 <label>Admin Role (Access Level)</label>
                 <select value={formData.role} onChange={(e) => setFormData({...formData, role: e.target.value})}>
+                  <option value="Admin">Admin</option>
                   <option value="System Administrator">System Administrator</option>
                   <option value="Resource Moderator">Resource Moderator</option>
                   <option value="Support Staff">Support Staff</option>
@@ -181,45 +214,68 @@ const AdminProfilePage = () => {
           <div className="sm-modal form-modal" style={{ backgroundColor: '#1E1E1E', border: '1px solid #333' }}>
             <div className="sm-modal-header">
               <h3 style={{ color: '#FFF' }}>Change Password</h3>
-              <button className="close-btn" onClick={() => setIsPwdModalOpen(false)}>✕</button>
+              <button className="close-btn" onClick={() => { setIsPwdModalOpen(false); setPwdError(''); }}>✕</button>
             </div>
             <div className="sm-modal-body">
+              {pwdError && (
+                <div style={{ background: '#3b1c1c', border: '1px solid #d63031', color: '#ff7675', padding: '10px 12px', borderRadius: '8px', marginBottom: '12px', fontSize: '0.88rem' }}>
+                  {pwdError}
+                </div>
+              )}
               <div className="form-group">
                 <label style={{ color: '#A0A0A0' }}>Current Password</label>
-                <input type="password" placeholder="Enter current password" style={{ backgroundColor: '#121212', color: '#FFF', border: '1px solid #333' }} />
+                <input
+                  type="password"
+                  placeholder="Enter current password"
+                  value={pwdData.currentPassword}
+                  onChange={(e) => setPwdData({ ...pwdData, currentPassword: e.target.value })}
+                  style={{ backgroundColor: '#121212', color: '#FFF', border: '1px solid #333' }}
+                />
               </div>
               <div className="form-group">
                 <label style={{ color: '#A0A0A0' }}>New Password</label>
-                <input type="password" placeholder="Enter new password" style={{ backgroundColor: '#121212', color: '#FFF', border: '1px solid #333' }} />
+                <input
+                  type="password"
+                  placeholder="Enter new password"
+                  value={pwdData.newPassword}
+                  onChange={(e) => setPwdData({ ...pwdData, newPassword: e.target.value })}
+                  style={{ backgroundColor: '#121212', color: '#FFF', border: '1px solid #333' }}
+                />
               </div>
               <div className="form-group">
                 <label style={{ color: '#A0A0A0' }}>Confirm New Password</label>
-                <input type="password" placeholder="Confirm new password" style={{ backgroundColor: '#121212', color: '#FFF', border: '1px solid #333' }} />
+                <input
+                  type="password"
+                  placeholder="Confirm new password"
+                  value={pwdData.confirmPassword}
+                  onChange={(e) => setPwdData({ ...pwdData, confirmPassword: e.target.value })}
+                  style={{ backgroundColor: '#121212', color: '#FFF', border: '1px solid #333' }}
+                />
               </div>
-              <button className="btn-orange-solid mt-4" style={{ width: '100%' }} onClick={handlePasswordUpdate}>
-                Update Password
+              <button className="btn-orange-solid mt-4" style={{ width: '100%' }} onClick={handlePasswordUpdate} disabled={pwdLoading}>
+                {pwdLoading ? 'Updating...' : 'Update Password'}
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* 2. Custom Sign Out Modal */}
+      {/* 2. Custom Sign Out Modal (Matching Student UI) */}
       {isSignOutModalOpen && (
-        <div className="sm-modal-overlay">
-          <div className="sm-modal" style={{ backgroundColor: '#1E1E1E', border: '1px solid #333', padding: '30px', textAlign: 'center', borderRadius: '12px', maxWidth: '400px' }}>
-            <div style={{ fontSize: '48px', marginBottom: '15px' }}>🚪</div>
-            <h3 style={{ color: '#FFF', marginBottom: '10px', fontSize: '22px' }}>Sign Out</h3>
-            <p style={{ color: '#A0A0A0', marginBottom: '30px', fontSize: '15px' }}>
-              Are you sure you want to sign out from the Admin Panel?
-            </p>
-            <div style={{ display: 'flex', gap: '15px', justifyContent: 'center' }}>
-              <button className="btn-cancel" onClick={() => setIsSignOutModalOpen(false)} style={{ flex: 1, padding: '12px' }}>
-                Cancel
-              </button>
-              <button className="btn-orange-solid" onClick={confirmSignOut} style={{ flex: 1, padding: '12px' }}>
-                Yes, Sign Out
-              </button>
+        <div className="admin-signout-overlay" onClick={() => setIsSignOutModalOpen(false)}>
+          <div className="admin-signout-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="admin-signout-icon-wrapper">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#FF7043" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                <polyline points="16 17 21 12 16 7"></polyline>
+                <line x1="21" y1="12" x2="9" y2="12"></line>
+              </svg>
+            </div>
+            <h2>Sign Out</h2>
+            <p>Are you sure you want to sign out?</p>
+            <div className="admin-signout-actions">
+              <button className="admin-btn-signout-confirm" onClick={confirmSignOut}>Sign Out</button>
+              <button className="admin-btn-signout-cancel" onClick={() => setIsSignOutModalOpen(false)}>Cancel</button>
             </div>
           </div>
         </div>

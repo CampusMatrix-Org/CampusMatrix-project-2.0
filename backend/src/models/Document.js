@@ -22,6 +22,11 @@ const documentSchema = new mongoose.Schema({
     type: String,
     required: true
   },
+  status: {
+    type: String,
+    enum: ['Pending', 'Approved', 'Rejected'],
+    default: 'Pending'
+  },
   folderId: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Folder',

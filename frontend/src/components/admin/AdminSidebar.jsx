@@ -1,12 +1,16 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import './AdminSidebar.css';
 import { useAdmin } from '../../context/AdminContext'; 
+import { useAuth } from '../../context/AuthContext';
 
 function AdminSidebar() {
   const location = useLocation();
   const navigate = useNavigate(); 
   const { adminData, isMobileMenuOpen, setIsMobileMenuOpen } = useAdmin();
+  const { logout } = useAuth();
+  const [isSignOutModalOpen, setIsSignOutModalOpen] = useState(false);
 
   const adminNavItems = [
     { title: 'Dashboard', path: '/admin', icon: '📊' },
@@ -26,15 +30,13 @@ function AdminSidebar() {
 
   
   const handleLogout = () => {
-    const confirmLogout = window.confirm("Are you sure you want to log out from the Admin Panel?");
-    
-    if (confirmLogout) {
-      localStorage.removeItem('token');
-      localStorage.removeItem('role');
-      sessionStorage.removeItem('token');
-      sessionStorage.removeItem('role');
-      navigate('/login'); 
-    }
+    setIsSignOutModalOpen(true);
+  };
+
+  const confirmLogout = () => {
+    logout();
+    setIsSignOutModalOpen(false);
+    navigate('/admin/login');
   };
 
   return (
@@ -91,6 +93,27 @@ function AdminSidebar() {
         </div>
       </div>
     </aside>
+
+    {isSignOutModalOpen && createPortal(
+      <div className="admin-signout-overlay" onClick={() => setIsSignOutModalOpen(false)}>
+        <div className="admin-signout-modal" onClick={(e) => e.stopPropagation()}>
+          <div className="admin-signout-icon-wrapper">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#FF7043" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+              <polyline points="16 17 21 12 16 7"></polyline>
+              <line x1="21" y1="12" x2="9" y2="12"></line>
+            </svg>
+          </div>
+          <h2>Sign Out</h2>
+          <p>Are you sure you want to sign out?</p>
+          <div className="admin-signout-actions">
+            <button className="admin-btn-signout-confirm" onClick={confirmLogout}>Sign Out</button>
+            <button className="admin-btn-signout-cancel" onClick={() => setIsSignOutModalOpen(false)}>Cancel</button>
+          </div>
+        </div>
+      </div>,
+      document.body
+    )}
     </>
   );
 };

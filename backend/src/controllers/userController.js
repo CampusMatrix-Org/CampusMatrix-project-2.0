@@ -78,7 +78,7 @@ export const updateMyPreferences = async (req, res) => {
 // PUT /users/me
 export const updateMyProfile = async (req, res) => {
   try {
-    const { fullName, degree, bio, avatar } = req.body;
+    const { fullName, degree, bio, avatar, currentGpa, totalCredits, semesterGoals, yearlyGoals } = req.body;
     const user = await User.findById(req.user._id);
 
     if (!user) {
@@ -100,6 +100,18 @@ export const updateMyProfile = async (req, res) => {
     if (avatar !== undefined) {
       user.avatar = avatar;
     }
+    if (currentGpa !== undefined && !isNaN(Number(currentGpa))) {
+      user.currentGpa = Math.max(0, Math.min(4.0, Number(currentGpa)));
+    }
+    if (totalCredits !== undefined && !isNaN(Number(totalCredits))) {
+      user.totalCredits = Math.max(0, Number(totalCredits));
+    }
+    if (Array.isArray(semesterGoals)) {
+      user.semesterGoals = semesterGoals;
+    }
+    if (Array.isArray(yearlyGoals)) {
+      user.yearlyGoals = yearlyGoals;
+    }
 
     await user.save();
 
@@ -113,7 +125,11 @@ export const updateMyProfile = async (req, res) => {
         degree: user.degree,
         bio: user.bio,
         avatar: user.avatar,
-        role: user.role
+        role: user.role,
+        currentGpa: user.currentGpa,
+        totalCredits: user.totalCredits,
+        semesterGoals: user.semesterGoals,
+        yearlyGoals: user.yearlyGoals
       }
     });
   } catch (error) {

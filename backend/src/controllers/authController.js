@@ -3,6 +3,7 @@ import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
 import crypto from 'crypto';
 import { sendEmail, getPasswordResetTemplate } from '../utils/sendEmail.js';
+import { logSystemEvent } from '../utils/systemLog.js';
 
 // Register User
 
@@ -37,6 +38,13 @@ export const registerUser = async (req, res) => {
       role: role === 'Admin' ? 'Admin' : 'Student'
     });
 
+    await logSystemEvent({
+      type: 'success',
+      title: user.role === 'Admin' ? 'New admin registered' : 'New student registered',
+      message: `${user.fullName} (${user.email})`,
+      createdBy: user._id
+    });
+
     res.status(201).json({
       success: true,
       message: 'User registered successfully',
@@ -62,7 +70,7 @@ export const registerUser = async (req, res) => {
 
 export const loginUser = async (req, res) => {
   try {
-    const { email, password, rememberMe } = req.body;
+    const { email, password, rememberMe, portal } = req.body;
 
     if (!email || !password) {
       return res.status(400).json({
@@ -90,9 +98,28 @@ export const loginUser = async (req, res) => {
     const isMatch = await bcrypt.compare(password, user.password);
 
     if (!isMatch) {
+      await logSystemEvent({
+        type: 'warning',
+        title: 'Failed login attempt',
+        message: `Invalid password attempt for ${email}`
+      });
       return res.status(401).json({
         success: false,
         message: 'Invalid email or password'
+      });
+    }
+
+    if (portal === 'Student' && user.role !== 'Student') {
+      return res.status(403).json({
+        success: false,
+        message: 'Access denied. Admin accounts cannot sign in to the Student Portal.'
+      });
+    }
+
+    if (portal === 'Admin' && user.role !== 'Admin') {
+      return res.status(403).json({
+        success: false,
+        message: 'Access denied. This portal is for administrators only.'
       });
     }
 

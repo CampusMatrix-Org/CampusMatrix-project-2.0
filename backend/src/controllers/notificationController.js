@@ -1,5 +1,5 @@
+import mongoose from 'mongoose';
 import Notification from '../models/Notification.js';
-import Task from '../models/Task.js';
 
 /**
  * @desc    Get user notifications
@@ -8,45 +8,7 @@ import Task from '../models/Task.js';
 export const getNotifications = async (req, res) => {
   try {
     const userId = req.user.id || req.user._id;
-    let notifications = await Notification.find({ userId }).sort({ createdAt: -1 });
-
-    // Seed realistic initial notifications if none exist
-    if (notifications.length === 0) {
-      notifications = await Notification.create([
-        {
-          title: "System Performance Optimal",
-          desc: "All campus learning resources and cloud sync endpoints are operating smoothly.",
-          time: "Just now",
-          type: "System",
-          read: false,
-          userId
-        },
-        {
-          title: "Assignment Due Soon",
-          desc: "Your upcoming coursework task is approaching its deadline within 48 hours.",
-          time: "2 hours ago",
-          type: "Alert",
-          read: false,
-          userId
-        },
-        {
-          title: "New Lecture Materials Available",
-          desc: "Updated notes and slides have been synced to your personal study dashboard.",
-          time: "5 hours ago",
-          type: "Academic",
-          read: false,
-          userId
-        },
-        {
-          title: "Study Group Activity",
-          desc: "Peer collaboration session scheduled for this weekend.",
-          time: "Yesterday",
-          type: "User Activity",
-          read: true,
-          userId
-        }
-      ]);
-    }
+    const notifications = await Notification.find({ userId }).sort({ createdAt: -1 });
 
     const formatted = notifications.map(n => ({
       id: n._id.toString(),
@@ -122,6 +84,9 @@ export const markAllNotificationsRead = async (req, res) => {
  */
 export const updateNotification = async (req, res) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ success: false, message: 'Invalid notification ID' });
+    }
     const userId = req.user.id || req.user._id;
     const { read, isRead } = req.body;
     const readStatus = isRead !== undefined ? isRead : (read !== undefined ? read : true);
@@ -155,6 +120,9 @@ export const updateNotification = async (req, res) => {
  */
 export const deleteNotification = async (req, res) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ success: false, message: 'Invalid notification ID' });
+    }
     const userId = req.user.id || req.user._id;
     const notification = await Notification.findOneAndDelete({ _id: req.params.id, userId });
 

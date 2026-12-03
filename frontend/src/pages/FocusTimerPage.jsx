@@ -1,105 +1,39 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Sidebar from '../components/layout/Sidebar';
 import Header from '../components/layout/Header';
 import { useTasks } from '../context/TaskContext';
-import api from '../services/api';
+import { useFocusTimer, formatTimerSeconds } from '../context/FocusTimerContext';
 import './FocusTimerPage.css';
 import './DashboardPage.css';
 
 function FocusTimerPage() {
   const navigate = useNavigate();
   const { tasks, addTask } = useTasks();
+  const {
+    settings,
+    updateSettings,
+    mode,
+    timeLeft,
+    isActive,
+    currentTask,
+    setCurrentTask,
+    stats,
+    completionBanner,
+    setCompletionBanner,
+    toggleTimer,
+    resetTimer,
+    handleModeSwitch
+  } = useFocusTimer();
 
-  // Task Integration
-  const [currentTask, setCurrentTask] = useState({
-    title: 'Self-Directed Study Session',
-    totalSessions: 4,
-    completedSessions: 0
-  });
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
   const [taskSelectMode, setTaskSelectMode] = useState('existing'); // 'existing' or 'new'
   const [selectedExistingTaskId, setSelectedExistingTaskId] = useState('');
   const [customTaskTitle, setCustomTaskTitle] = useState('');
   const [customTaskSessions, setCustomTaskSessions] = useState(4);
 
-  // Settings State
-  const [settings, setSettings] = useState({
-    focus: 25,
-    shortBreak: 5,
-    longBreak: 15,
-    autoFocus: false,
-    autoBreak: false,
-    sound: 'Bell'
-  });
-
-  // Timer State
-  const [mode, setMode] = useState('focus'); // 'focus', 'shortBreak', 'longBreak'
-  const [timeLeft, setTimeLeft] = useState(settings.focus * 60);
-  const [isActive, setIsActive] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [tempSettings, setTempSettings] = useState({ ...settings });
-  
-  // Stats State
-  const [stats, setStats] = useState({ totalFocused: '12h 45m', sessionsToday: 8, streakDays: 5 });
-
-  useEffect(() => {
-    const fetchStats = async () => {
-      try {
-        const response = await api.get('/focus/stats');
-        setStats(response.data || { totalFocused: '12h 45m', sessionsToday: 8, streakDays: 5 });
-      } catch (err) {
-        console.warn('Failed to fetch focus stats. Using fallback.', err);
-      }
-    };
-    fetchStats();
-  }, []);
-
-  const handleModeSwitch = useCallback((newMode) => {
-    setMode(newMode);
-    setIsActive(false);
-    if (newMode === 'focus') setTimeLeft(settings.focus * 60);
-    if (newMode === 'shortBreak') setTimeLeft(settings.shortBreak * 60);
-    if (newMode === 'longBreak') setTimeLeft(settings.longBreak * 60);
-  }, [settings.focus, settings.shortBreak, settings.longBreak]);
-
-  // Timer Countdown Logic
-  useEffect(() => {
-    let interval = null;
-    if (isActive && timeLeft > 0) {
-      interval = setInterval(() => {
-        setTimeLeft((time) => time - 1);
-      }, 1000);
-    } else if (timeLeft === 0) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setIsActive(false);
-      // Play sound here in a real app
-      alert(`${mode === 'focus' ? 'Focus session' : 'Break'} completed!`);
-      
-      // Auto-switch logic could go here
-      if (mode === 'focus') {
-        setCurrentTask(prev => ({
-          ...prev,
-          completedSessions: Math.min(prev.totalSessions, prev.completedSessions + 1)
-        }));
-      }
-      if (mode === 'focus' && settings.autoBreak) {
-        handleModeSwitch('shortBreak');
-      } else if (mode !== 'focus' && settings.autoFocus) {
-        handleModeSwitch('focus');
-      }
-    }
-    return () => clearInterval(interval);
-  }, [isActive, timeLeft, mode, settings, handleModeSwitch]);
-
-  const toggleTimer = () => setIsActive(!isActive);
-
-  const resetTimer = () => {
-    setIsActive(false);
-    if (mode === 'focus') setTimeLeft(settings.focus * 60);
-    if (mode === 'shortBreak') setTimeLeft(settings.shortBreak * 60);
-    if (mode === 'longBreak') setTimeLeft(settings.longBreak * 60);
-  };
 
   const handleSaveTaskSelection = (e) => {
     e.preventDefault();
@@ -137,12 +71,6 @@ function FocusTimerPage() {
     setIsTaskModalOpen(false);
   };
 
-  const formatTime = (seconds) => {
-    const m = Math.floor(seconds / 60);
-    const s = seconds % 60;
-    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-  };
-
   // Settings Handlers
   const openSettings = () => {
     setTempSettings({ ...settings });
@@ -156,13 +84,8 @@ function FocusTimerPage() {
       shortBreak: Math.max(1, parseInt(tempSettings.shortBreak) || 5),
       longBreak: Math.max(1, parseInt(tempSettings.longBreak) || 15)
     };
-    setSettings(newSettings);
+    updateSettings(newSettings);
     setIsSettingsOpen(false);
-    // Reset current timer if settings changed
-    setIsActive(false);
-    if (mode === 'focus') setTimeLeft(newSettings.focus * 60);
-    if (mode === 'shortBreak') setTimeLeft(newSettings.shortBreak * 60);
-    if (mode === 'longBreak') setTimeLeft(newSettings.longBreak * 60);
   };
 
   return (
@@ -181,6 +104,13 @@ function FocusTimerPage() {
               <span className="sb-current">Focus Timer</span>
             </div>
 
+            {completionBanner && (
+              <div className="timer-completion-banner">
+                <span>🎉 {completionBanner}</span>
+                <button type="button" onClick={() => setCompletionBanner('')} aria-label="Dismiss">✕</button>
+              </div>
+            )}
+
             <div className="timer-main-card">
               
               {/* Tabs */}
@@ -193,7 +123,7 @@ function FocusTimerPage() {
               {/* Timer Circle */}
               <div className="timer-circle-wrapper">
                 <div className={`timer-circle ${mode}`}>
-                  <h1 className="time-display">{formatTime(timeLeft)}</h1>
+                  <h1 className="time-display">{formatTimerSeconds(timeLeft)}</h1>
                   <p className="time-status">{mode === 'focus' ? 'STAY FOCUSED' : 'TAKE A BREAK'}</p>
                 </div>
               </div>

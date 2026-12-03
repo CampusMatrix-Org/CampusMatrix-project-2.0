@@ -4,6 +4,9 @@ import helmet from 'helmet';
 import dotenv from 'dotenv';
 import path from 'path';
 import connectDB from './config/db.js';
+import SystemSetting from './models/SystemSetting.js';
+import UploadedFile from './models/UploadedFile.js';
+import { UPLOAD_DIR } from './middlewares/uploadMiddleware.js';
 
 // Middlewares (dev)
 import { sanitizeInputs } from './middlewares/validateMiddleware.js';
@@ -31,14 +34,18 @@ dotenv.config();
 
 const app = express();
 
-// Security HTTP headers
-app.use(helmet());
+// Security HTTP headers (allow cross-origin resource loading & framing for /uploads previews from frontend)
+app.use(helmet({
+  crossOriginResourcePolicy: { policy: 'cross-origin' },
+  contentSecurityPolicy: false,
+  xFrameOptions: false
+}));
 
 // CORS
 app.use(cors());
 
 // Body parser
-app.use(express.json({ limit: '10mb' }));
+app.use(express.json({ limit: '25mb' }));
 
 // NoSQL injection sanitization
 app.use(sanitizeInputs);
@@ -46,8 +53,20 @@ app.use(sanitizeInputs);
 // General API rate limiter
 app.use('/api/v1', apiLimiter);
 
-// Static uploads
-app.use('/uploads', express.static(path.join(path.resolve(), 'uploads')));
+// Static uploads (local disk first, then MongoDB UploadedFile fallback for cross-machine previews)
+app.use('/uploads', express.static(UPLOAD_DIR));
+app.get('/uploads/:filename', async (req, res, next) => {
+  try {
+    const filename = path.basename(req.params.filename || '');
+    const stored = await UploadedFile.findOne({ filename });
+    if (!stored) return next();
+    res.setHeader('Content-Type', stored.mimeType || 'application/octet-stream');
+    res.setHeader('Content-Disposition', `inline; filename="${encodeURIComponent(filename)}"`);
+    return res.send(stored.data);
+  } catch (err) {
+    return next(err);
+  }
+});
 
 // Connect Database
 connectDB();
@@ -70,6 +89,19 @@ app.use('/api/v1/dashboard', dashboardRoutes);
 app.use('/api/v1/analytics', analyticsRoutes);
 app.use('/api/v1/focus', analyticsRoutes);      // dev: focus (fallback)
 app.use('/api/v1/notifications', notificationRoutes);
+
+// Public maintenance status check
+app.get('/api/v1/system/maintenance', async (req, res) => {
+  try {
+    const setting = await SystemSetting.findOne().select('maintenanceMode');
+    res.status(200).json({
+      success: true,
+      maintenanceMode: Boolean(setting?.maintenanceMode)
+    });
+  } catch (error) {
+    res.status(200).json({ success: true, maintenanceMode: false });
+  }
+});
 
 // Health check
 app.get('/api/v1/health', (req, res) => {

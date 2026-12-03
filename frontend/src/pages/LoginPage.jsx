@@ -23,9 +23,17 @@ function LoginPage() {
     setError('');
 
     try {
-      const response = await api.post('/auth/login', { email: formData.email, password: formData.password });
+      const response = await api.post('/auth/login', {
+        email: formData.email,
+        password: formData.password,
+        portal: 'Student'
+      });
       if (response.data.success) {
         const { token, role } = response.data.data || response.data;
+        if (role !== 'Student') {
+          setError('Access denied. Admin accounts cannot sign in to the Student Portal.');
+          return;
+        }
         await login(token, role, formData.rememberMe);
         navigate('/dashboard'); 
       }

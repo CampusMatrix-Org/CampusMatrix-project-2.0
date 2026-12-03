@@ -13,7 +13,19 @@ const resourceSchema = new mongoose.Schema({
     enum: ['Pending', 'Approved', 'Rejected'], 
     default: 'Approved' 
   },
-  size: { type: String, default: '1.5 MB' }
+  rejectionReason: { type: String, default: '' },
+  size: { type: String, default: '1.5 MB' },
+  fileUrl: { type: String, default: '' },
+  documentId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Document',
+    default: null
+  },
+  userId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User',
+    default: null
+  }
 }, { timestamps: true });
 
 const Resource = mongoose.model('Resource', resourceSchema);

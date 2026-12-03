@@ -65,8 +65,11 @@ const ExamCountdownPage = () => {
 
   const openEditModal = (exam) => {
     const dateObj = new Date(exam.datetime);
-    const date = dateObj.toISOString().split('T')[0];
-    const time = dateObj.toTimeString().slice(0, 5);
+    const valid = !isNaN(dateObj.getTime());
+    const date = valid
+      ? `${dateObj.getFullYear()}-${String(dateObj.getMonth() + 1).padStart(2, '0')}-${String(dateObj.getDate()).padStart(2, '0')}`
+      : '';
+    const time = valid ? dateObj.toTimeString().slice(0, 5) : '';
     setFormData({ id: exam.id, title: exam.title, date, time, target: exam.target || 'A', priority: exam.priority });
     setIsEditing(true);
     setIsModalOpen(true);

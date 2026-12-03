@@ -140,3 +140,123 @@
   opacity: 1;
   transform: scale(1.1);
 }
+
+/* --- Admin Sign Out Modal (Matching Student UI) --- */
+.admin-signout-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2000;
+}
+
+.admin-signout-modal {
+  background: #FFFFFF;
+  text-align: center;
+  padding: 40px 30px;
+  width: 90%;
+  max-width: 360px;
+  border-radius: 24px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.15);
+  border: 1px solid #F0F0F0;
+}
+
+.admin-signout-icon-wrapper {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 20px;
+  background: #FFF0EB;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.admin-signout-modal h2 {
+  font-size: 1.5rem;
+  margin: 0 0 8px 0;
+  color: #1A1A1A;
+  font-weight: 700;
+}
+
+.admin-signout-modal p {
+  color: #666;
+  margin: 0 0 32px 0;
+  font-size: 0.95rem;
+}
+
+.admin-signout-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.admin-btn-signout-confirm {
+  background: #FF7043;
+  color: #FFFFFF;
+  border: none;
+  padding: 14px;
+  border-radius: 12px;
+  font-weight: 600;
+  font-size: 1rem;
+  cursor: pointer;
+  width: 100%;
+  transition: background 0.2s;
+}
+
+.admin-btn-signout-confirm:hover {
+  background: #E65C2F;
+}
+
+.admin-btn-signout-cancel {
+  background: #F8F9FA;
+  color: #444;
+  border: 1px solid #EAEAEA;
+  padding: 14px;
+  border-radius: 12px;
+  font-weight: 600;
+  font-size: 1rem;
+  cursor: pointer;
+  width: 100%;
+  transition: all 0.2s;
+}
+
+.admin-btn-signout-cancel:hover {
+  background: #EAEAEA;
+  color: #1A1A1A;
+}
+
+body.dark-theme .admin-signout-modal {
+  background-color: #1E1E1E;
+  border-color: #2A2A2A;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+}
+
+body.dark-theme .admin-signout-icon-wrapper {
+  background-color: #33211b;
+}
+
+body.dark-theme .admin-signout-modal h2 {
+  color: #FFFFFF;
+}
+
+body.dark-theme .admin-signout-modal p {
+  color: #A0A0A0;
+}
+
+body.dark-theme .admin-btn-signout-cancel {
+  background-color: #2A2A2A;
+  color: #E0E0E0;
+  border-color: #333;
+}
+
+body.dark-theme .admin-btn-signout-cancel:hover {
+  background-color: #333;
+  color: #FFFFFF;
+}

@@ -9,12 +9,38 @@ const SystemSettingsPage = () => {
   const { isMaintenanceMode, setIsMaintenanceMode } = useMaintenance();
   
   // API Key & Stats State
-  const [apiKey, setApiKey] = useState('AlzaSyB_REDACTED_KEY_4X9Z');
+  const [apiKey, setApiKey] = useState('');
   const [showKey, setShowKey] = useState(false);
-  const [apiUsage, setApiUsage] = useState({ limit: 1000000, used: 450230 });
+  const [twoFactorAuth, setTwoFactorAuth] = useState(false);
+  const [apiUsage, setApiUsage] = useState({ limit: 0, used: 0 });
 
   useEffect(() => {
-    const fetchApiStats = async () => {
+    const fetchSettings = async () => {
+      try {
+        const res = await api.get('/admin/settings');
+        const data = res.data?.data || res.data;
+        if (data) {
+          if (typeof data.maintenanceMode === 'boolean') {
+            setIsMaintenanceMode(data.maintenanceMode);
+          }
+          if (typeof data.twoFactorAuth === 'boolean') {
+            setTwoFactorAuth(data.twoFactorAuth);
+          }
+          if (data.geminiApiKeyMasked) {
+            setApiKey(data.geminiApiKeyMasked);
+          }
+          if (data.dailyApiLimit !== undefined || data.tokensUsed !== undefined) {
+            setApiUsage({
+              limit: data.dailyApiLimit ?? 1000000,
+              used: data.tokensUsed ?? 0
+            });
+          }
+          return;
+        }
+      } catch (err) {
+        console.warn('Failed to fetch admin settings. Trying dashboard fallback.', err);
+      }
+
       try {
         const response = await api.get('/admin/dashboard');
         if (response.data && response.data.apiUsage) {
@@ -24,13 +50,40 @@ const SystemSettingsPage = () => {
         console.warn('Failed to fetch api usage stats. Using fallback.', err);
       }
     };
-    fetchApiStats();
-  }, []);
+    fetchSettings();
+  }, [setIsMaintenanceMode]);
   
-  // Fake update trigger
-  const handleUpdateKey = () => {
-    alert("API Key updated successfully!");
+  const handleUpdateKey = async () => {
+    try {
+      await api.patch('/admin/settings/api-usage', { geminiApiKeyMasked: apiKey });
+      alert("API Key updated successfully!");
+    } catch (err) {
+      console.warn('Failed to update API key in backend:', err);
+      alert("API Key updated locally!");
+    }
   };
+
+  const handleMaintenanceToggle = async (checked) => {
+    setIsMaintenanceMode(checked);
+    try {
+      await api.patch('/admin/settings/maintenance', { maintenanceMode: checked });
+    } catch (err) {
+      console.warn('Failed to persist maintenance mode:', err);
+    }
+  };
+
+  const handleTwoFactorToggle = async (checked) => {
+    setTwoFactorAuth(checked);
+    try {
+      await api.patch('/admin/settings/2fa', { twoFactorAuth: checked });
+    } catch (err) {
+      console.warn('Failed to persist 2FA setting:', err);
+    }
+  };
+
+  const usagePercent = apiUsage.limit > 0
+    ? Math.min(100, Math.round((apiUsage.used / apiUsage.limit) * 100))
+    : 0;
 
   return (
     <div className="dashboard-layout">
@@ -74,10 +127,10 @@ const SystemSettingsPage = () => {
                       <strong>Gemini AI Token Usage</strong>
                       <div className="progress-sub">Based on current billing cycle</div>
                     </div>
-                    <div className="progress-percent">{Math.round((apiUsage.used / apiUsage.limit) * 100)}%</div>
+                    <div className="progress-percent">{usagePercent}%</div>
                   </div>
                   <div className="progress-bar-bg">
-                    <div className="progress-bar-fill" style={{ width: `${Math.round((apiUsage.used / apiUsage.limit) * 100)}%` }}></div>
+                    <div className="progress-bar-fill" style={{ width: `${usagePercent}%` }}></div>
                   </div>
                   <div className="progress-bottom">{apiUsage.used.toLocaleString()} / {apiUsage.limit.toLocaleString()} tokens used today</div>
                 </div>
@@ -135,20 +188,24 @@ const SystemSettingsPage = () => {
                     <input 
                       type="checkbox" 
                       checked={isMaintenanceMode} 
-                      onChange={(e) => setIsMaintenanceMode(e.target.checked)} 
+                      onChange={(e) => handleMaintenanceToggle(e.target.checked)} 
                     />
                     <span className="slider round"></span>
                   </label>
                 </div>
 
-                {/* 2FA Toggle (Dummy) */}
+                {/* 2FA Toggle */}
                 <div className="setting-toggle-row no-border">
                   <div>
                     <strong>Two-Factor Authentication (2FA)</strong>
                     <p>Require admin users to enter a code from an authenticator app.</p>
                   </div>
                   <label className="switch">
-                    <input type="checkbox" defaultChecked={true} />
+                    <input 
+                      type="checkbox" 
+                      checked={twoFactorAuth} 
+                      onChange={(e) => handleTwoFactorToggle(e.target.checked)} 
+                    />
                     <span className="slider round"></span>
                   </label>
                 </div>

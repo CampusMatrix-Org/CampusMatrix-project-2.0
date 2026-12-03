@@ -8,16 +8,18 @@ function WelcomeBanner() {
   const navigate = useNavigate();
   const { t, language } = useSettings();
   const { user } = useAuth();
-  const [stats, setStats] = useState({ pendingAssignments: 3, gpa: 3.8 });
+  const [stats, setStats] = useState({ pendingAssignments: 0, gpa: null });
 
   useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
     const fetchStats = async () => {
       try {
         const response = await api.get('/dashboard/me');
-        if (response.data) {
+        if (!cancelled && response.data) {
           setStats({
             pendingAssignments: typeof response.data.pendingAssignments === 'number' ? response.data.pendingAssignments : 0,
-            gpa: response.data.gpa ?? 3.8
+            gpa: typeof response.data.gpa === 'number' && response.data.gpa > 0 ? response.data.gpa : null
           });
         }
       } catch (err) {
@@ -25,7 +27,8 @@ function WelcomeBanner() {
       }
     };
     fetchStats();
-  }, []);
+    return () => { cancelled = true; };
+  }, [user]);
 
   const displayName = user?.fullName || 'Student';
   const welcomeTitle = language === 'si'
@@ -38,7 +41,17 @@ function WelcomeBanner() {
     <div className="welcome-banner">
       <div className="banner-content">
         <h2>{welcomeTitle}</h2>
-        <p>{t('welcomeSubtitle1')}<strong>{stats.pendingAssignments}{t('welcomeSubtitle2')}</strong>{t('welcomeSubtitle3')}<br/>{t('welcomeGpa')}<strong>{stats.gpa}</strong>{t('welcomeGpaEnd')}</p>
+        <p>
+          {t('welcomeSubtitle1')}
+          <strong>{stats.pendingAssignments}{t('welcomeSubtitle2')}</strong>
+          {t('welcomeSubtitle3')}
+          {stats.gpa !== null && (
+            <>
+              <br />
+              {t('welcomeGpa')}<strong>{stats.gpa}</strong>{t('welcomeGpaEnd')}
+            </>
+          )}
+        </p>
         <div className="banner-buttons">
           <button className="btn primary-btn btn-white" onClick={() => navigate('/exam-countdown')}>{t('viewExamSchedule')}</button>
           <button className="btn secondary-btn btn-outline-white" onClick={() => navigate('/personal-library')}>{t('courseMaterials')}</button>

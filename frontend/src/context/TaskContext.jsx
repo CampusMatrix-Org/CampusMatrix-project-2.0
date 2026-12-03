@@ -1,19 +1,11 @@
 /* eslint-disable react-refresh/only-export-components */
 import React, { createContext, useState, useContext, useEffect } from 'react';
 import api from '../services/api';
+import { useAuth } from './AuthContext';
 
 const TaskContext = createContext();
 
 export const useTasks = () => useContext(TaskContext);
-
-const fallbackTasks = [
-  { id: 1, title: 'B-Tree Implementation', description: 'Advanced Algorithms', status: 'to-do', priority: 'high', dueDate: '2026-04-10T10:00:00Z', type: 'task' },
-  { id: 2, title: 'Normalization Report', description: 'Database Systems', status: 'to-do', priority: 'medium', dueDate: '2026-04-12T14:00:00Z', type: 'task' },
-  { id: 3, title: 'Midterm Exam: Macroeconomics', description: 'Hall B', status: 'to-do', priority: 'high', dueDate: '2026-04-15T09:00:00Z', type: 'exam', target: 'A' },
-  { id: 4, title: 'Lecture: CS501', description: 'Main Auditorium', status: 'completed', priority: 'low', dueDate: '2026-04-06T08:00:00Z', type: 'lecture' },
-  { id: 5, title: 'Library Session', description: 'Group Work', status: 'to-do', priority: 'medium', dueDate: '2026-04-08T11:00:00Z', type: 'lecture' },
-  { id: 6, title: 'Lab: React Basics', description: 'Computer Lab 3', status: 'in-progress', priority: 'medium', dueDate: '2026-04-14T13:00:00Z', type: 'lecture' },
-];
 
 // Normalize MongoDB _id -> id so all components work uniformly
 const normalizeTask = (task) => ({
@@ -22,35 +14,43 @@ const normalizeTask = (task) => ({
 });
 
 export const TaskProvider = ({ children }) => {
+  const { user, loading: authLoading } = useAuth();
   const [tasks, setTasks] = useState([]);
 
   useEffect(() => {
+    if (authLoading || !user) {
+      return;
+    }
+
+    let cancelled = false;
     const fetchTasks = async () => {
       try {
         const response = await api.get('/tasks');
         // Backend returns: { success: true, count: N, data: [...tasks] }
         const raw = response.data?.data ?? response.data;
         const list = Array.isArray(raw) ? raw.map(normalizeTask) : [];
-        setTasks(list.length > 0 ? list : fallbackTasks);
+        if (!cancelled) {
+          setTasks(list);
+        }
       } catch (error) {
-        console.warn('Failed to fetch tasks from API. Loading fallback data.', error);
-        setTasks(fallbackTasks);
+        console.warn('Failed to fetch tasks from API:', error);
+        if (!cancelled) {
+          setTasks([]);
+        }
       }
     };
     fetchTasks();
-  }, []);
+    return () => { cancelled = true; };
+  }, [user, authLoading]);
 
   const addTask = async (newTask) => {
-    try {
-      const response = await api.post('/tasks', newTask);
-      // Backend returns: { success: true, data: task }
-      const created = response.data?.data ?? response.data;
-      setTasks((prevTasks) => [...prevTasks, normalizeTask(created)]);
-    } catch (error) {
-      console.warn('Failed to add task to API. Adding locally.', error);
-      const taskWithId = { ...newTask, id: Date.now(), type: newTask.type || 'task' };
-      setTasks((prevTasks) => [...prevTasks, taskWithId]);
+    const response = await api.post('/tasks', newTask);
+    const created = response.data?.data ?? response.data;
+    if (!created || typeof created !== 'object' || (!created._id && !created.id)) {
+      throw new Error(response.data?.message || 'Unexpected response from server while creating task.');
     }
+    setTasks((prevTasks) => [...prevTasks, normalizeTask(created)]);
+    window.dispatchEvent(new Event('notifications-updated'));
   };
 
   const getId = (task) => task._id?.toString() || task.id?.toString();
@@ -102,8 +102,10 @@ export const TaskProvider = ({ children }) => {
     setTasks((prevTasks) => prevTasks.filter((task) => getId(task) !== id));
   };
 
+  const activeTasks = user ? tasks : [];
+
   return (
-    <TaskContext.Provider value={{ tasks, addTask, updateTaskStatus, updateTaskDate, updateTask, deleteTask }}>
+    <TaskContext.Provider value={{ tasks: activeTasks, addTask, updateTaskStatus, updateTaskDate, updateTask, deleteTask }}>
       {children}
     </TaskContext.Provider>
   );

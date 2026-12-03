@@ -2,32 +2,13 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Sidebar from '../components/layout/Sidebar';
 import Header from '../components/layout/Header';
+import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 import './PersonalLibraryPage.css';
 
-// --- Dummy Data Fallbacks ---
-const fallbackFolders = [
-  { id: 1, name: 'Semester 1', files: 42, size: '5.4 MB' },
-  { id: 2, name: 'Mathematics', files: 16, size: '5.1 MB' },
-  { id: 3, name: 'Physics', files: 28, size: '18.2 MB' },
-  { id: 4, name: 'Computer Science', files: 31, size: '6.7 MB' },
-  { id: 5, name: 'Semester 2', files: 38, size: '12.1 MB' },
-  { id: 6, name: 'Web Development', files: 12, size: '4.3 MB' },
-  { id: 7, name: 'Database Systems', files: 56, size: '24.8 MB' },
-  { id: 8, name: 'Final Project', files: 104, size: '450.2 MB' },
-  { id: 9, name: 'UI/UX Design', files: 22, size: '15.6 MB' },
-  { id: 10, name: 'AI Research', files: 8, size: '2.1 MB' }
-];
-
-const fallbackDocuments = [
-  { id: 1, name: 'Calculus_Cheat_Sheet.pdf', size: '2.4 MB', modified: '2 hours ago', owner: 'Me', type: 'pdf' },
-  { id: 2, name: 'Assignment_Draft_v2.docx', size: '842 KB', modified: 'Yesterday, 4:12 PM', owner: 'Me', type: 'word' },
-  { id: 3, name: 'Lab_Experiment_Photo.png', size: '4.1 MB', modified: 'Oct 24, 2023', owner: 'Prof. Miller', type: 'image' },
-  { id: 4, name: 'Thesis_Presentation.pptx', size: '12.8 MB', modified: 'Oct 21, 2023', owner: 'Me', type: 'powerpoint' }
-];
-
 function PersonalLibraryPage() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const fileInputRef = useRef(null);
   const createFolderFileRef = useRef(null);
 
@@ -38,22 +19,29 @@ function PersonalLibraryPage() {
   const [activeFolder, setActiveFolder] = useState(null);
 
   useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
     const fetchData = async () => {
       try {
         const [docsRes, foldersRes] = await Promise.all([
           api.get('/library/documents'),
           api.get('/library/folders')
         ]);
-        setDocuments(docsRes.data || []);
-        setFoldersList(foldersRes.data || []);
+        if (!cancelled) {
+          setDocuments(docsRes.data || []);
+          setFoldersList(foldersRes.data || []);
+        }
       } catch (err) {
-        console.warn('Failed to fetch library data. Using fallback.', err);
-        setDocuments(fallbackDocuments);
-        setFoldersList(fallbackFolders);
+        console.warn('Failed to fetch library data:', err);
+        if (!cancelled) {
+          setDocuments([]);
+          setFoldersList([]);
+        }
       }
     };
     fetchData();
-  }, []);
+    return () => { cancelled = true; };
+  }, [user]);
   
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
@@ -62,9 +50,14 @@ function PersonalLibraryPage() {
   const [isCreateFolderModalOpen, setIsCreateFolderModalOpen] = useState(false);
   
   const [newFolderName, setNewFolderName] = useState('');
+  const [createFolderFiles, setCreateFolderFiles] = useState([]);
+  const [isCreatingFolder, setIsCreatingFolder] = useState(false);
   const [docToDelete, setDocToDelete] = useState(null);
+  const [docToView, setDocToView] = useState(null);
+  const [previewLoadError, setPreviewLoadError] = useState(false);
   const [folderToDelete, setFolderToDelete] = useState(null);
   const [menuOpenId, setMenuOpenId] = useState(null);
+  const [sortBy, setSortBy] = useState('modified');
   const [folderSearchQuery, setFolderSearchQuery] = useState('');
   
   // Upload Files State
@@ -74,7 +67,43 @@ function PersonalLibraryPage() {
   const handleUploadClick = () => setIsUploadModalOpen(true);
   const closeUploadModal = () => setIsUploadModalOpen(false);
 
-  const toggleMenu = (id) => {
+  const getDocumentUrl = (doc) => {
+    if (!doc?.fileUrl) return '';
+    if (/^https?:\/\//i.test(doc.fileUrl)) return doc.fileUrl;
+    const normalized = String(doc.fileUrl).replace(/\\/g, '/');
+    const pathPart = normalized.startsWith('/') ? normalized : `/${normalized}`;
+    return `http://localhost:8080${encodeURI(pathPart)}`;
+  };
+
+  useEffect(() => {
+    if (!docToView) return;
+    const url = getDocumentUrl(docToView);
+    if (!url || (docToView.type !== 'pdf' && docToView.type !== 'image')) return;
+
+    let cancelled = false;
+    fetch(url, { method: 'HEAD' })
+      .then((r) => {
+        if (!cancelled && !r.ok) setPreviewLoadError(true);
+      })
+      .catch(() => {
+        if (!cancelled) setPreviewLoadError(true);
+      });
+    return () => { cancelled = true; };
+  }, [docToView]);
+
+  const openViewModal = (doc) => {
+    setMenuOpenId(null);
+    setPreviewLoadError(false);
+    setDocToView(doc);
+  };
+
+  const closeViewModal = () => {
+    setDocToView(null);
+    setPreviewLoadError(false);
+  };
+
+  const toggleMenu = (id, e) => {
+    if (e) e.stopPropagation();
     if (menuOpenId === id) setMenuOpenId(null);
     else setMenuOpenId(id);
   };
@@ -93,10 +122,13 @@ function PersonalLibraryPage() {
   const confirmDelete = async () => {
     try {
       await api.delete(`/library/documents/${docToDelete.id}`);
-      setDocuments(documents.filter(doc => doc.id !== docToDelete.id));
+      setDocuments(prev => prev.filter(doc => doc.id !== docToDelete.id));
+      if (docToDelete?.folderId) {
+        await refreshLibrary();
+      }
     } catch (err) {
       console.warn('Failed to delete doc in API. Deleting locally.', err);
-      setDocuments(documents.filter(doc => doc.id !== docToDelete.id));
+      setDocuments(prev => prev.filter(doc => doc.id !== docToDelete.id));
     }
     closeDeleteModal();
   };
@@ -159,25 +191,45 @@ function PersonalLibraryPage() {
     setUploadFiles(uploadFiles.filter((_, index) => index !== indexToRemove));
   };
 
+  const refreshLibrary = async () => {
+    try {
+      const [docsRes, foldersRes] = await Promise.all([
+        api.get('/library/documents'),
+        api.get('/library/folders')
+      ]);
+      setDocuments(docsRes.data || []);
+      setFoldersList(foldersRes.data || []);
+    } catch (err) {
+      console.warn('Failed to refresh library data:', err);
+    }
+  };
+
+  const uploadSingleFile = async (file, folderId = null) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    if (folderId) {
+      formData.append('folderId', folderId);
+    }
+    const res = await api.post('/library/upload', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    });
+    return res.data;
+  };
+
   const handleUploadSubmit = async () => {
     if (uploadFiles.length === 0) return;
     setIsUploading(true);
     try {
+      const targetFolderId = activeFolder ? (activeFolder.id || activeFolder._id) : null;
       const uploadedDocs = [];
       for (const item of uploadFiles) {
-        const formData = new FormData();
-        formData.append('file', item.file);
-        if (activeFolder) {
-          formData.append('folderId', activeFolder.id || activeFolder._id);
-        }
-        const res = await api.post('/library/upload', formData, {
-          headers: { 'Content-Type': 'multipart/form-data' }
-        });
-        if (res.data) {
-          uploadedDocs.push(res.data);
-        }
+        const doc = await uploadSingleFile(item.file, targetFolderId);
+        if (doc) uploadedDocs.push(doc);
       }
       setDocuments(prev => [...uploadedDocs, ...prev]);
+      if (targetFolderId) {
+        await refreshLibrary();
+      }
       alert(`${uploadFiles.length} file(s) uploaded successfully!`);
       setUploadFiles([]);
       closeUploadModal();
@@ -189,24 +241,67 @@ function PersonalLibraryPage() {
     }
   };
 
-  const handleCreateFolder = async () => {
-    if (newFolderName.trim() === '') return;
-    const newFolder = {
-      id: Date.now(),
-      name: newFolderName,
-      files: 0,
-      size: '0 KB'
-    };
-    try {
-      await api.post('/library/folders', newFolder);
-      setFoldersList([...foldersList, newFolder]);
-    } catch (err) {
-      console.warn('Failed to create folder in API. Creating locally.', err);
-      setFoldersList([...foldersList, newFolder]);
-    }
-    setNewFolderName('');
-    setIsCreateFolderModalOpen(false);
+  const handleCreateFolderFileChange = (files) => {
+    const list = Array.from(files || []);
+    if (list.length === 0) return;
+    setCreateFolderFiles(prev => [
+      ...prev,
+      ...list.map(f => ({
+        file: f,
+        name: f.name,
+        size: (f.size / (1024 * 1024)).toFixed(2) + ' MB'
+      }))
+    ]);
   };
+
+  const closeCreateFolderModal = () => {
+    setIsCreateFolderModalOpen(false);
+    setNewFolderName('');
+    setCreateFolderFiles([]);
+  };
+
+  const handleCreateFolder = async (e) => {
+    if (e) e.preventDefault();
+    const trimmed = newFolderName.trim();
+    if (!trimmed) {
+      alert('Please enter a folder name.');
+      return;
+    }
+    if (isCreatingFolder) return;
+    setIsCreatingFolder(true);
+    try {
+      const res = await api.post('/library/folders', { name: trimmed });
+      const created = res.data?.data || res.data;
+      const folderId = created?.id || created?._id;
+
+      if (folderId && createFolderFiles.length > 0) {
+        const uploadedDocs = [];
+        for (const item of createFolderFiles) {
+          const doc = await uploadSingleFile(item.file, folderId);
+          if (doc) uploadedDocs.push(doc);
+        }
+        setDocuments(prev => [...uploadedDocs, ...prev]);
+        await refreshLibrary();
+      } else if (created) {
+        setFoldersList(prev => [created, ...prev]);
+      }
+
+      closeCreateFolderModal();
+    } catch (err) {
+      console.error('Failed to create folder:', err);
+      alert(err.response?.data?.message || 'Failed to create folder. Please try again.');
+    } finally {
+      setIsCreatingFolder(false);
+    }
+  };
+
+  const displayedDocuments = (activeFolder
+    ? documents.filter(doc => doc.folderId === (activeFolder.id || activeFolder._id))
+    : documents
+  ).slice().sort((a, b) => {
+    if (sortBy === 'name') return (a.name || '').localeCompare(b.name || '');
+    return String(b.modified || '').localeCompare(String(a.modified || ''));
+  });
 
   // Helper for icons
   const getFileIcon = (type) => {
@@ -253,25 +348,34 @@ function PersonalLibraryPage() {
                   <>
                     <div className="section-header">
                       <h3>Folders</h3>
-                      <button className="view-all-btn" onClick={() => setIsAllFoldersModalOpen(true)}>View all</button>
+                      <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+                        <button className="view-all-btn" onClick={() => setIsCreateFolderModalOpen(true)}>+ New Folder</button>
+                        <button className="view-all-btn" onClick={() => setIsAllFoldersModalOpen(true)}>View all</button>
+                      </div>
                     </div>
-                    <div className="folders-grid">
-                      {foldersList.slice(0, 4).map(folder => (
-                        <div className="folder-card" key={folder.id} onClick={() => handleFolderClick(folder)}>
-                          <button className="folder-delete-icon" onClick={(e) => openDeleteFolderModal(folder, e)} title="Delete Folder">🗑️</button>
-                          <div className="folder-icon">📁</div>
-                          <div className="folder-info">
-                            <h4>{folder.name}</h4>
-                            <p>{folder.files} files • {folder.size}</p>
+                    {foldersList.length === 0 ? (
+                      <div style={{ color: '#888', padding: '14px 0', fontSize: '0.9rem' }}>
+                        No folders created yet. Click "+ New Folder" to organize your study materials.
+                      </div>
+                    ) : (
+                      <div className="folders-grid">
+                        {foldersList.slice(0, 4).map(folder => (
+                          <div className="folder-card" key={folder.id} onClick={() => handleFolderClick(folder)}>
+                            <button className="folder-delete-icon" onClick={(e) => openDeleteFolderModal(folder, e)} title="Delete Folder">🗑️</button>
+                            <div className="folder-icon">📁</div>
+                            <div className="folder-info">
+                              <h4>{folder.name}</h4>
+                              <p>{folder.files} files • {folder.size}</p>
+                            </div>
                           </div>
-                        </div>
-                      ))}
-                    </div>
+                        ))}
+                      </div>
+                    )}
 
                     <div className="section-header doc-header">
                       <h3>Recent Documents</h3>
                       <div className="doc-controls">
-                        <span className="sort-label">Sort by: <select><option>Last Modified</option></select></span>
+                        <span className="sort-label">Sort by: <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}><option value="modified">Last Modified</option><option value="name">Name</option></select></span>
                       </div>
                     </div>
                   </>
@@ -284,7 +388,7 @@ function PersonalLibraryPage() {
                       <div className="section-header doc-header">
                         <h3>{activeFolder.name} Contents</h3>
                         <div className="doc-controls">
-                          <span className="sort-label">Sort by: <select><option>Name</option><option>Last Modified</option></select></span>
+                          <span className="sort-label">Sort by: <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}><option value="name">Name</option><option value="modified">Last Modified</option></select></span>
                         </div>
                       </div>
                     </div>
@@ -308,26 +412,31 @@ function PersonalLibraryPage() {
                       <div className="col-name">NAME</div>
                       <div className="col-size">SIZE</div>
                       <div className="col-modified">MODIFIED</div>
-                      <div className="col-owner">OWNER</div>
                       <div className="col-actions">ACTIONS</div>
                     </div>
-                    {documents.map(doc => (
-                      <div className="doc-list-item" key={doc.id}>
+                    {displayedDocuments.length === 0 && (
+                      <div style={{ textAlign: 'center', color: '#888', padding: '32px 16px', fontSize: '0.92rem' }}>
+                        No documents uploaded yet. Click "+" to upload your study materials.
+                      </div>
+                    )}
+                    {displayedDocuments.map(doc => (
+                      <div className="doc-list-item" key={doc.id} onClick={() => openViewModal(doc)} style={{ cursor: 'pointer' }}>
                         <div className="col-name doc-name-wrap">
                           <span className="doc-icon">{getFileIcon(doc.type)}</span>
                           <span className="doc-name">{doc.name}</span>
                         </div>
                         <div className="col-size">{doc.size}</div>
                         <div className="col-modified">{doc.modified}</div>
-                        <div className="col-owner">
-                          {doc.owner === 'Me' ? <span className="owner-avatar me">Me</span> : <span className="owner-avatar other">PM</span>}
-                          {doc.owner}
-                        </div>
-                        <div className="col-actions relative">
-                          <button className="action-menu-btn" onClick={() => toggleMenu(doc.id)}>⋮</button>
+                        <div className="col-actions relative" onClick={(e) => e.stopPropagation()}>
+                          <button className="action-menu-btn" onClick={(e) => toggleMenu(doc.id, e)}>⋮</button>
                           {menuOpenId === doc.id && (
                             <div className="action-dropdown">
-                              <button>Update</button>
+                              <button onClick={() => openViewModal(doc)}>View</button>
+                              {getDocumentUrl(doc) && (
+                                <button onClick={() => { window.open(getDocumentUrl(doc), '_blank', 'noopener,noreferrer'); setMenuOpenId(null); }}>
+                                  Download
+                                </button>
+                              )}
                               <button onClick={() => openDeleteModal(doc)} className="delete-text">Delete</button>
                             </div>
                           )}
@@ -337,15 +446,20 @@ function PersonalLibraryPage() {
                   </div>
                 ) : (
                   <div className="doc-grid">
-                    {documents.map(doc => (
-                      <div className="doc-grid-card" key={doc.id}>
+                    {displayedDocuments.map(doc => (
+                      <div className="doc-grid-card" key={doc.id} onClick={() => openViewModal(doc)} style={{ cursor: 'pointer' }}>
                          <div className="doc-grid-header">
                             <span className="doc-icon">{getFileIcon(doc.type)}</span>
-                            <div className="relative">
-                              <button className="action-menu-btn" onClick={() => toggleMenu(doc.id)}>⋮</button>
+                            <div className="relative" onClick={(e) => e.stopPropagation()}>
+                              <button className="action-menu-btn" onClick={(e) => toggleMenu(doc.id, e)}>⋮</button>
                               {menuOpenId === doc.id && (
                                 <div className="action-dropdown">
-                                  <button>Update</button>
+                                  <button onClick={() => openViewModal(doc)}>View</button>
+                                  {getDocumentUrl(doc) && (
+                                    <button onClick={() => { window.open(getDocumentUrl(doc), '_blank', 'noopener,noreferrer'); setMenuOpenId(null); }}>
+                                      Download
+                                    </button>
+                                  )}
                                   <button onClick={() => openDeleteModal(doc)} className="delete-text">Delete</button>
                                 </div>
                               )}
@@ -360,18 +474,6 @@ function PersonalLibraryPage() {
                   </div>
                 )}
 
-              </div>
-
-              {/* Right Column: Labels & Storage */}
-              <div className="library-side-section">
-                <div className="labels-widget">
-                  <h3>Labels</h3>
-                  <ul className="labels-list">
-                    <li><span className="label-dot orange"></span> Exam Notes</li>
-                    <li><span className="label-dot blue"></span> Assignments</li>
-                    <li><span className="label-dot green"></span> Projects</li>
-                  </ul>
-                </div>
               </div>
             </div>
 
@@ -441,6 +543,91 @@ function PersonalLibraryPage() {
         </div>
       )}
 
+      {/* Document View / Preview Modal */}
+      {docToView && (
+        <div className="modal-overlay" style={{ zIndex: 1200 }} onClick={closeViewModal}>
+          <div className="upload-modal" style={{ maxWidth: '820px', width: '92%' }} onClick={(e) => e.stopPropagation()}>
+            <div className="upload-modal-header">
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+                <span style={{ fontSize: '1.4rem' }}>{getFileIcon(docToView.type)}</span>
+                <div style={{ minWidth: 0 }}>
+                  <h3 style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{docToView.name}</h3>
+                  <p style={{ margin: 0, fontSize: '0.8rem', color: '#888' }}>
+                    {docToView.size} • Modified {docToView.modified} • {docToView.owner}
+                  </p>
+                </div>
+              </div>
+              <button className="close-btn" onClick={closeViewModal}>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+              </button>
+            </div>
+
+            <div className="upload-modal-body" style={{ padding: '20px' }}>
+              {!getDocumentUrl(docToView) || previewLoadError ? (
+                <div style={{ textAlign: 'center', padding: '50px 20px', background: '#F8F9FA', borderRadius: '12px', color: '#666' }}>
+                  <div style={{ fontSize: '2.5rem', marginBottom: '10px' }}>{getFileIcon(docToView.type)}</div>
+                  <p style={{ fontWeight: 600, marginBottom: '6px', color: '#1A1A1A' }}>
+                    {previewLoadError ? 'File preview could not be loaded from server.' : 'No preview file URL available for this item.'}
+                  </p>
+                  <p style={{ fontSize: '0.85rem', margin: 0 }}>
+                    {previewLoadError
+                      ? 'The file may have been uploaded on another machine or removed from the backend uploads folder. Try uploading a new file to preview it here.'
+                      : 'Upload a file to view or download it directly.'}
+                  </p>
+                </div>
+              ) : docToView.type === 'image' ? (
+                <div style={{ textAlign: 'center', background: '#F8F9FA', borderRadius: '12px', padding: '12px', maxHeight: '62vh', overflow: 'auto' }}>
+                  <img
+                    src={getDocumentUrl(docToView)}
+                    alt={docToView.name}
+                    onError={() => setPreviewLoadError(true)}
+                    style={{ maxWidth: '100%', maxHeight: '58vh', borderRadius: '8px', objectFit: 'contain' }}
+                  />
+                </div>
+              ) : docToView.type === 'pdf' ? (
+                <iframe
+                  src={getDocumentUrl(docToView)}
+                  title={docToView.name}
+                  style={{ width: '100%', height: '62vh', border: '1px solid #EAEAEA', borderRadius: '12px', background: '#FFF' }}
+                />
+              ) : (
+                <div style={{ textAlign: 'center', padding: '45px 20px', background: '#F8F9FA', borderRadius: '12px', color: '#555' }}>
+                  <div style={{ fontSize: '3rem', marginBottom: '12px' }}>{getFileIcon(docToView.type)}</div>
+                  <h4 style={{ margin: '0 0 8px 0', color: '#1A1A1A' }}>{docToView.name}</h4>
+                  <p style={{ fontSize: '0.9rem', marginBottom: '18px' }}>
+                    Inline preview is supported for PDF and Image files. Click below to open or download this {docToView.type} file.
+                  </p>
+                  <a
+                    href={getDocumentUrl(docToView)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="btn-upload"
+                    style={{ textDecoration: 'none', display: 'inline-block' }}
+                  >
+                    Open / Download File
+                  </a>
+                </div>
+              )}
+            </div>
+
+            <div className="upload-modal-footer">
+              {getDocumentUrl(docToView) && (
+                <a
+                  href={getDocumentUrl(docToView)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="btn-upload"
+                  style={{ textDecoration: 'none' }}
+                >
+                  Open in New Tab / Download
+                </a>
+              )}
+              <button className="btn-cancel" onClick={closeViewModal}>Close</button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Delete Folder Confirmation Modal */}
       {isDeleteFolderModalOpen && (
         <div className="modal-overlay" style={{ zIndex: 1200 }}>
@@ -498,52 +685,7 @@ function PersonalLibraryPage() {
               <button className="new-folder-btn" onClick={() => setIsCreateFolderModalOpen(true)}>
                 + New Folder
               </button>
-              {/* Create New Folder Modal */}
-      {isCreateFolderModalOpen && (
-        <div className="modal-overlay" style={{ zIndex: 1100 }}>
-          <div className="create-folder-modal">
-            <h3>Create New Folder</h3>
-            <p className="modal-subtext">Organize your materials by creating a new categorized folder.</p>
-            
-            <div className="form-group">
-              <label>Folder Name</label>
-              <input 
-                type="text" 
-                placeholder="e.g. Artificial Intelligence" 
-                className="form-input" 
-                value={newFolderName}
-                onChange={(e) => setNewFolderName(e.target.value)}
-              />
             </div>
-
-            <div className="form-group">
-              <label>Add Initial Files (Optional)</label>
-              <input type="file" ref={createFolderFileRef} style={{ display: 'none' }} multiple />
-              <div className="folder-file-upload" onClick={() => createFolderFileRef.current?.click()}>
-                <div className="upload-icon-small">📄</div>
-                <span>Click to browse or drag files here</span>
-              </div>
-            </div>
-
-            <div className="modal-actions">
-              <button 
-                className="btn-lib-cancel" 
-                onClick={() => setIsCreateFolderModalOpen(false)}
-              >
-                Cancel
-              </button>
-              <button 
-                className="btn-lib-save" 
-                onClick={handleCreateFolder}
-              >
-                Create Folder
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-    </div>
 
             <div className="all-folders-body">
               <div className="all-folders-grid">
@@ -562,6 +704,94 @@ function PersonalLibraryPage() {
               </div>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Create New Folder Modal (works from both main Library view and View All modal) */}
+      {isCreateFolderModalOpen && (
+        <div className="modal-overlay" style={{ zIndex: 1200 }} onClick={closeCreateFolderModal}>
+          <form className="create-folder-modal" onSubmit={handleCreateFolder} onClick={(e) => e.stopPropagation()}>
+            <h3>Create New Folder</h3>
+            <p className="modal-subtext">Organize your materials by creating a new categorized folder.</p>
+            
+            <div className="form-group">
+              <label>Folder Name</label>
+              <input 
+                type="text" 
+                placeholder="e.g. Artificial Intelligence" 
+                className="form-input" 
+                value={newFolderName}
+                onChange={(e) => setNewFolderName(e.target.value)}
+                autoFocus
+              />
+            </div>
+
+            <div className="form-group">
+              <label>Add Initial Files (Optional)</label>
+              <input
+                type="file"
+                ref={createFolderFileRef}
+                style={{ display: 'none' }}
+                multiple
+                onChange={(e) => {
+                  handleCreateFolderFileChange(e.target.files);
+                  e.target.value = '';
+                }}
+              />
+              <div
+                className="folder-file-upload"
+                onClick={() => createFolderFileRef.current?.click()}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  handleCreateFolderFileChange(e.dataTransfer?.files);
+                }}
+              >
+                <div className="upload-icon-small">📄</div>
+                <span>Click to browse or drag files here</span>
+              </div>
+              {createFolderFiles.length > 0 && (
+                <div className="files-scroll-area" style={{ marginTop: '10px', maxHeight: '120px' }}>
+                  {createFolderFiles.map((item, idx) => (
+                    <div className="file-item" key={idx}>
+                      <div className="file-info">
+                        <span className="file-icon">📄</span>
+                        <div>
+                          <p className="f-name">{item.name}</p>
+                          <p className="f-size">{item.size}</p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        className="remove-file-btn"
+                        onClick={() => setCreateFolderFiles(prev => prev.filter((_, i) => i !== idx))}
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="modal-actions">
+              <button 
+                type="button"
+                className="btn-lib-cancel" 
+                onClick={closeCreateFolderModal}
+                disabled={isCreatingFolder}
+              >
+                Cancel
+              </button>
+              <button 
+                type="submit"
+                className="btn-lib-save" 
+                disabled={isCreatingFolder}
+              >
+                {isCreatingFolder ? 'Creating...' : 'Create Folder'}
+              </button>
+            </div>
+          </form>
         </div>
       )}
 

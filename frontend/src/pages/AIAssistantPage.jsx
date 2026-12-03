@@ -2,15 +2,75 @@ import React, { useState, useEffect } from 'react';
 import Sidebar from '../components/layout/Sidebar';
 import Header from '../components/layout/Header';
 import ShareModal from '../components/ai-assistant/ShareModal';
+import MarkdownRenderer from '../components/ai-assistant/MarkdownRenderer';
+import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 import '../components/ai-assistant/AIAssistant.css';
 import './DashboardPage.css';
 
+const readUploadedStudyFile = (file, onLoaded) => {
+  if (!file) return;
+
+  if (file.size > 15 * 1024 * 1024) {
+    alert('File is too large. Please attach a file smaller than 15 MB.');
+    return;
+  }
+
+  const ext = file.name.split('.').pop()?.toLowerCase() || '';
+  const isPdf = file.type === 'application/pdf' || ext === 'pdf';
+  const isImage = file.type.startsWith('image/') || ['png', 'jpg', 'jpeg', 'webp'].includes(ext);
+
+  if (ext === 'doc' || ext === 'docx') {
+    alert('Word (.doc/.docx) files cannot be read directly yet. Please save/export as PDF or TXT and attach it.');
+    return;
+  }
+
+  const reader = new FileReader();
+  reader.onload = (event) => {
+    const sizeStr = file.size > 1024 * 1024
+      ? (file.size / (1024 * 1024)).toFixed(2) + ' MB'
+      : (file.size / 1024).toFixed(1) + ' KB';
+
+    if (isPdf || isImage) {
+      const dataUrl = String(event.target.result || '');
+      const base64Data = dataUrl.includes(',') ? dataUrl.split(',')[1] : dataUrl;
+      const mimeType = isPdf
+        ? 'application/pdf'
+        : (file.type || (ext === 'jpg' ? 'image/jpeg' : `image/${ext}`));
+      onLoaded({
+        name: file.name,
+        size: sizeStr,
+        mimeType,
+        base64Data,
+        isBinary: true
+      });
+    } else {
+      onLoaded({
+        name: file.name,
+        size: sizeStr,
+        content: String(event.target.result || ''),
+        isBinary: false
+      });
+    }
+  };
+  reader.onerror = () => {
+    alert('Failed to read file contents.');
+  };
+
+  if (isPdf || isImage) {
+    reader.readAsDataURL(file);
+  } else {
+    reader.readAsText(file);
+  }
+};
+
 function AIAssistantPage() {
+  const { user } = useAuth();
   const [activeTab, setActiveTab] = useState('chat');
 
   // --- Flashcard Generator State ---
   const [notes, setNotes] = useState('');
+  const [flashcardFile, setFlashcardFile] = useState(null);
   const [generatedCards, setGeneratedCards] = useState([]);
   const [isGenerating, setIsGenerating] = useState(false);
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
@@ -29,21 +89,24 @@ function AIAssistantPage() {
   
   const chatWindowRef = React.useRef(null);
   const fileInputRef = React.useRef(null);
+  const flashcardFileInputRef = React.useRef(null);
 
-  // Fetch sessions from backend on mount
+  // Fetch sessions from backend on mount / user change
   useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
     const fetchSessions = async () => {
       try {
         const res = await api.get('/ai/sessions');
         const list = Array.isArray(res.data) ? res.data : (res.data?.data || []);
-        if (list.length > 0) {
+        if (!cancelled && list.length > 0) {
           const formatted = list.map(s => ({ ...s, id: s._id || s.id }));
           setSessions(formatted);
           setActiveSessionId(formatted[0].id);
           try {
             const sessRes = await api.get(`/ai/sessions/${formatted[0].id}`);
             const sessData = sessRes.data?.data || sessRes.data;
-            if (sessData?.messages && sessData.messages.length > 0) {
+            if (!cancelled && sessData?.messages && sessData.messages.length > 0) {
               setChatMessages(sessData.messages);
             }
           } catch (e) {
@@ -55,91 +118,123 @@ function AIAssistantPage() {
       }
     };
     fetchSessions();
-  }, []);
+    return () => { cancelled = true; };
+  }, [user]);
 
   // --- Handlers ---
 
   const handleGenerate = async () => {
-    if (!notes.trim()) {
-      alert("Please paste some notes first!");
+    if (!notes.trim() && !flashcardFile) {
+      alert("Please paste some notes or upload a PDF/file first!");
       return;
     }
-    
+
     setIsGenerating(true);
     setSavedSuccess(false);
-    
+
+    let payloadNotes = notes.trim();
+    let attachmentPayload = undefined;
+
+    if (flashcardFile) {
+      if (flashcardFile.isBinary) {
+        attachmentPayload = {
+          name: flashcardFile.name,
+          mimeType: flashcardFile.mimeType,
+          data: flashcardFile.base64Data
+        };
+      } else {
+        const fileSnippet = (flashcardFile.content || '').slice(0, 12000);
+        payloadNotes = payloadNotes
+          ? `${payloadNotes}\n\n[Document: ${flashcardFile.name}]\n${fileSnippet}`
+          : `[Document: ${flashcardFile.name}]\n${fileSnippet}`;
+      }
+    }
+
     try {
-      const response = await api.post('/ai/flashcards/generate', { notes });
-      setGeneratedCards(response.data || []);
-      setIsGenerating(false);
+      const response = await api.post('/ai/flashcards/generate', {
+        notes: payloadNotes,
+        ...(attachmentPayload ? { attachment: attachmentPayload } : {})
+      });
+      const cards = Array.isArray(response.data) ? response.data : (response.data?.data || []);
+      setGeneratedCards(cards.map((c, idx) => ({
+        ...c,
+        id: c.id || c._id || Date.now() + idx,
+        question: c.question || c.q || '',
+        answer: c.answer || c.a || '',
+        deck: c.deck || 'AI Generated'
+      })));
     } catch (err) {
-      console.warn('Failed to generate flashcards from API. Using fallback simulation.', err);
-      setTimeout(() => {
-        const newCards = [
-          { id: Date.now(), q: "What are the three main components of a neural network?", a: "Input layer, Hidden layers, and Output layer." },
-          { id: Date.now() + 1, q: "Explain 'Backpropagation' in simple terms.", a: "It is the process of moving backward through the network to calculate errors and update weights." }
-        ];
-        setGeneratedCards(newCards);
-        setIsGenerating(false);
-      }, 1500);
+      console.error('Failed to generate flashcards from API:', err);
+      alert(err.response?.data?.message || 'Failed to generate flashcards. Please try again.');
+    } finally {
+      setIsGenerating(false);
     }
   };
 
   const handleSaveToFlashcards = async () => {
     if (generatedCards.length === 0) return;
     const formattedForDB = generatedCards.map(c => ({
-      id: c.id, deck: "AI Generated", question: c.q, answer: c.a 
+      ...(typeof c.id === 'string' && /^[a-fA-F0-9]{24}$/.test(c.id) ? { id: c.id } : {}),
+      deck: c.deck || "AI Generated",
+      question: c.question || c.q,
+      answer: c.answer || c.a
     }));
 
     try {
       await api.post('/flashcards', formattedForDB);
+      window.dispatchEvent(new Event('flashcards-updated'));
+      setSavedSuccess(true);
+      setTimeout(() => setSavedSuccess(false), 3000);
     } catch (err) {
-      console.warn('Failed to save flashcards via API. Saving to localStorage as fallback.', err);
-      const existingCards = JSON.parse(localStorage.getItem('campusMatrixFlashcards')) || [];
-      const merged = [...existingCards, ...formattedForDB];
-      localStorage.setItem('campusMatrixFlashcards', JSON.stringify(merged));
+      console.error('Failed to save flashcards via API:', err);
+      alert(err.response?.data?.message || 'Failed to save flashcards. Please try again.');
     }
-
-    window.dispatchEvent(new Event('storage'));
-    setSavedSuccess(true);
-    setTimeout(() => setSavedSuccess(false), 3000);
   };
 
   const handleAddMore = () => {
-    const extraCard = { id: Date.now(), q: "What is an Activation Function?", a: "A mathematical 'gate' that determines whether a neuron should be activated or not." };
-    setGeneratedCards([...generatedCards, extraCard]);
+    handleGenerate();
   };
 
   const handleFileChange = (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      setAttachedFile({
-        name: file.name,
-        size: (file.size / 1024).toFixed(1) + ' KB',
-        content: event.target.result
-      });
-    };
-    reader.onerror = () => {
-      alert("Failed to read file contents.");
-    };
-    reader.readAsText(file);
+    const file = e.target.files?.[0];
+    readUploadedStudyFile(file, setAttachedFile);
     if (fileInputRef.current) fileInputRef.current.value = '';
+  };
+
+  const handleFlashcardFileChange = (e) => {
+    const file = e.target.files?.[0];
+    readUploadedStudyFile(file, setFlashcardFile);
+    if (flashcardFileInputRef.current) flashcardFileInputRef.current.value = '';
+  };
+
+  const handleFlashcardDrop = (e) => {
+    e.preventDefault();
+    const file = e.dataTransfer?.files?.[0];
+    readUploadedStudyFile(file, setFlashcardFile);
   };
 
   const handleChatSubmit = async (e) => {
     e.preventDefault();
     if ((!chatInput.trim() && !attachedFile) || isChatLoading) return;
 
+    const fileToSend = attachedFile;
     let displayMessage = chatInput.trim();
     let apiPromptContent = chatInput.trim();
+    let attachmentPayload = undefined;
 
-    if (attachedFile) {
-      const fileSnippet = attachedFile.content.slice(0, 3000);
-      apiPromptContent = `${displayMessage || 'Please analyze this document:'}\n\n[Document: ${attachedFile.name}]\n${fileSnippet}`;
-      displayMessage = displayMessage ? `${displayMessage} 📄 [Attached: ${attachedFile.name}]` : `📄 Analyzed document: ${attachedFile.name}`;
+    if (fileToSend) {
+      if (fileToSend.isBinary) {
+        apiPromptContent = displayMessage || `Please read and analyze the attached file (${fileToSend.name}).`;
+        attachmentPayload = {
+          name: fileToSend.name,
+          mimeType: fileToSend.mimeType,
+          data: fileToSend.base64Data
+        };
+      } else {
+        const fileSnippet = (fileToSend.content || '').slice(0, 12000);
+        apiPromptContent = `${displayMessage || 'Please analyze this document:'}\n\n[Document: ${fileToSend.name}]\n${fileSnippet}`;
+      }
+      displayMessage = displayMessage ? `${displayMessage} 📄 [Attached: ${fileToSend.name}]` : `📄 Analyzed document: ${fileToSend.name}`;
       setAttachedFile(null);
     }
 
@@ -154,23 +249,22 @@ function AIAssistantPage() {
     }, 50);
 
     try {
-      // Backend expects: { messages: [{role, content}], sessionId, intent }
-      const payloadMessages = nextMessages
-        .filter(m => m.role === 'user' || m.role === 'assistant')
-        .map((m, idx) => {
-          // If it's the last user message, send with attached file content
-          if (idx === nextMessages.length - 1 && m.role === 'user') {
-            return { role: m.role, content: apiPromptContent };
-          }
-          return { role: m.role, content: m.content };
-        });
+      // Backend expects: { messages: [{role, content}], sessionId, intent, attachment }
+      const filteredMsgs = nextMessages.filter(m => m.role === 'user' || m.role === 'assistant');
+      const payloadMessages = filteredMsgs.map((m, idx) => {
+        if (idx === filteredMsgs.length - 1 && m.role === 'user') {
+          return { role: m.role, content: apiPromptContent };
+        }
+        return { role: m.role, content: m.content };
+      });
 
       const isMongoId = activeSessionId && typeof activeSessionId === 'string' && activeSessionId.length === 24;
 
       const response = await api.post('/ai/chat', {
         messages: payloadMessages,
         sessionId: isMongoId ? activeSessionId : undefined,
-        intent: 'chat'
+        intent: 'chat',
+        ...(attachmentPayload ? { attachment: attachmentPayload } : {})
       });
 
       const replyData = response.data?.reply;
@@ -384,7 +478,13 @@ function AIAssistantPage() {
                       <div className="ai-full-avatar">
                         {msg.role === 'assistant' ? '🤖' : '👤'}
                       </div>
-                      <div className="ai-full-bubble">{msg.content}</div>
+                      <div className="ai-full-bubble">
+                        {msg.role === 'assistant' ? (
+                          <MarkdownRenderer content={msg.content} />
+                        ) : (
+                          <span style={{ whiteSpace: 'pre-wrap' }}>{msg.content}</span>
+                        )}
+                      </div>
                     </div>
                   ))}
                   {isChatLoading && (
@@ -422,7 +522,7 @@ function AIAssistantPage() {
                         type="file" 
                         ref={fileInputRef} 
                         style={{ display: 'none' }} 
-                        accept=".txt,.pdf,.doc,.docx,.md,.json,.csv,.js,.jsx,.py,.html,.css"
+                        accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.md,.json,.csv,.js,.jsx,.py,.html,.css"
                         onChange={handleFileChange}
                       />
                       <button type="button" className="ai-upload-btn" onClick={handleFileUpload} title="Attach File / Notes">
@@ -442,17 +542,57 @@ function AIAssistantPage() {
 
           {activeTab === 'flashcards' && (
             <div className="ai-split-panels">
-              {/* Left Panel: Notes Input */}
-              <div className="ai-panel">
+              {/* Left Panel: Notes Input & PDF Upload */}
+              <div
+                className="ai-panel"
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={handleFlashcardDrop}
+              >
                 <div className="ai-panel-header">
                   <div>
                     <h2 className="ai-panel-title">Paste Your Notes</h2>
-                    <p className="ai-panel-subtitle">Convert your lectures or book excerpts into structured study material.</p>
+                    <p className="ai-panel-subtitle">Convert your lectures, PDFs, or book excerpts into structured study material.</p>
+                  </div>
+                  <div className="ai-flashcard-upload-wrap">
+                    <input
+                      type="file"
+                      ref={flashcardFileInputRef}
+                      style={{ display: 'none' }}
+                      accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.md,.json,.csv"
+                      onChange={handleFlashcardFileChange}
+                    />
+                    <button
+                      type="button"
+                      className="ai-flashcard-upload-btn"
+                      onClick={() => flashcardFileInputRef.current?.click()}
+                      title="Upload PDF, Image, or Text file"
+                    >
+                      📄 Upload PDF / File
+                    </button>
                   </div>
                 </div>
+
+                {flashcardFile && (
+                  <div className="ai-attachment-badge" style={{ marginBottom: '12px' }}>
+                    <span>📄 {flashcardFile.name} ({flashcardFile.size})</span>
+                    <button
+                      type="button"
+                      className="ai-attachment-remove"
+                      onClick={() => setFlashcardFile(null)}
+                      title="Remove uploaded file"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                )}
+
                 <textarea 
                   className="ai-textarea"
-                  placeholder="Paste your lecture notes or textbook excerpts here to generate study materials..."
+                  placeholder={
+                    flashcardFile
+                      ? "Optional: Add extra instructions or focus topics for this PDF/file..."
+                      : "Paste your lecture notes or textbook excerpts here, or click 'Upload PDF / File' above..."
+                  }
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                 />
@@ -482,7 +622,7 @@ function AIAssistantPage() {
                       {generatedCards.map((card, index) => (
                         <div className="ai-gen-card" key={card.id}>
                           <div className="ai-gen-card-label">QUESTION {String(index + 1).padStart(2, '0')}</div>
-                          <h3 className="ai-gen-card-text">{card.q}</h3>
+                          <h3 className="ai-gen-card-text">{card.question || card.q}</h3>
                         </div>
                       ))}
                       

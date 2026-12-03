@@ -10,7 +10,8 @@ function SettingsPage() {
     isDarkMode, setIsDarkMode, 
     language, setLanguage, 
     emailNotifs, setEmailNotifs, 
-    desktopAlerts, setDesktopAlerts,
+    desktopAlerts, desktopPermission,
+    toggleDesktopAlerts, sendTestDesktopAlert,
     saveSettings, resetToDefaults, t
   } = useSettings();
 
@@ -93,10 +94,31 @@ function SettingsPage() {
                   <div className="setting-text">
                     <h4>{t('desktopAlerts')}</h4>
                     <p>{t('desktopDesc')}</p>
+                    {desktopAlerts && desktopPermission === 'denied' && (
+                      <span className="desktop-perm-hint blocked">
+                        Blocked in browser settings — allow notifications in the address bar.
+                      </span>
+                    )}
+                    {desktopAlerts && desktopPermission === 'default' && (
+                      <span className="desktop-perm-hint">
+                        Browser permission needed to show alerts.
+                      </span>
+                    )}
                   </div>
                 </div>
-                <div className={`toggle-switch ${desktopAlerts ? 'active' : ''}`} onClick={() => setDesktopAlerts(!desktopAlerts)}>
-                  <div className="toggle-knob"></div>
+                <div className="desktop-alert-controls">
+                  {desktopAlerts && desktopPermission !== 'denied' && (
+                    <button
+                      type="button"
+                      className="desktop-test-btn"
+                      onClick={sendTestDesktopAlert}
+                    >
+                      {desktopPermission === 'granted' ? 'Test Alert' : 'Allow Browser Alerts'}
+                    </button>
+                  )}
+                  <div className={`toggle-switch ${desktopAlerts ? 'active' : ''}`} onClick={toggleDesktopAlerts}>
+                    <div className="toggle-knob"></div>
+                  </div>
                 </div>
               </div>
             </div>

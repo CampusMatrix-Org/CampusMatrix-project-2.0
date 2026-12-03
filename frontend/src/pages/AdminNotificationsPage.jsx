@@ -4,84 +4,47 @@ import AdminSidebar from '../components/admin/AdminSidebar';
 import AdminHeader from '../components/admin/AdminHeader';
 import api from '../services/api';
 
-// Mock Data Fallback for Notifications
-const mockNotifications = [
-  {
-    id: 1,
-    group: 'NEW',
-    title: 'System Performance Alert',
-    description: 'Server latency detected in Western Hub. Automatic load balancing has been initiated to maintain stability.',
-    time: '5 mins ago',
-    icon: '⚙️',
-    isNew: true,
-    type: 'system',
-    tags: [{ text: 'SYSTEM', color: 'blue' }, { text: 'HIGH LOAD', color: 'gray' }]
-  },
-  {
-    id: 2,
-    group: 'NEW',
-    title: 'New Student Registration',
-    description: 'Elena Rodriguez has completed the enrollment process for "Advanced Neural Computing".',
-    time: '12 mins ago',
-    icon: '👤',
-    isNew: true,
-    type: 'user',
-    tags: [{ text: 'USER ACTIVITY', color: 'purple' }]
-  },
-  {
-    id: 3,
-    group: 'EARLIER TODAY',
-    title: 'Curriculum Update Uploaded',
-    description: 'Prof. Aria Thorne uploaded 4 new resources to "Foundations of Modern Ethics".',
-    time: '4 hours ago',
-    icon: '📚',
-    isNew: false,
-    type: 'resource',
-    tags: [{ text: 'RESOURCE', color: 'gray' }]
-  },
-  {
-    id: 4,
-    group: 'EARLIER TODAY',
-    title: 'Database Backup Successful',
-    description: 'Daily snapshot completed successfully. Integrity check passed for all 2.4M student records.',
-    time: '5 hours ago',
-    icon: '💾',
-    isNew: false,
-    type: 'system',
-    tags: [{ text: 'SYSTEM', color: 'blue' }]
-  },
-  {
-    id: 5,
-    group: 'YESTERDAY',
-    title: 'Scheduled Maintenance Reminder',
-    description: 'Portal will be offline for 15 minutes starting Sunday at 2:00 AM UTC.',
-    time: 'Yesterday, 11:45 PM',
-    icon: '🔧',
-    isNew: false,
-    type: 'system',
-    tags: [{ text: 'ANNOUNCEMENT', color: 'gray' }]
-  }
-];
-
 const AdminNotificationsPage = () => {
   const [notifications, setNotifications] = useState([]);
   const [activeFilter, setActiveFilter] = useState('All');
+
+  const deriveGroup = (n) => {
+    if (n.group) return n.group;
+    const time = (n.time || '').toLowerCase();
+    if (time.includes('just now') || time.includes('min') || (time.includes('hour') && parseInt(time, 10) < 12)) {
+      return 'NEW';
+    }
+    if (time.includes('yesterday')) return 'YESTERDAY';
+    return 'EARLIER TODAY';
+  };
+
+  const deriveIcon = (n) => {
+    if (n.icon) return n.icon;
+    const type = (n.type || '').toLowerCase();
+    if (type.includes('user')) return '👤';
+    if (type.includes('academic') || type.includes('resource')) return '📚';
+    if (type.includes('alert')) return '⚠️';
+    return '⚙️';
+  };
 
   useEffect(() => {
     const fetchAdminNotifications = async () => {
       try {
         const response = await api.get('/notifications');
-        // Map the API response fields to match the UI's expected fields for the admin page
-        const formatted = (response.data || []).map(n => ({
+        const list = Array.isArray(response.data) ? response.data : [];
+        const formatted = list.map(n => ({
           ...n,
-          isNew: !n.read,
-          description: n.desc || n.description,
-          tags: n.tags || [{ text: 'SYSTEM', color: 'blue' }]
+          id: n.id || n._id,
+          group: deriveGroup(n),
+          icon: deriveIcon(n),
+          isNew: n.isRead !== undefined ? !n.isRead : !n.read,
+          description: n.desc || n.description || '',
+          tags: n.tags || [{ text: (n.type || 'SYSTEM').toUpperCase(), color: 'blue' }]
         }));
-        setNotifications(formatted.length ? formatted : mockNotifications);
+        setNotifications(formatted);
       } catch (err) {
-        console.warn('Failed to fetch admin notifications. Using fallback.', err);
-        setNotifications(mockNotifications);
+        console.warn('Failed to fetch admin notifications:', err);
+        setNotifications([]);
       }
     };
     fetchAdminNotifications();
@@ -91,11 +54,11 @@ const AdminNotificationsPage = () => {
 
   const handleMarkAllRead = async () => {
     try {
-      await Promise.all(notifications.map(n => api.put(`/notifications/${n.id}`, { read: true })));
-      setNotifications(notifications.map(n => ({ ...n, isNew: false })));
+      await api.put('/notifications/read-all');
+      setNotifications(notifications.map(n => ({ ...n, isNew: false, read: true, isRead: true })));
+      window.dispatchEvent(new Event('notifications-updated'));
     } catch (err) {
-      console.warn('Failed to mark all as read. Doing locally.', err);
-      setNotifications(notifications.map(n => ({ ...n, isNew: false })));
+      console.warn('Failed to mark all as read:', err);
     }
   };
 
@@ -103,8 +66,9 @@ const AdminNotificationsPage = () => {
   const filteredNotifications = notifications.filter(n => {
     if (activeFilter === 'All') return true;
     if (activeFilter === 'Unread') return n.isNew;
-    if (activeFilter === 'System') return n.type === 'system';
-    if (activeFilter === 'User Activity') return n.type === 'user';
+    const typeLower = (n.type || '').toLowerCase();
+    if (activeFilter === 'System') return typeLower === 'system';
+    if (activeFilter === 'User Activity') return typeLower === 'user' || typeLower === 'user activity';
     return true;
   });
 

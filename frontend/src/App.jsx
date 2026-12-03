@@ -1,19 +1,21 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 
 // --- Context Providers ---
-import { AuthProvider } from './context/AuthContext';
+import { AuthProvider, useAuth } from './context/AuthContext';
 import { TaskProvider } from './context/TaskContext'; 
 import { SettingsProvider } from './context/SettingsContext';
 import { MaintenanceProvider } from './context/MaintenanceContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { AdminProvider } from './context/AdminContext';
+import { FocusTimerProvider } from './context/FocusTimerContext';
 
 // --- Auth Pages ---
 import LandingPage from './pages/LandingPage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
+import ResetPasswordPage from './pages/ResetPasswordPage';
 import SupportPage from './pages/SupportPage';
 
 // --- Admin Auth & Portal Pages ---
@@ -48,22 +50,46 @@ import ThemeController from './components/ThemeController';
 import './App.css';
 import './responsive.css';
 
+const ProtectedRoute = ({ children, requiredRole }) => {
+  const { user, loading } = useAuth();
+
+  if (loading) {
+    return (
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', color: '#666', fontFamily: 'Inter, sans-serif' }}>
+        Loading...
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <Navigate to={requiredRole === 'Admin' ? '/admin/login' : '/login'} replace />;
+  }
+
+  if (requiredRole && user.role !== requiredRole) {
+    return <Navigate to={user.role === 'Admin' ? '/admin' : '/dashboard'} replace />;
+  }
+
+  return children;
+};
+
 function App() {
   return (
-    <SettingsProvider>
-      <ThemeProvider> 
-        <MaintenanceProvider> 
-          <AdminProvider>
-            <AuthProvider>
+    <ThemeProvider>
+      <MaintenanceProvider>
+        <AuthProvider>
+          <SettingsProvider>
+            <AdminProvider>
               <Router>
                 <ThemeController />
-                <TaskProvider> 
-                  <Routes>
+                <FocusTimerProvider>
+                  <TaskProvider> 
+                    <Routes>
                     {/* Public Auth Routes */}
                     <Route path="/" element={<LandingPage />} />
                     <Route path="/login" element={<LoginPage />} />
                     <Route path="/register" element={<RegisterPage />} />
                     <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+                    <Route path="/reset-password" element={<ResetPasswordPage />} />
                     <Route path="/support" element={<SupportPage />} />
 
                     {/* Admin Auth Routes */}
@@ -71,38 +97,39 @@ function App() {
                     <Route path="/admin/register" element={<AdminRegisterPage />} />
                     
                     {/* Protected Main Routes (Student Dashboard & Tools) */}
-                    <Route path="/dashboard" element={<DashboardPage />} />
-                    <Route path="/tasks" element={<TaskManagementPage />} />
-                    <Route path="/task-manager" element={<TaskManagementPage />} />
-                    <Route path="/calendar" element={<CalendarPage />} />
-                    <Route path="/study-tools" element={<StudyToolsPage />} />
-                    <Route path="/smart-flashcards" element={<FlashcardsPage />} />
-                    <Route path="/focus-timer" element={<FocusTimerPage />} />
-                    <Route path="/ai-assistant" element={<AIAssistantPage />} />
-                    <Route path="/settings" element={<SettingsPage />} />
-                    <Route path="/profile" element={<ProfilePage />} />
-                    <Route path="/change-password" element={<ChangePasswordPage />} />
-                    <Route path="/notifications" element={<NotificationsPage />} />
-                    <Route path="/personal-library" element={<PersonalLibraryPage />} />
-                    <Route path="/academic-analytics" element={<AcademicAnalyticsPage />} />
-                    <Route path="/exam-countdown" element={<ExamCountdownPage />} />
-                    <Route path="/study-plan-generator" element={<StudyPlanGeneratorPage />} />
+                    <Route path="/dashboard" element={<ProtectedRoute requiredRole="Student"><DashboardPage /></ProtectedRoute>} />
+                    <Route path="/tasks" element={<ProtectedRoute requiredRole="Student"><TaskManagementPage /></ProtectedRoute>} />
+                    <Route path="/task-manager" element={<ProtectedRoute requiredRole="Student"><TaskManagementPage /></ProtectedRoute>} />
+                    <Route path="/calendar" element={<ProtectedRoute requiredRole="Student"><CalendarPage /></ProtectedRoute>} />
+                    <Route path="/study-tools" element={<ProtectedRoute requiredRole="Student"><StudyToolsPage /></ProtectedRoute>} />
+                    <Route path="/smart-flashcards" element={<ProtectedRoute requiredRole="Student"><FlashcardsPage /></ProtectedRoute>} />
+                    <Route path="/focus-timer" element={<ProtectedRoute requiredRole="Student"><FocusTimerPage /></ProtectedRoute>} />
+                    <Route path="/ai-assistant" element={<ProtectedRoute requiredRole="Student"><AIAssistantPage /></ProtectedRoute>} />
+                    <Route path="/settings" element={<ProtectedRoute requiredRole="Student"><SettingsPage /></ProtectedRoute>} />
+                    <Route path="/profile" element={<ProtectedRoute requiredRole="Student"><ProfilePage /></ProtectedRoute>} />
+                    <Route path="/change-password" element={<ProtectedRoute requiredRole="Student"><ChangePasswordPage /></ProtectedRoute>} />
+                    <Route path="/notifications" element={<ProtectedRoute requiredRole="Student"><NotificationsPage /></ProtectedRoute>} />
+                    <Route path="/personal-library" element={<ProtectedRoute requiredRole="Student"><PersonalLibraryPage /></ProtectedRoute>} />
+                    <Route path="/academic-analytics" element={<ProtectedRoute requiredRole="Student"><AcademicAnalyticsPage /></ProtectedRoute>} />
+                    <Route path="/exam-countdown" element={<ProtectedRoute requiredRole="Student"><ExamCountdownPage /></ProtectedRoute>} />
+                    <Route path="/study-plan-generator" element={<ProtectedRoute requiredRole="Student"><StudyPlanGeneratorPage /></ProtectedRoute>} />
 
                     {/* Admin Portal Routes */}
-                    <Route path="/admin" element={<AdminDashboardPage />} />
-                    <Route path="/admin/users" element={<StudentManagementPage />} />
-                    <Route path="/admin/resources" element={<ResourceModerationPage />} />
-                    <Route path="/admin/settings" element={<SystemSettingsPage />} />
-                    <Route path="/admin/profile" element={<AdminProfilePage />} />
-                    <Route path="/admin/notifications" element={<AdminNotificationsPage />} />
-                  </Routes>
-                </TaskProvider>
+                    <Route path="/admin" element={<ProtectedRoute requiredRole="Admin"><AdminDashboardPage /></ProtectedRoute>} />
+                    <Route path="/admin/users" element={<ProtectedRoute requiredRole="Admin"><StudentManagementPage /></ProtectedRoute>} />
+                    <Route path="/admin/resources" element={<ProtectedRoute requiredRole="Admin"><ResourceModerationPage /></ProtectedRoute>} />
+                    <Route path="/admin/settings" element={<ProtectedRoute requiredRole="Admin"><SystemSettingsPage /></ProtectedRoute>} />
+                    <Route path="/admin/profile" element={<ProtectedRoute requiredRole="Admin"><AdminProfilePage /></ProtectedRoute>} />
+                    <Route path="/admin/notifications" element={<ProtectedRoute requiredRole="Admin"><AdminNotificationsPage /></ProtectedRoute>} />
+                    </Routes>
+                  </TaskProvider>
+                </FocusTimerProvider>
               </Router>
-            </AuthProvider>
-          </AdminProvider>
-        </MaintenanceProvider>
-      </ThemeProvider>
-    </SettingsProvider>
+            </AdminProvider>
+          </SettingsProvider>
+        </AuthProvider>
+      </MaintenanceProvider>
+    </ThemeProvider>
   );
 }
 

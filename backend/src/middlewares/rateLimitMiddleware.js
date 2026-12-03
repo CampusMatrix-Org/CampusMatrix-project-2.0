@@ -3,7 +3,8 @@ import rateLimit from 'express-rate-limit';
 // Rate limiter for authentication attempts (Login / Register)
 export const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 10, // Limit each IP to 10 requests per window
+  max: 30, // Limit failed/excess auth attempts per IP per 15-minute window
+  skipSuccessfulRequests: true,
   standardHeaders: true, // Return rate limit info in the `RateLimit-*` headers
   legacyHeaders: false, // Disable the `X-RateLimit-*` headers
   message: {
@@ -24,10 +25,10 @@ export const forgotPasswordLimiter = rateLimit({
   }
 });
 
-// General API rate limiter
+// General API rate limiter (tuned for multi-widget SPA navigation)
 export const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 200, // Limit each IP to 200 requests per window
+  max: 2000, // Limit each IP to 2000 requests per 15-minute window
   standardHeaders: true,
   legacyHeaders: false,
   message: {

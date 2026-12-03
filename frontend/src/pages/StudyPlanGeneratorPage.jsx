@@ -8,11 +8,13 @@ import { FiLoader, FiCheckCircle } from "react-icons/fi";
 import Sidebar from '../components/layout/Sidebar';
 import Header from '../components/layout/Header';
 import { useTasks } from '../context/TaskContext';
+import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 
 const StudyPlanGeneratorPage = () => {
   const navigate = useNavigate();
   const { addTask } = useTasks();
+  const { user } = useAuth();
   const fileInputRef = useRef(null);
   
   const [intensity, setIntensity] = useState('Moderate');
@@ -23,11 +25,13 @@ const StudyPlanGeneratorPage = () => {
   const [documents, setDocuments] = useState([]);
 
   useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
     const fetchDocs = async () => {
       try {
         const res = await api.get('/library/documents');
         const list = Array.isArray(res.data) ? res.data : [];
-        if (list.length > 0) {
+        if (!cancelled && list.length > 0) {
           setDocuments(list.slice(0, 3).map((d, i) => ({
             id: d.id || d._id || i,
             name: d.name,
@@ -42,7 +46,8 @@ const StudyPlanGeneratorPage = () => {
       }
     };
     fetchDocs();
-  }, []);
+    return () => { cancelled = true; };
+  }, [user]);
 
   // AI Generation States
   const [isGenerating, setIsGenerating] = useState(false);
@@ -72,7 +77,7 @@ const StudyPlanGeneratorPage = () => {
     }
   };
 
-  // AI Mock Generation -> Refactored to API
+  // AI Study Plan Generation via API
   const generateStudyPlan = async () => {
     if (!date) {
       alert("Please select a target exam date.");
@@ -93,62 +98,17 @@ const StudyPlanGeneratorPage = () => {
         documentIds: documents.map(d => d.id)
       });
       
-      const generatedTasks = response.data || [];
-      // Add tasks to context
-      generatedTasks.forEach(task => addTask(task));
+      const generatedTasks = Array.isArray(response.data) ? response.data : [];
+      for (const task of generatedTasks) {
+        await addTask(task);
+      }
       
       setGeneratedPlan(generatedTasks);
-      setIsGenerating(false);
-
     } catch (err) {
-      console.warn('Failed to generate study plan via API. Using fallback simulation.', err);
-      // Simulate AI processing delay
-      setTimeout(() => {
-        // Create mock plan tasks
-        const mockTasks = [
-          {
-            title: `Study Session 1: ${documents[0]?.name.split('.')[0] || 'Core Concepts'}`,
-            description: `AI Generated task based on ${intensity} intensity plan.`,
-            priority: 'high',
-            type: 'task'
-          },
-          {
-            title: `Practice Questions for ${date}`,
-            description: `Daily ${commitment} commitment requirement.`,
-            priority: 'medium',
-            type: 'task'
-          },
-          {
-            title: 'Review Notes and Summary',
-            description: 'Spaced repetition block for uploaded materials.',
-            priority: 'medium',
-            type: 'lecture'
-          }
-        ];
-
-        // Automatically add to TaskContext (Calendar & Tasks) distributed chronologically
-        const targetDateObj = new Date(date);
-        const startDateObj = new Date();
-        const totalDiffDays = Math.max(1, Math.round((targetDateObj - startDateObj) / (1000 * 60 * 60 * 24)));
-        const interval = Math.max(1, Math.floor(totalDiffDays / (mockTasks.length + 1)));
-
-        mockTasks.forEach((task, index) => {
-          const taskDate = new Date(startDateObj);
-          taskDate.setDate(startDateObj.getDate() + Math.min(totalDiffDays - 1, (index + 1) * interval));
-          
-          addTask({
-            title: task.title,
-            description: task.description,
-            status: 'to-do',
-            priority: task.priority,
-            dueDate: taskDate.toISOString().split('T')[0],
-            type: task.type
-          });
-        });
-
-        setGeneratedPlan(mockTasks);
-        setIsGenerating(false);
-      }, 2500); // 2.5s generation time
+      console.error('Failed to generate study plan via API:', err);
+      alert(err.response?.data?.message || 'Failed to generate study plan. Please try again.');
+    } finally {
+      setIsGenerating(false);
     }
   };
 
