@@ -157,9 +157,9 @@
 /* Semester countdown (Dashboard > Semester Goals) */
 .semester-countdown {
   flex-shrink: 0;
-  margin-bottom: 16px;
-  padding: 12px 14px;
-  border-radius: 14px;
+  margin-bottom: 18px;
+  padding: 18px 20px;
+  border-radius: 16px;
   background: linear-gradient(135deg, rgba(255, 112, 67, 0.12), rgba(255, 112, 67, 0.04));
   border: 1px solid rgba(255, 112, 67, 0.18);
 }
@@ -167,47 +167,47 @@
   background: #F7F7F7;
   border-color: #ECECEC;
 }
-.semester-countdown-row { display: flex; align-items: center; gap: 10px; }
-.semester-countdown-emoji { font-size: 1.15rem; line-height: 1; }
-.semester-countdown-text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.semester-countdown-row { display: flex; align-items: center; gap: 14px; }
+.semester-countdown-emoji { font-size: 1.6rem; line-height: 1; }
+.semester-countdown-text { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
 .semester-countdown-text strong {
-  font-size: 0.86rem;
+  font-size: 1.05rem;
   font-weight: 800;
   color: #1A1A1A;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.semester-countdown-text small { font-size: 0.74rem; font-weight: 600; color: #8A6A5C; }
+.semester-countdown-text small { font-size: 0.85rem; font-weight: 600; color: #8A6A5C; }
 .semester-countdown.ended .semester-countdown-text small { color: #8A8A8A; }
 .semester-edit-btn {
   flex-shrink: 0;
-  width: 26px;
-  height: 26px;
+  width: 32px;
+  height: 32px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 8px;
+  border-radius: 9px;
   border: 1px solid rgba(255, 112, 67, 0.35);
   background: #FFFFFF;
   color: #FF7043;
-  font-size: 0.78rem;
+  font-size: 0.9rem;
   line-height: 1;
   cursor: pointer;
   transition: all 0.2s ease;
 }
 .semester-edit-btn:hover { background: #FF7043; color: #FFFFFF; border-color: #FF7043; }
 .semester-progress {
-  height: 6px;
-  margin-top: 10px;
-  border-radius: 4px;
+  height: 9px;
+  margin-top: 14px;
+  border-radius: 5px;
   background: rgba(255, 112, 67, 0.18);
   overflow: hidden;
 }
 .semester-progress span {
   display: block;
   height: 100%;
-  border-radius: 4px;
+  border-radius: 5px;
   background: linear-gradient(90deg, #FF7043, #FF9A76);
   transition: width 0.6s ease;
 }
@@ -215,8 +215,8 @@
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  margin-top: 6px;
-  font-size: 0.7rem;
+  margin-top: 8px;
+  font-size: 0.8rem;
   font-weight: 700;
   color: #A06450;
   letter-spacing: 0.02em;

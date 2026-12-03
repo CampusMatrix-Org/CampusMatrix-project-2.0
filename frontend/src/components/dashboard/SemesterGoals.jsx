@@ -12,7 +12,7 @@ function SemesterGoals() {
   const { user } = useAuth();
   const { tasks } = useTasks();
   const { stats: focusStats } = useFocusTimer();
-  const [activeTab, setActiveTab] = useState('semester');
+  const [activeTab] = useState('semester');
   const [goals, setGoals] = useState([]);
   const [yearlyGoals, setYearlyGoals] = useState([]);
   const [isAddingGoal, setIsAddingGoal] = useState(false);
@@ -211,54 +211,15 @@ function SemesterGoals() {
 
   return (
     <div className="widget-card flex-col">
-      <div className="widget-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <div style={{ display: 'flex', gap: '4px', background: '#F5F5F5', padding: '3px', borderRadius: '10px' }}>
-          <button
-            type="button"
-            onClick={() => { setActiveTab('semester'); setEditingGoalIdx(null); }}
-            style={{
-              border: 'none',
-              background: activeTab === 'semester' ? '#FF7043' : 'transparent',
-              color: activeTab === 'semester' ? '#FFFFFF' : '#666',
-              borderRadius: '8px',
-              padding: '4px 10px',
-              fontSize: '0.82rem',
-              fontWeight: '700',
-              cursor: 'pointer',
-              transition: 'all 0.2s'
-            }}
-          >
-            {t('semesterGoals')}
-          </button>
-          <button
-            type="button"
-            onClick={() => { setActiveTab('yearly'); setEditingGoalIdx(null); }}
-            style={{
-              border: 'none',
-              background: activeTab === 'yearly' ? '#FF7043' : 'transparent',
-              color: activeTab === 'yearly' ? '#FFFFFF' : '#666',
-              borderRadius: '8px',
-              padding: '4px 10px',
-              fontSize: '0.82rem',
-              fontWeight: '700',
-              cursor: 'pointer',
-              transition: 'all 0.2s'
-            }}
-          >
-            Yearly Goals
-          </button>
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <span className="subtitle-tag">{activeTab === 'semester' ? (semester?.name || t('spring2026')) : '2025/2026'}</span>
-          <button
-            type="button"
-            onClick={() => setIsAddingGoal(v => !v)}
-            title="Add Goal"
-            style={{ border: '1px solid #EAEAEA', background: 'transparent', color: '#FF7043', borderRadius: '8px', padding: '2px 8px', fontSize: '0.8rem', fontWeight: '700', cursor: 'pointer' }}
-          >
-            +
-          </button>
-        </div>
+      <div className="widget-header" style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', marginBottom: '12px' }}>
+        <button
+          type="button"
+          onClick={() => setIsAddingGoal(v => !v)}
+          title="Add Goal"
+          style={{ border: '1px solid #EAEAEA', background: 'transparent', color: '#FF7043', borderRadius: '8px', padding: '2px 8px', fontSize: '0.8rem', fontWeight: '700', cursor: 'pointer' }}
+        >
+          +
+        </button>
       </div>
 
       <div className={`semester-countdown ${semesterInfo.state}`}>
