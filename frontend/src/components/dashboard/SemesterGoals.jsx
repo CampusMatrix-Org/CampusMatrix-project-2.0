@@ -268,13 +268,8 @@ function SemesterGoals() {
         )}
       </div>
 
-      <div className="widget-scroll-area">
-        {displayedGoals.length === 0 ? (
-          <div style={{ textAlign: 'center', color: '#888', padding: '24px 10px', fontSize: '0.88rem' }}>
-            No {activeTab === 'semester' ? 'semester' : 'yearly'} goals added yet.
-          </div>
-        ) : (
-          displayedGoals.map((goal, index) => (
+      <div className={`widget-scroll-area semester-goals-scroll${displayedGoals.length === 0 ? ' is-empty' : ''}`}>
+        {displayedGoals.map((goal, index) => (
             <div className="goal-item" key={index}>
               <div className="goal-info">
                 <span>{goal.title}</span>
@@ -343,8 +338,7 @@ function SemesterGoals() {
                 ></div>
               </div>
             </div>
-          ))
-        )}
+        ))}
       </div>
 
       <div className="widget-fixed-footer stats-footer">

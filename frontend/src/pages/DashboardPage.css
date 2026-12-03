@@ -119,6 +119,10 @@
 .widget-scroll-area::-webkit-scrollbar { width: 4px; }
 .widget-scroll-area::-webkit-scrollbar-thumb { background-color: #E0E0E0; border-radius: 4px; }
 
+/* Semester goals list: no gutter, and no scrollbar when there is nothing to show */
+.semester-goals-scroll { padding-right: 0; }
+.semester-goals-scroll.is-empty { overflow-y: hidden; }
+
 /* Fixed Footers */
 .widget-fixed-footer { 
   flex-shrink: 0; 
