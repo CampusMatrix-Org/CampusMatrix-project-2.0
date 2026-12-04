@@ -73,9 +73,28 @@ app.get('/uploads/:filename', async (req, res, next) => {
   }
 });
 
-// Connect Database (non-blocking; Mongoose buffers queries until the connection is ready)
+// Connect Database (non-blocking; requests wait for the connection below)
 connectDB().catch((error) => {
   console.error('Initial MongoDB connection failed:', error.message);
+});
+
+// Fail fast when the database is unreachable instead of letting queries buffer for 10s
+const DB_INDEPENDENT_PATHS = new Set(['/health', '/system/maintenance']);
+app.use('/api/v1', async (req, res, next) => {
+  if (DB_INDEPENDENT_PATHS.has(req.path)) {
+    return next();
+  }
+
+  try {
+    await connectDB();
+    next();
+  } catch (error) {
+    console.error('Database connection failed:', error.message);
+    res.status(503).json({
+      success: false,
+      message: 'Database connection unavailable. Please try again shortly.'
+    });
+  }
 });
 
 // Routes
