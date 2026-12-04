@@ -49,8 +49,8 @@ app.use(helmet({
 // CORS
 app.use(cors());
 
-// Body parser
-app.use(express.json({ limit: '25mb' }));
+// Body parser (Vercel rejects request bodies larger than ~4.5 MB)
+app.use(express.json({ limit: process.env.VERCEL ? '4mb' : '25mb' }));
 
 // NoSQL injection sanitization
 app.use(sanitizeInputs);
@@ -73,8 +73,10 @@ app.get('/uploads/:filename', async (req, res, next) => {
   }
 });
 
-// Connect Database
-connectDB();
+// Connect Database (non-blocking; Mongoose buffers queries until the connection is ready)
+connectDB().catch((error) => {
+  console.error('Initial MongoDB connection failed:', error.message);
+});
 
 // Routes
 app.use('/api/v1/auth', authRoutes);

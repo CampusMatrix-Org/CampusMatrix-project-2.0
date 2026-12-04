@@ -155,6 +155,8 @@ export const uploadDocument = async (req, res) => {
     const formattedSize = Number(sizeInMB) > 0.1 ? `${sizeInMB} MB` : `${(req.file.size / 1024).toFixed(1)} KB`;
 
     const originalName = decodeOriginalName(req.file.originalname);
+    // memoryStorage (serverless) has no filename on disk, so generate one
+    const storedFilename = req.file.filename || `${Date.now()}-${originalName.replace(/[\\/]/g, "_")}`;
 
     let docType = 'other';
     const ext = originalName.split('.').pop().toLowerCase();
@@ -174,19 +176,21 @@ export const uploadDocument = async (req, res) => {
 
     // Persist file binary in MongoDB so cross-machine Admin moderation & previews work reliably
     try {
-      const fileBuffer = fs.readFileSync(req.file.path);
-      await UploadedFile.findOneAndUpdate(
-        { filename: req.file.filename },
-        { filename: req.file.filename, mimeType: req.file.mimetype || 'application/octet-stream', data: fileBuffer },
-        { upsert: true }
-      );
+      const fileBuffer = req.file.buffer || (req.file.path ? fs.readFileSync(req.file.path) : null);
+      if (fileBuffer) {
+        await UploadedFile.findOneAndUpdate(
+          { filename: storedFilename },
+          { filename: storedFilename, mimeType: req.file.mimetype || 'application/octet-stream', data: fileBuffer },
+          { upsert: true }
+        );
+      }
     } catch (blobErr) {
       console.warn('Could not store file blob in MongoDB:', blobErr.message);
     }
 
     const doc = await Document.create({
       name: req.body.name || originalName,
-      fileUrl: `/uploads/${req.file.filename}`,
+      fileUrl: `/uploads/${storedFilename}`,
       size: formattedSize,
       owner: req.user?.fullName || 'You',
       type: docType,
