@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import Sidebar from '../components/layout/Sidebar';
 import Header from '../components/layout/Header';
 import { useAuth } from '../context/AuthContext';
-import api from '../services/api';
+import api, { API_ORIGIN } from '../services/api';
 import './PersonalLibraryPage.css';
 
 function PersonalLibraryPage() {
@@ -72,7 +72,7 @@ function PersonalLibraryPage() {
     if (/^https?:\/\//i.test(doc.fileUrl)) return doc.fileUrl;
     const normalized = String(doc.fileUrl).replace(/\\/g, '/');
     const pathPart = normalized.startsWith('/') ? normalized : `/${normalized}`;
-    return `http://localhost:8080${encodeURI(pathPart)}`;
+    return `${API_ORIGIN}${encodeURI(pathPart)}`;
   };
 
   useEffect(() => {

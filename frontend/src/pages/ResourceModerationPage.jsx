@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import './ResourceModerationPage.css';
-import api from '../services/api';
+import api, { API_ORIGIN } from '../services/api';
 import AdminSidebar from '../components/admin/AdminSidebar';
 import AdminHeader from '../components/admin/AdminHeader';
 
@@ -91,7 +91,7 @@ const ResourceModerationPage = () => {
     if (/^https?:\/\//i.test(res.fileUrl)) return res.fileUrl;
     const normalized = String(res.fileUrl).replace(/\\/g, '/');
     const pathPart = normalized.startsWith('/') ? normalized : `/${normalized}`;
-    return `http://localhost:8080${encodeURI(pathPart)}`;
+    return `${API_ORIGIN}${encodeURI(pathPart)}`;
   };
 
   useEffect(() => {
