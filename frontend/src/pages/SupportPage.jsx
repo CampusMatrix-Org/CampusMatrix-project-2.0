@@ -1,9 +1,12 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Diamond, Lightbulb, GraduationCap, Handshake, Mail, ArrowRight } from 'lucide-react';
+import { Diamond, Lightbulb, GraduationCap, Handshake, Mail, ArrowRight, Sun, Moon } from 'lucide-react';
+import { useSettings } from '../context/SettingsContext';
 import './SupportPage.css';
 
 function SupportPage() {
+  const { isDarkMode, setIsDarkMode } = useSettings();
+
   return (
     <div className="support-container">
       <div className="support-bg-rings" aria-hidden="true">
@@ -27,7 +30,17 @@ function SupportPage() {
           <span className="support-badge-dot"></span>
           <span>CAMPUSMATRIX HELP &amp; STORY</span>
         </div>
-        <div className="support-nav-spacer"></div>
+        <div className="support-nav-actions">
+          <button
+            type="button"
+            className="support-theme-toggle"
+            title={isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+            aria-label={isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+            onClick={() => setIsDarkMode(!isDarkMode)}
+          >
+            {isDarkMode ? <Sun size={18} /> : <Moon size={18} />}
+          </button>
+        </div>
       </header>
 
       <main className="support-main">

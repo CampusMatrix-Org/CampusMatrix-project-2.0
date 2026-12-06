@@ -136,8 +136,11 @@ button:disabled {
 .admin-profile-bg,
 .notif-bg,
 .notifications-page,
-.admin-noti-page,
-.support-container {
+.admin-noti-page {
+  background: var(--ldg-canvas) !important;
+}
+
+body:not(.dark-mode):not(.dark-theme) .support-container {
   background: var(--ldg-canvas) !important;
 }
 
@@ -769,7 +772,7 @@ input:checked + .slider {
   border-radius: 999px !important;
 }
 
-.support-card {
+body:not(.dark-mode):not(.dark-theme) .support-card {
   background: rgba(255, 255, 255, 0.9) !important;
 }
 
@@ -1279,4 +1282,18 @@ body.dark-mode .rbc-toolbar button {
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
   }
+}
+
+/* Support page: keep light-only landing-surface rules from overriding dark mode. */
+body.dark-mode .support-container {
+  background:
+    radial-gradient(1100px 620px at 85% -10%, rgba(255, 138, 76, 0.18), transparent 60%),
+    radial-gradient(900px 600px at -10% 30%, rgba(255, 183, 77, 0.1), transparent 58%),
+    linear-gradient(180deg, #0a0a0b 0%, #101014 45%, #0a0a0b 100%) !important;
+}
+
+body.dark-mode .support-card,
+body.dark-mode .support-feature-box {
+  background: linear-gradient(165deg, #1b1c20 0%, #141519 100%) !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
 }
