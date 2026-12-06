@@ -1,0 +1,692 @@
+/* ==========================================================================
+   CampusMatrix — Page Enhancements
+   Loaded after premium.css. Adds the final layer of polish to screens that
+   still felt flat, and closes the remaining mobile gaps.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   Task Manager — give the board personality
+   -------------------------------------------------------------------------- */
+.task-manager {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.column-header h3 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  letter-spacing: -0.01em;
+}
+
+.column-header h3::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #c7cbd3;
+  box-shadow: 0 0 0 4px rgba(199, 203, 211, 0.22);
+  flex-shrink: 0;
+}
+
+.task-column:nth-child(1) .column-header h3::before {
+  background: #ffb020;
+  box-shadow: 0 0 0 4px rgba(255, 176, 32, 0.2);
+}
+
+.task-column:nth-child(2) .column-header h3::before {
+  background: #3d8bff;
+  box-shadow: 0 0 0 4px rgba(61, 139, 255, 0.2);
+}
+
+.task-column:nth-child(3) .column-header h3::before {
+  background: #22c78a;
+  box-shadow: 0 0 0 4px rgba(34, 199, 138, 0.2);
+}
+
+.task-column:nth-child(1)::before { background: linear-gradient(90deg, #ffc94d, #ff8a4c); }
+.task-column:nth-child(2)::before { background: linear-gradient(90deg, #6aa9ff, #3d6dff); }
+.task-column:nth-child(3)::before { background: linear-gradient(90deg, #51cf8f, #14a36a); }
+
+.badge-high { background: #ffe9e6 !important; color: #d63031 !important; }
+.badge-medium { background: #fff3df !important; color: #c46a00 !important; }
+.badge-low { background: #eef1f6 !important; color: #5a6270 !important; }
+
+body.dark-mode .badge-high,
+body.dark-theme .badge-high { background: #3a1a18 !important; color: #ff8b80 !important; }
+body.dark-mode .badge-medium,
+body.dark-theme .badge-medium { background: #3a2a12 !important; color: #ffbe5c !important; }
+body.dark-mode .badge-low,
+body.dark-theme .badge-low { background: #24262c !important; color: #aeb5c2 !important; }
+
+/* --------------------------------------------------------------------------
+   Study Tools — richer cards + icon tiles
+   -------------------------------------------------------------------------- */
+.study-tools-wrapper .tool-card {
+  background: linear-gradient(150deg, #ffffff 0%, #fff9f4 100%);
+  border: 1px solid rgba(20, 22, 26, 0.07);
+  box-shadow: 0 14px 34px -30px rgba(16, 18, 22, 0.7);
+}
+
+.study-tools-wrapper .tool-card:hover {
+  background: linear-gradient(135deg, #ff8a4c 0%, #ff5722 52%, #e64a19 100%) !important;
+  border-color: transparent !important;
+  transform: translateY(-4px);
+  box-shadow: 0 24px 46px -20px rgba(255, 87, 34, 0.65);
+}
+
+.tool-icon-box {
+  background: linear-gradient(150deg, #fff1e8, #ffe3d5) !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 87, 34, 0.12), 0 10px 20px -14px rgba(255, 87, 34, 0.6);
+}
+
+.study-tools-wrapper .breadcrumb .sb-current,
+.study-tools-wrapper .breadcrumb > span:last-child {
+  background: linear-gradient(120deg, #ff8a4c, #e64a19);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+body.dark-mode .study-tools-wrapper .tool-card,
+body.dark-theme .study-tools-wrapper .tool-card {
+  background: linear-gradient(150deg, #1b1c20 0%, #141519 100%);
+  border-color: rgba(255, 255, 255, 0.07);
+}
+
+/* --------------------------------------------------------------------------
+   Calendar — soften the third-party calendar into the design system
+   -------------------------------------------------------------------------- */
+.calendar-widget-card {
+  border-radius: 20px !important;
+}
+
+.rbc-calendar {
+  border-radius: 16px;
+  background: #ffffff;
+  padding: 10px;
+}
+
+.rbc-toolbar button {
+  border-radius: 10px !important;
+  font-weight: 700 !important;
+}
+
+.rbc-toolbar button.rbc-active {
+  background: linear-gradient(135deg, #ff8a4c, #ff5722) !important;
+  border-color: transparent !important;
+  color: #fff !important;
+  box-shadow: 0 8px 18px -10px rgba(255, 87, 34, 0.8) !important;
+}
+
+.rbc-toolbar-label {
+  font-weight: 800 !important;
+  letter-spacing: -0.01em;
+}
+
+.rbc-event {
+  border: none !important;
+  border-radius: 8px !important;
+  padding: 2px 6px !important;
+  font-weight: 600;
+}
+
+.rbc-today {
+  background-color: #fff4ec !important;
+}
+
+.calendar-legend .legend-item,
+.calendar-legend > div {
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.7);
+  border: 1px solid rgba(20, 22, 26, 0.06);
+  font-weight: 600;
+}
+
+body.dark-mode .rbc-calendar,
+body.dark-theme .rbc-calendar {
+  background: #17181c;
+}
+
+body.dark-mode .rbc-today,
+body.dark-theme .rbc-today {
+  background-color: #2a1c15 !important;
+}
+
+body.dark-mode .calendar-legend .legend-item,
+body.dark-theme .calendar-legend .legend-item {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+/* --------------------------------------------------------------------------
+   System Settings — premium stat tiles + dark mode retrofit
+   -------------------------------------------------------------------------- */
+.api-stat-box {
+  border-radius: 14px !important;
+  border: 1px solid rgba(20, 22, 26, 0.07) !important;
+  background: linear-gradient(150deg, #ffffff 0%, #fff9f4 100%) !important;
+  box-shadow: 0 12px 28px -24px rgba(16, 18, 22, 0.7);
+  transition: transform 0.22s ease, box-shadow 0.22s ease;
+}
+
+.api-stat-box:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 18px 34px -22px rgba(255, 87, 34, 0.4);
+}
+
+.btn-orange-solid {
+  background: linear-gradient(135deg, #ff8a4c, #ff5722 55%, #e64a19) !important;
+  border: none !important;
+  border-radius: 10px;
+  box-shadow: 0 12px 26px -14px rgba(255, 87, 34, 0.8);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.btn-orange-solid:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 18px 30px -14px rgba(255, 87, 34, 0.9);
+}
+
+.input-wrapper {
+  border-radius: 10px !important;
+}
+
+.sys-card .slider {
+  background: #e7e9ee;
+}
+
+.sys-card .slider:before {
+  box-shadow: 0 3px 8px rgba(16, 18, 22, 0.25);
+}
+
+.sys-card input:checked + .slider {
+  background: linear-gradient(135deg, #ff8a4c, #ff5722) !important;
+}
+
+body.dark-mode .sys-card,
+body.dark-theme .sys-card,
+body.dark-mode .sys-card-header,
+body.dark-theme .sys-card-header {
+  background: #1b1c20 !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+body.dark-mode .sys-header-row h1,
+body.dark-theme .sys-header-row h1,
+body.dark-mode .sys-card-header h2,
+body.dark-theme .sys-card-header h2,
+body.dark-mode .stat-val,
+body.dark-theme .stat-val {
+  color: #fff !important;
+}
+
+body.dark-mode .sys-header-row p,
+body.dark-theme .sys-header-row p,
+body.dark-mode .stat-label,
+body.dark-theme .stat-label,
+body.dark-mode .sys-footer-text,
+body.dark-theme .sys-footer-text,
+body.dark-mode .progress-sub,
+body.dark-theme .progress-sub,
+body.dark-mode .progress-bottom,
+body.dark-theme .progress-bottom {
+  color: #9aa0ab !important;
+}
+
+body.dark-mode .api-stat-box,
+body.dark-theme .api-stat-box {
+  background: linear-gradient(150deg, #1d1e23 0%, #15161a 100%) !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+body.dark-mode .input-wrapper,
+body.dark-theme .input-wrapper {
+  border-color: rgba(255, 255, 255, 0.1) !important;
+  background: #121316;
+}
+
+body.dark-mode .input-wrapper input,
+body.dark-theme .input-wrapper input {
+  color: #e8eaee !important;
+  background: transparent !important;
+}
+
+body.dark-mode .setting-toggle-row,
+body.dark-theme .setting-toggle-row {
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+body.dark-mode .sys-card .slider,
+body.dark-theme .sys-card .slider {
+  background: #35373e;
+}
+
+/* --------------------------------------------------------------------------
+   Admin Profile — buttons + dark mode retrofit
+   -------------------------------------------------------------------------- */
+.btn-upload,
+.btn-update {
+  background: linear-gradient(135deg, #ff8a4c, #ff5722 55%, #e64a19) !important;
+  border: none !important;
+  color: #fff !important;
+  box-shadow: 0 12px 24px -14px rgba(255, 87, 34, 0.8);
+  transition: transform 0.2s ease, box-shadow 0.2s ease !important;
+}
+
+.btn-upload:hover,
+.btn-update:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 18px 30px -14px rgba(255, 87, 34, 0.9);
+}
+
+.btn-security,
+.btn-signout {
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease !important;
+}
+
+.btn-security:hover,
+.btn-signout:hover {
+  transform: translateY(-2px);
+}
+
+.admin-profile-bg .form-group input,
+.admin-profile-bg .form-group textarea {
+  border-radius: 12px;
+}
+
+body.dark-mode .profile-card,
+body.dark-theme .profile-card {
+  background: linear-gradient(160deg, #1b1c20 0%, #141519 100%) !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+body.dark-mode .admin-profile-bg .profile-page-title,
+body.dark-theme .admin-profile-bg .profile-page-title,
+body.dark-mode .admin-profile-bg .profile-photo-actions h3,
+body.dark-theme .admin-profile-bg .profile-photo-actions h3 {
+  color: #fff !important;
+}
+
+body.dark-mode .admin-profile-bg .profile-photo-actions p,
+body.dark-theme .admin-profile-bg .profile-photo-actions p,
+body.dark-mode .admin-profile-bg .last-updated,
+body.dark-theme .admin-profile-bg .last-updated {
+  color: #9aa0ab !important;
+}
+
+body.dark-mode .admin-profile-bg .form-group label,
+body.dark-theme .admin-profile-bg .form-group label {
+  color: #c3c8d1 !important;
+}
+
+body.dark-mode .admin-profile-bg .form-group input,
+body.dark-theme .admin-profile-bg .form-group input,
+body.dark-mode .admin-profile-bg .form-group textarea,
+body.dark-theme .admin-profile-bg .form-group textarea {
+  background: #121316 !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+  color: #e8eaee !important;
+}
+
+body.dark-mode .admin-profile-bg .profile-photo-section,
+body.dark-theme .admin-profile-bg .profile-photo-section {
+  border-bottom-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+body.dark-mode .admin-profile-bg .btn-security,
+body.dark-theme .admin-profile-bg .btn-security,
+body.dark-mode .admin-profile-bg .btn-cancel,
+body.dark-theme .admin-profile-bg .btn-cancel {
+  background: rgba(255, 255, 255, 0.05) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  color: #e8eaee !important;
+}
+
+/* --------------------------------------------------------------------------
+   Profile / Settings micro-polish
+   -------------------------------------------------------------------------- */
+.btn-outline,
+.btn-outline-danger {
+  border-radius: 10px;
+  transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+}
+
+.btn-outline:hover,
+.btn-outline-danger:hover {
+  transform: translateY(-1px);
+}
+
+.toggle-switch.active {
+  background: linear-gradient(135deg, #ff8a4c, #ff5722) !important;
+  box-shadow: 0 6px 16px -8px rgba(255, 87, 34, 0.8);
+}
+
+.lang-selector-btn {
+  border-radius: 10px;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.lang-selector-btn:hover {
+  border-color: rgba(255, 87, 34, 0.35);
+  background: rgba(255, 87, 34, 0.05);
+}
+
+.btn-reset {
+  transition: color 0.2s ease;
+}
+
+/* --------------------------------------------------------------------------
+   Exam Countdown — extra depth
+   -------------------------------------------------------------------------- */
+.ec-filter-btn.active {
+  background: linear-gradient(135deg, #ff8a4c, #ff5722) !important;
+  border-color: transparent !important;
+  color: #fff !important;
+  box-shadow: 0 10px 22px -12px rgba(255, 87, 34, 0.85);
+}
+
+.ec-fab-btn,
+.ec-fab-container button {
+  background: linear-gradient(135deg, #ff8a4c, #ff5722 55%, #e64a19) !important;
+  box-shadow: 0 16px 32px -12px rgba(255, 87, 34, 0.7);
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.22s ease;
+}
+
+.ec-fab-btn:hover,
+.ec-fab-container button:hover {
+  transform: translateY(-3px) scale(1.03);
+  box-shadow: 0 22px 40px -14px rgba(255, 87, 34, 0.85);
+}
+
+.ec-time-num {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
+
+.ec-btn-edit,
+.ec-btn-delete {
+  border-radius: 9px;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+}
+
+.ec-btn-edit:hover,
+.ec-btn-delete:hover {
+  transform: translateY(-1px);
+}
+
+/* --------------------------------------------------------------------------
+   Personal Library — mobile document list becomes cards (fixes overflow)
+   -------------------------------------------------------------------------- */
+@media (max-width: 768px) {
+  .doc-list-header {
+    display: none !important;
+  }
+
+  .doc-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 0 2px;
+  }
+
+  .doc-list-item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    padding: 14px;
+    border: 1px solid rgba(20, 22, 26, 0.08) !important;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 10px 24px -24px rgba(16, 18, 22, 0.8);
+  }
+
+  .doc-list-item .col-name {
+    flex: 1 1 100% !important;
+    width: 100% !important;
+    min-width: 0;
+  }
+
+  .doc-list-item .col-name .doc-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .doc-list-item .col-size,
+  .doc-list-item .col-modified {
+    flex: 0 0 auto !important;
+    font-size: 0.74rem !important;
+    color: #8a8d96 !important;
+  }
+
+  .doc-list-item .col-actions {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    margin-left: auto;
+  }
+
+  body.dark-mode .doc-list-item,
+  body.dark-theme .doc-list-item {
+    background: #1b1c20;
+    border-color: rgba(255, 255, 255, 0.08) !important;
+  }
+
+  body.dark-mode .doc-list-item .col-size,
+  body.dark-theme .doc-list-item .col-size,
+  body.dark-mode .doc-list-item .col-modified,
+  body.dark-theme .doc-list-item .col-modified {
+    color: #9aa0ab !important;
+  }
+
+  /* Task board columns: nicer stacking */
+  .task-manager {
+    height: auto;
+    min-height: 100%;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Shared mobile guard for wide admin/student tables
+   -------------------------------------------------------------------------- */
+@media (max-width: 768px) {
+  .board-grid {
+    height: auto !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Change Password — stop the card/breadcrumb from forcing a wide layout
+   -------------------------------------------------------------------------- */
+@media (max-width: 640px) {
+  .cp-container {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box;
+    padding: 10px 0 !important;
+  }
+
+  .cp-breadcrumb {
+    flex-wrap: wrap;
+    row-gap: 4px;
+    font-size: 1.2rem !important;
+  }
+
+  .cp-separator {
+    margin: 0 6px !important;
+    font-size: 1rem !important;
+  }
+
+  .cp-card {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box;
+    padding: 24px 18px !important;
+  }
+
+  .cp-actions {
+    flex-wrap: wrap;
+  }
+
+  .cp-btn-update,
+  .cp-btn-cancel {
+    flex: 1 1 130px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Support — keep the nav and feature cards inside narrow screens
+   -------------------------------------------------------------------------- */
+@media (max-width: 640px) {
+  .support-navbar {
+    padding: 16px !important;
+    gap: 10px;
+  }
+
+  .support-logo-link {
+    min-width: 0;
+  }
+
+  .support-logo-badge {
+    width: 34px !important;
+    height: 34px !important;
+    flex-shrink: 0;
+  }
+
+  .support-logo-text {
+    font-size: 1.02rem !important;
+    white-space: nowrap;
+  }
+
+  .support-pill-badge {
+    padding: 7px 12px !important;
+    font-size: 0.64rem !important;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .support-main {
+    padding: 10px 14px 32px !important;
+  }
+
+  .support-grid {
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .support-card {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box;
+    padding: 24px 18px !important;
+  }
+
+  .support-features-grid,
+  .support-feature-box,
+  .support-email-box,
+  .support-helpdesk-card {
+    min-width: 0 !important;
+  }
+
+  .support-mission-title,
+  .support-helpdesk-title {
+    font-size: 1.72rem !important;
+  }
+
+  .support-email-address {
+    font-size: 0.92rem !important;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 520px) {
+  .support-logo-text {
+    display: none !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Small phones — keep the timer and admin panels inside the screen
+   -------------------------------------------------------------------------- */
+@media (max-width: 360px) {
+  .timer-workspace {
+    overflow-x: hidden !important;
+  }
+
+  .timer-main-card {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+    padding: 16px !important;
+  }
+
+  .timer-circle {
+    width: 200px !important;
+    height: 200px !important;
+  }
+
+  .time-display {
+    font-size: 2.9rem !important;
+  }
+
+  .timer-tabs {
+    width: 100% !important;
+    gap: 8px !important;
+  }
+
+  .timer-tab {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 8px 6px !important;
+    font-size: 0.72rem !important;
+    white-space: nowrap;
+  }
+
+  .timer-controls {
+    flex-wrap: wrap !important;
+    gap: 12px !important;
+  }
+
+  .icon-btn {
+    width: 40px !important;
+    height: 40px !important;
+  }
+
+  .start-btn {
+    padding: 12px 20px !important;
+    font-size: 0.95rem !important;
+  }
+
+  .timer-task-label {
+    max-width: 100% !important;
+    overflow-wrap: anywhere;
+  }
+
+  .timer-stats-footer {
+    width: 100% !important;
+    box-sizing: border-box;
+  }
+}
+
+.admin-content-grid > * {
+  min-width: 0;
+}
+
+.admin-panel-card {
+  width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box;
+}
+
+.admin-panel-header {
+  flex-wrap: wrap;
+  gap: 10px;
+}

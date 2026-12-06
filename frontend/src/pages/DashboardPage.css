@@ -1,0 +1,349 @@
+/* Dashboard Grid Layout (Scroll Fix) */
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 25px;
+  margin-top: 25px;
+  flex: 1; /* Ithurwela thiyena ida okkoma gannawa */
+  min-height: 0; /* Cards athule scroll wenna meka onima wenawa */
+}
+
+/* Animated Welcome Banner */
+@keyframes gradientAnimation {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.welcome-banner {
+  background: linear-gradient(135deg, var(--primary) 0%, #FF8A65 50%, var(--primary-hover) 100%);
+  background-size: 200% 200%;
+  animation: gradientAnimation 8s ease infinite; 
+  border-radius: 24px;
+  padding: 40px 45px;
+  color: white;
+  box-shadow: 0 15px 35px var(--primary-glow);
+  text-align: left; 
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.welcome-banner::after {
+  content: '';
+  position: absolute;
+  top: 0; right: 0; bottom: 0; left: 0;
+  background: radial-gradient(circle at top right, rgba(255,255,255,0.2) 0%, transparent 60%);
+  pointer-events: none;
+}
+
+.welcome-banner h2 { font-size: 2rem; margin-bottom: 10px; font-weight: 800; }
+.welcome-banner p { font-size: 1.05rem; opacity: 0.95; line-height: 1.5; margin-bottom: 25px; }
+
+/* Banner Buttons */
+.banner-buttons { display: flex; gap: 15px; }
+
+.btn-white { 
+  background: white; 
+  color: var(--primary-strong, #C2410C); 
+  font-weight: 700; 
+  border: none; 
+  padding: 10px 20px; 
+  border-radius: 8px; 
+  cursor: pointer; 
+  transition: all 0.3s ease; 
+}
+
+.btn-white:hover { 
+  background: var(--primary-light); 
+  color: var(--primary-hover); 
+  transform: translateY(-2px);
+  box-shadow: 0 8px 15px rgba(0,0,0,0.1); 
+}
+
+.btn-outline-white { 
+  background: transparent; 
+  color: white; 
+  border: 1.5px solid white; 
+  font-weight: 700; 
+  padding: 10px 20px; 
+  border-radius: 8px; 
+  cursor: pointer; 
+  transition: all 0.3s ease; 
+}
+
+.btn-outline-white:hover { 
+  background: white; 
+  color: var(--primary-strong, #C2410C); 
+  border-color: white; 
+  box-shadow: 0 4px 10px rgba(0,0,0,0.1); 
+}
+
+/* General Widget Card Styles */
+.widget-card {
+  background: white;
+  border-radius: 20px;
+  padding: 25px;
+  border: 1px solid #F0F0F0;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.02);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden; /* Content eliyata panina eka completely nawaththanawa */
+  height: 100%;
+}
+
+.widget-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-shrink: 0; }
+.widget-header h3 { font-size: 1.1rem; color: #1A1A1A; font-weight: 800; margin: 0; }
+
+/* "See Full" Link Hover Fix */
+.widget-header a { 
+  color: #FF7043; 
+  font-size: 0.85rem; 
+  text-decoration: none; 
+  font-weight: 600; 
+  transition: all 0.3s ease; 
+}
+.widget-header a:hover {
+  color: #E64A19;
+  text-decoration: underline; 
+}
+
+/* Scroll Area */
+.widget-scroll-area {
+  flex: 1; 
+  overflow-y: auto; 
+  padding-right: 5px; 
+}
+.widget-scroll-area::-webkit-scrollbar { width: 4px; }
+.widget-scroll-area::-webkit-scrollbar-thumb { background-color: #E0E0E0; border-radius: 4px; }
+
+/* Fixed Footers */
+.widget-fixed-footer { 
+  flex-shrink: 0; 
+  margin-top: 15px; 
+  padding-top: 15px; 
+  border-top: 1px solid #F0F0F0; 
+}
+
+/* Timeline Styles (Today's Schedule) */
+.timeline-item { display: flex; gap: 15px; margin-bottom: 15px; }
+.time { font-size: 0.85rem; font-weight: 600; color: #888; width: 45px; }
+.timeline-card { flex: 1; background: #FAFAFA; border-left: 4px solid; padding: 12px 15px; border-radius: 0 8px 8px 0; }
+.timeline-card h4 { margin: 0 0 5px 0; font-size: 0.95rem; color: #2D3436; }
+.timeline-card p { margin: 0; font-size: 0.8rem; color: #888; }
+
+/* Task Card Styles (Pending Assignments) */
+.task-card { background: white; border: 1.5px solid #F0F0F0; padding: 15px; border-radius: 12px; margin-bottom: 12px; cursor: pointer; transition: transform 0.2s; }
+.task-card:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(0,0,0,0.05); }
+.task-card.danger { border-left: 4px solid #D63031; }
+.task-card.warning { border-left: 4px solid #FDCB6E; }
+.task-card.neutral { border-left: 4px solid #A0A0A0; }
+.badge { font-size: 0.7rem; font-weight: 800; padding: 3px 8px; border-radius: 5px; margin-bottom: 8px; display: inline-block; }
+.badge-danger { background: #FFEAA7; color: #D63031; }
+.badge-warning { background: #FFEAA7; color: #D35400; }
+.badge-neutral { background: #F0F0F0; color: #636E72; }
+.task-card h4 { margin: 5px 0; font-size: 0.95rem; color: #1A1A1A; }
+.task-card p { margin: 0; font-size: 0.8rem; color: #888; }
+.outline-btn { background: white; border: 1.5px dashed #D0D0D0; color: #636E72; padding: 12px; border-radius: 10px; font-weight: 600; cursor: pointer; transition: all 0.2s; width: 100%; }
+.outline-btn:hover { border-color: #FF7043; color: #FF7043; }
+
+/* Goal Items & Stats Styles (Semester Goals) */
+.goal-item { margin-bottom: 15px; }
+.goal-info { display: flex; justify-content: space-between; font-size: 0.85rem; font-weight: 600; margin-bottom: 8px; color: var(--text-main); }
+.subtitle-tag { font-size: 0.8rem; color: var(--text-muted); font-weight: 600; }
+
+/* Semester / yearly goal header controls */
+.goal-widget-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.goal-tabs {
+  display: flex;
+  gap: 4px;
+  background: #f2f3f5;
+  padding: 3px;
+  border-radius: 10px;
+}
+.goal-tab {
+  border: none;
+  background: transparent;
+  color: #5b6068;
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+  white-space: nowrap;
+}
+.goal-tab.active {
+  background: var(--primary-strong, #c2410c);
+  color: #ffffff;
+}
+.goal-tab:not(.active):hover {
+  background: rgba(255, 112, 67, 0.14);
+  color: var(--primary-strong, #c2410c);
+}
+.goal-header-actions { display: flex; align-items: center; gap: 8px; }
+.goal-add-btn {
+  border: 1px solid var(--border-color, #eaeaea);
+  background: transparent;
+  color: var(--primary-strong, #c2410c);
+  border-radius: 8px;
+  min-width: 30px;
+  min-height: 30px;
+  padding: 2px 8px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+.goal-add-btn:hover {
+  background: var(--primary-strong, #c2410c);
+  border-color: var(--primary-strong, #c2410c);
+  color: #ffffff;
+}
+.goal-inline-submit {
+  border: none;
+  background: var(--primary-strong, #c2410c);
+  color: #ffffff;
+  border-radius: 8px;
+  padding: 7px 12px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: filter 0.2s ease;
+}
+.goal-inline-submit:hover:not(:disabled) { filter: brightness(1.08); }
+.goal-inline-submit:disabled { opacity: 0.6; cursor: not-allowed; }
+.goal-inline-submit-sm { border-radius: 6px; padding: 5px 9px; font-size: 0.75rem; }
+
+/* Dark theme: keep these controls legible instead of forcing light inline colours */
+body:is(.dark-mode, .dark-theme) .goal-tabs { background: #26282e; }
+body:is(.dark-mode, .dark-theme) .goal-tab { color: #b7bcc6; }
+body:is(.dark-mode, .dark-theme) .goal-tab.active { background: #ff7043; color: #17130f; }
+body:is(.dark-mode, .dark-theme) .goal-tab:not(.active):hover { background: #33221b; color: #ff9a76; }
+body:is(.dark-mode, .dark-theme) .goal-add-btn { border-color: #3a3c44; color: #ff9a76; }
+body:is(.dark-mode, .dark-theme) .subtitle-tag { color: #9aa0ab; }
+
+/* Semester countdown (Dashboard > Semester Goals) */
+.semester-countdown {
+  flex-shrink: 0;
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(255, 112, 67, 0.12), rgba(255, 112, 67, 0.04));
+  border: 1px solid rgba(255, 112, 67, 0.18);
+}
+.semester-countdown.ended {
+  background: #F7F7F7;
+  border-color: #ECECEC;
+}
+.semester-countdown-row { display: flex; align-items: center; gap: 10px; }
+.semester-countdown-emoji { font-size: 1.15rem; line-height: 1; }
+.semester-countdown-text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.semester-countdown-text strong {
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: #1A1A1A;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.semester-countdown-text small { font-size: 0.74rem; font-weight: 600; color: #8A6A5C; }
+.semester-countdown.ended .semester-countdown-text small { color: #8A8A8A; }
+.semester-edit-btn {
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 112, 67, 0.35);
+  background: #FFFFFF;
+  color: #FF7043;
+  font-size: 0.78rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.semester-edit-btn:hover { background: #FF7043; color: #FFFFFF; border-color: #FF7043; }
+.semester-progress {
+  height: 6px;
+  margin-top: 10px;
+  border-radius: 4px;
+  background: rgba(255, 112, 67, 0.18);
+  overflow: hidden;
+}
+.semester-progress span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #FF7043, #FF9A76);
+  transition: width 0.6s ease;
+}
+.semester-countdown-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #A06450;
+  letter-spacing: 0.02em;
+}
+.semester-countdown.ended .semester-countdown-meta { color: #8A8A8A; }
+
+/* Inline semester date editor */
+.semester-form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.semester-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #7A7A7A;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.semester-form-name { grid-column: 1 / -1; }
+.semester-form input {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid #E6E1DE;
+  border-radius: 8px;
+  background: #FFFFFF;
+  color: #2D3436;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.semester-form input:focus { outline: none; border-color: #FF7043; box-shadow: 0 0 0 2px rgba(255, 112, 67, 0.15); }
+.semester-form-error { grid-column: 1 / -1; font-size: 0.72rem; font-weight: 700; color: #D63031; }
+.semester-form-actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 8px; }
+.semester-form-actions button {
+  border-radius: 8px;
+  padding: 5px 12px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.semester-form-cancel { background: #FFFFFF; border: 1px solid #E6E1DE; color: #7A7A7A; }
+.semester-form-cancel:hover { border-color: #C9C9C9; color: #4A4A4A; }
+.semester-form-save { background: var(--primary-strong, #C2410C); border: 1px solid var(--primary-strong, #C2410C); color: #FFFFFF; }
+.semester-form-save:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+.semester-form-save:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.progress-bg { height: 10px; background: var(--border-color); border-radius: 5px; overflow: hidden; box-shadow: inset 0 1px 2px rgba(0,0,0,0.05); }
+.progress-fill { height: 100%; border-radius: 5px; transition: width 1s cubic-bezier(0.4, 0, 0.2, 1); box-shadow: 0 0 10px rgba(255, 255, 255, 0.3) inset; }
+.stats-footer { display: flex; }
+.stat-box { flex: 1; text-align: center; }
+.stat-box h2 { font-size: 2rem; margin: 0; color: #1A1A1A; }
+.stat-box p { font-size: 0.75rem; font-weight: 700; color: #888; margin: 5px 0 0 0; letter-spacing: 1px; }
+.border-left { border-left: 1px solid #F0F0F0; }

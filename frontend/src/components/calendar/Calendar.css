@@ -1,0 +1,429 @@
+.calendar-container {
+  flex: 1;
+  padding-bottom: 10px;
+}
+
+/* Overriding default react-big-calendar styles to match CampusMatrix */
+.rbc-calendar {
+  font-family: 'Inter', sans-serif;
+}
+
+.rbc-toolbar button {
+  border-radius: 8px;
+  color: #636E72;
+  border: 1px solid #EAEAEA;
+  padding: 7px 14px;
+  font-weight: 600;
+  cursor: pointer;
+  background: #ffffff;
+  transition: all 0.2s ease;
+}
+
+.rbc-nav-group button {
+  font-size: 0.9rem;
+}
+
+.rbc-toolbar button.rbc-active {
+  background-color: #FF7043;
+  color: white;
+  border-color: #FF7043;
+  box-shadow: 0 2px 6px rgba(255, 112, 67, 0.3);
+}
+
+.rbc-toolbar button:hover:not(.rbc-active) {
+  background-color: #FFF0EB;
+  border-color: #FF7043;
+  color: #FF7043;
+}
+
+.rbc-today {
+  background-color: #FFF9F6; /* Light orange for today */
+}
+
+.rbc-header {
+  padding: 10px 0;
+  font-weight: 700;
+  color: #2D3436;
+  border-bottom: 2px solid #F0F0F0;
+}
+
+/* Time View Fine-Tuning for Week and Day */
+.rbc-time-view {
+  border: 1.5px solid #F0F0F0;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.rbc-time-header {
+  border-bottom: 2px solid #F0F0F0;
+  background: #FAFAFA;
+}
+
+.rbc-time-content {
+  border-top: 1px solid #F0F0F0;
+}
+
+.rbc-time-content::-webkit-scrollbar {
+  width: 6px;
+}
+
+.rbc-time-content::-webkit-scrollbar-thumb {
+  background: #EAEAEA;
+  border-radius: 4px;
+}
+
+.rbc-timeslot-group {
+  min-height: 55px;
+  border-bottom: 1px solid #F5F5F5;
+}
+
+.rbc-current-time-indicator {
+  background-color: #FF7043;
+  height: 2px;
+}
+
+/* Legend Styles */
+.calendar-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  padding-top: 15px;
+  border-top: 1px solid #F0F0F0;
+  justify-content: center;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #636E72;
+}
+
+.color-box {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+.color-box.blue { background-color: #2196F3; }
+.color-box.red { background-color: #FF5252; }
+.color-box.green { background-color: #4CAF50; }
+
+/* --- Layout Defaults (previously inline) --- */
+.calendar-widget-card {
+  height: calc(100vh - 120px);
+}
+
+.rbc-toolbar {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 2px solid #F0F0F0;
+  margin-bottom: 15px;
+}
+
+/* --- Mobile Responsiveness --- */
+@media (max-width: 768px) {
+  .calendar-widget-card {
+    height: auto !important;
+    min-height: 0 !important;
+    padding: 12px 10px !important;
+    overflow: visible !important;
+  }
+
+  .calendar-widget-card .widget-header {
+    margin-bottom: 12px !important;
+  }
+
+  .calendar-widget-card .widget-header h3 {
+    font-size: 1rem !important;
+    line-height: 1.35;
+  }
+
+  .calendar-container {
+    flex: none !important;
+    min-height: 0 !important;
+    width: 100% !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 6px !important;
+  }
+
+  /* react-big-calendar needs a definite height: the month/agenda views use
+     flex: 1 0 0, so with `height: auto` above they collapse to zero and the
+     calendar looks empty on phones. Give the calendar its own viewport-based
+     height so every view paints, while the page itself still scrolls. */
+  .calendar-widget-card .rbc-calendar {
+    height: 68vh !important;
+    min-height: 440px !important;
+    max-height: 620px !important;
+  }
+
+  .rbc-toolbar {
+    flex-direction: column;
+    gap: 10px;
+    align-items: stretch;
+    text-align: center;
+    margin-bottom: 10px;
+    padding: 4px 0 10px;
+  }
+
+  .rbc-toolbar .rbc-toolbar-label {
+    font-size: 1.05rem;
+    font-weight: 700;
+    margin: 2px 0;
+    order: -1;
+  }
+
+  .rbc-nav-group {
+    justify-content: center;
+    order: 1;
+  }
+
+  .rbc-btn-group {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 5px;
+    margin-bottom: 0;
+    order: 2;
+  }
+
+  .rbc-toolbar button {
+    padding: 6px 10px !important;
+    font-size: 12px !important;
+    line-height: 1.2;
+  }
+
+  .rbc-calendar {
+    font-size: 11px; /* Smaller text for events */
+    min-width: 0 !important;
+  }
+
+  .rbc-month-view,
+  .rbc-agenda-view {
+    min-width: 0 !important;
+    width: 100% !important;
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  /* Week/Day keep a readable width and pan sideways instead of squashing. */
+  .rbc-time-view {
+    min-width: 560px;
+  }
+
+  .rbc-header {
+    padding: 6px 2px;
+    font-size: 10px;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+
+  .rbc-date-cell {
+    padding: 3px 4px;
+    font-size: 10px;
+    text-align: center;
+  }
+
+  .rbc-month-row {
+    min-height: 54px;
+  }
+
+  .rbc-day-bg + .rbc-day-bg {
+    border-left-width: 1px;
+  }
+
+  .rbc-event {
+    padding: 1px 3px !important;
+    font-size: 9px !important;
+    border-radius: 4px !important;
+  }
+
+  .rbc-show-more {
+    font-size: 9px;
+    padding: 0 2px;
+  }
+
+  .calendar-legend {
+    gap: 8px 14px;
+    padding-top: 12px;
+    margin-top: 10px;
+  }
+
+  .legend-item {
+    font-size: 0.72rem;
+  }
+
+  /* Agenda view reads like a tidy list on phones */
+  .rbc-agenda-view table.rbc-agenda-table {
+    font-size: 12px;
+  }
+
+  .rbc-agenda-view table.rbc-agenda-table thead > tr > th {
+    padding: 8px 6px;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .rbc-agenda-view table.rbc-agenda-table tbody > tr > td {
+    padding: 8px 6px;
+    vertical-align: top;
+  }
+}
+
+@media (max-width: 380px) {
+  .rbc-toolbar button {
+    padding: 5px 8px !important;
+    font-size: 11px !important;
+  }
+  .rbc-header { font-size: 9px; }
+  .rbc-date-cell { font-size: 9px; }
+}
+
+/* --- Dark mode (student + admin) --- */
+body:is(.dark-mode, .dark-theme) .calendar-widget-card {
+  background: #1b1c20 !important;
+  border-color: #2c2e35 !important;
+}
+body:is(.dark-mode, .dark-theme) .rbc-calendar,
+body:is(.dark-mode, .dark-theme) .rbc-toolbar-label {
+  color: #e6e7ea !important;
+}
+body:is(.dark-mode, .dark-theme) .rbc-toolbar button {
+  background: #23252b !important;
+  border-color: #33363f !important;
+  color: #cfd3da !important;
+}
+body:is(.dark-mode, .dark-theme) .rbc-toolbar button:hover:not(.rbc-active) {
+  background: rgba(255, 112, 67, 0.14) !important;
+  border-color: #ff7043 !important;
+  color: #ff9a76 !important;
+}
+body:is(.dark-mode, .dark-theme) .rbc-toolbar button.rbc-active {
+  background: #ff7043 !important;
+  border-color: #ff7043 !important;
+  color: #fff !important;
+}
+body:is(.dark-mode, .dark-theme) .rbc-toolbar {
+  border-bottom-color: #2c2e35 !important;
+}
+body:is(.dark-mode, .dark-theme) .rbc-month-view,
+body:is(.dark-mode, .dark-theme) .rbc-time-view,
+body:is(.dark-mode, .dark-theme) .rbc-agenda-view {
+  border-color: #2c2e35 !important;
+  background: #1b1c20 !important;
+}
+body:is(.dark-mode, .dark-theme) .rbc-header,
+body:is(.dark-mode, .dark-theme) .rbc-time-header,
+body:is(.dark-mode, .dark-theme) .rbc-time-header-content,
+body:is(.dark-mode, .dark-theme) .rbc-time-content,
+body:is(.dark-mode, .dark-theme) .rbc-timeslot-group,
+body:is(.dark-mode, .dark-theme) .rbc-day-bg,
+body:is(.dark-mode, .dark-theme) .rbc-month-row,
+body:is(.dark-mode, .dark-theme) .rbc-agenda-view table.rbc-agenda-table {
+  border-color: #2c2e35 !important;
+  background: #1b1c20 !important;
+  color: #e6e7ea !important;
+}
+body:is(.dark-mode, .dark-theme) .rbc-time-header {
+  background: #212228 !important;
+}
+body:is(.dark-mode, .dark-theme) .rbc-header,
+body:is(.dark-mode, .dark-theme) .rbc-date-cell,
+body:is(.dark-mode, .dark-theme) .rbc-label,
+body:is(.dark-mode, .dark-theme) .rbc-agenda-date-cell,
+body:is(.dark-mode, .dark-theme) .rbc-agenda-time-cell,
+body:is(.dark-mode, .dark-theme) .rbc-agenda-event-cell {
+  color: #c8ccd4 !important;
+}
+body:is(.dark-mode, .dark-theme) .rbc-off-range-bg {
+  background: #16171b !important;
+}
+body:is(.dark-mode, .dark-theme) .rbc-off-range {
+  color: #6b7079 !important;
+}
+body:is(.dark-mode, .dark-theme) .rbc-today {
+  background: rgba(255, 112, 67, 0.12) !important;
+}
+body:is(.dark-mode, .dark-theme) .rbc-agenda-view table.rbc-agenda-table tbody > tr > td {
+  border-color: #2c2e35 !important;
+}
+body:is(.dark-mode, .dark-theme) .calendar-legend {
+  border-top-color: #2c2e35 !important;
+}
+body:is(.dark-mode, .dark-theme) .legend-item {
+  color: #b8bcc5 !important;
+}
+
+/* Event popup: reschedule control (works on touch devices too) */
+.calendar-reschedule {
+  margin: 0 0 22px;
+  padding: 14px;
+  border: 1px solid #F0E4DC;
+  background: #FFF9F6;
+  border-radius: 12px;
+}
+
+.calendar-reschedule label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #6B4A3A;
+}
+
+.calendar-reschedule input[type='date'] {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #EADFD8;
+  border-radius: 9px;
+  background: #FFFFFF;
+  color: #2D3436;
+  font-family: inherit;
+  font-size: 0.9rem;
+}
+
+.calendar-reschedule input[type='date']:focus {
+  outline: none;
+  border-color: #FF7043;
+  box-shadow: 0 0 0 3px rgba(255, 112, 67, 0.14);
+}
+
+.calendar-reschedule-hint {
+  margin: 8px 0 0;
+  font-size: 0.74rem;
+  color: #9A8C84;
+}
+
+.calendar-reschedule-error {
+  margin: 8px 0 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #D64545;
+}
+
+body:is(.dark-mode, .dark-theme) .calendar-reschedule {
+  background: #212228;
+  border-color: #2c2e35;
+}
+
+body:is(.dark-mode, .dark-theme) .calendar-reschedule label {
+  color: #d9c3b8;
+}
+
+body:is(.dark-mode, .dark-theme) .calendar-reschedule input[type='date'] {
+  background: #16171b;
+  border-color: #2c2e35;
+  color: #e6e7ea;
+}
+
+body:is(.dark-mode, .dark-theme) .calendar-reschedule-hint {
+  color: #8b8f99;
+}

@@ -1,0 +1,797 @@
+/* Global Responsive Styles for CampusMatrix */
+
+.hamburger-btn {
+  display: none;
+}
+
+
+/* --- Layout & Sidebar --- */
+@media (max-width: 1024px) {
+  .sidebar {
+    /* Keep enough room for the full "CampusMatrix" wordmark. The previous
+       200px width clipped the brand text out of the sidebar. */
+    width: 240px !important;
+  }
+  .sidebar-logo {
+    padding: 0 20px 26px !important;
+    gap: 10px !important;
+  }
+  .sidebar-logo h2 {
+    font-size: 1.25rem !important;
+  }
+  .sidebar-logo .logo-icon {
+    font-size: 1.25rem !important;
+  }
+  .search-bar {
+    width: 250px !important;
+  }
+}
+
+@media (max-width: 768px) {
+  /* Layout */
+  .dashboard-layout {
+    flex-direction: column !important;
+    height: 100dvh !important;
+    min-height: 100dvh !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    overscroll-behavior-y: contain;
+  }
+  
+  /* Hamburger Button */
+  .hamburger-btn {
+    display: block !important;
+    background: none;
+    border: none;
+    font-size: 1.8rem;
+    cursor: pointer;
+    color: #1A1A1A;
+    padding: 5px 10px 5px 0;
+  }
+  body.dark-mode .hamburger-btn, body.dark-theme .hamburger-btn {
+    color: #E0E0E0 !important;
+  }
+
+  /* Slide-in Sidebar for mobile */
+  .sidebar, .admin-sidebar {
+    position: fixed !important;
+    top: 0;
+    left: -100% !important;
+    width: 260px !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    z-index: 1000 !important;
+    transition: left 0.3s ease !important;
+    flex-direction: column !important;
+    box-shadow: 2px 0 15px rgba(0,0,0,0.1);
+    background: white !important;
+    padding-bottom: calc(20px + env(safe-area-inset-bottom)) !important;
+  }
+  body:is(.dark-mode, .dark-theme) .sidebar,
+  body:is(.dark-mode, .dark-theme) .admin-sidebar {
+    background: #1E1E1E !important;
+    box-shadow: 2px 0 15px rgba(0,0,0,0.5);
+  }
+
+  .sidebar.mobile-open, .admin-sidebar.mobile-open {
+    left: 0 !important;
+  }
+
+  .mobile-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0,0,0,0.4);
+    z-index: 999;
+  }
+
+  /* Header adjustments */
+  .header {
+    padding: 10px !important;
+    flex-wrap: nowrap !important;
+    height: auto !important;
+    gap: 8px !important;
+    overflow: visible !important; /* Allow dropdowns to overflow */
+  }
+  .hamburger-btn {
+    order: 0 !important;
+    font-size: 1.5rem !important;
+    padding: 0 !important;
+  }
+  .search-container {
+    width: auto !important;
+    flex: 1 !important;
+    order: 1 !important;
+    margin-top: 0 !important;
+    min-width: 0 !important; /* Allow shrinking without overflowing parent */
+  }
+  .search-bar {
+    width: 100% !important;
+    padding: 6px 10px !important;
+    min-width: 0 !important;
+  }
+  .search-bar input {
+    font-size: 13px !important;
+    min-width: 0 !important;
+    width: 100% !important;
+  }
+  .header-right {
+    order: 2 !important;
+    margin-left: 0 !important;
+    gap: 8px !important;
+  }
+  .notification-btn {
+    font-size: 1.2rem !important;
+    padding: 0 !important;
+  }
+  .profile-section {
+    padding: 2px !important;
+    gap: 0 !important;
+  }
+  .profile-info {
+    margin-right: 0 !important;
+  }
+  .header-timer-pill {
+    padding: 6px 10px !important;
+    font-size: 0.78rem !important;
+    gap: 6px !important;
+  }
+  .profile-avatar {
+    width: 32px !important;
+    height: 32px !important;
+    font-size: 12px !important;
+  }
+  .profile-name, .profile-degree {
+    display: none !important;
+  }
+  
+  .page-content {
+    padding: 15px !important;
+    flex: none !important;
+    overflow: visible !important;
+    min-height: 0 !important;
+  }
+
+  /* One scroll container on phones: the page shell itself. Inner panes stop
+     trapping the gesture so Personal Information, Calendar and long admin
+     forms all scroll naturally. */
+  .main-content {
+    flex: 0 0 auto !important;
+    overflow: visible !important;
+    min-height: 0 !important;
+  }
+
+  .profile-scroll {
+    height: auto !important;
+    flex: none !important;
+    overflow: visible !important;
+    padding-right: 0 !important;
+    overscroll-behavior: auto !important;
+  }
+
+  .profile-container {
+    max-width: 100% !important;
+    padding: 0 !important;
+  }
+
+  .profile-card {
+    padding: 20px !important;
+    border-radius: 16px !important;
+  }
+
+  /* Auth Pages (Login & Register) */
+  .auth-container {
+    flex-direction: column !important;
+    overflow-y: auto !important;
+  }
+  .auth-left-panel {
+    display: none !important; /* Hide illustration on small screens */
+  }
+  .auth-right-panel {
+    padding: 20px !important;
+  }
+  .auth-form-container {
+    max-height: none !important;
+    padding: 30px 20px !important;
+    margin: auto !important;
+  }
+
+  /* Dashboard Grid */
+  .dashboard-grid {
+    grid-template-columns: 1fr !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 15px !important;
+    flex: none !important;
+    min-height: 0 !important;
+    padding-bottom: 8px !important;
+  }
+  
+  /* Welcome Banner */
+  .welcome-banner {
+    padding: 20px !important;
+  }
+  .welcome-banner h2 {
+    font-size: 1.5rem !important;
+  }
+  .welcome-banner p {
+    font-size: 0.95rem !important;
+  }
+  /* Keep the two dashboard actions compact instead of stretching them into
+     oversized full-width blocks on phones. */
+  .banner-buttons {
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    gap: 10px !important;
+  }
+  .btn-white, .btn-outline-white {
+    width: auto !important;
+    flex: 0 1 auto !important;
+    text-align: center !important;
+    padding: 9px 14px !important;
+    font-size: 0.88rem !important;
+    line-height: 1.25 !important;
+  }
+
+  /* Stat boxes */
+  .stat-box h2 {
+    font-size: 1.5rem !important;
+  }
+
+  /* Task Management Kanban */
+  .board-grid {
+    grid-template-columns: 1fr !important;
+    display: flex !important;
+    flex-direction: column !important;
+    height: auto !important;
+    gap: 20px !important;
+  }
+  .task-column {
+    min-height: 400px !important;
+  }
+
+  /* Settings Page */
+  .settings-layout {
+    flex-direction: column !important;
+    height: auto !important;
+  }
+  .settings-sidebar {
+    width: 100% !important;
+    border-right: none !important;
+    border-bottom: 1px solid #F0F0F0 !important;
+    flex-direction: row !important;
+    padding: 10px !important;
+    overflow-x: auto !important;
+  }
+  body.dark-mode .settings-sidebar {
+    border-bottom: 1px solid #333 !important;
+  }
+  .settings-tab {
+    padding: 10px 15px !important;
+    white-space: nowrap !important;
+  }
+  .settings-content {
+    padding: 15px !important;
+  }
+  .setting-item {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 10px !important;
+  }
+  
+  /* Study Tools & AI Assistant */
+  .tools-grid {
+    grid-template-columns: 1fr !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 15px !important;
+  }
+  .ai-split-panels {
+    flex-direction: column !important;
+  }
+
+  /* Profile Page */
+  .profile-photo-section {
+    flex-direction: column !important;
+    text-align: center !important;
+    gap: 15px !important;
+  }
+  .photo-btn-group {
+    justify-content: center !important;
+    flex-wrap: wrap !important;
+  }
+  .form-row {
+    flex-direction: column !important;
+    gap: 0 !important;
+  }
+  .profile-footer {
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+  /* Cancel / Update sit side by side at a normal size on phones. */
+  .footer-actions {
+    flex-direction: row !important;
+    width: 100% !important;
+    gap: 10px !important;
+  }
+  .footer-actions button {
+    width: auto !important;
+    flex: 1 1 0 !important;
+    padding: 10px 12px !important;
+    font-size: 0.88rem !important;
+    min-height: 42px !important;
+  }
+
+  /* General Cards — let dashboards grow with their content so the page
+     scrolls naturally instead of clipping the final card. */
+  .widget-card {
+    height: auto !important;
+    min-height: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+  .study-card, .tool-card {
+    height: auto !important;
+  }
+  .widget-scroll-area {
+    flex: 1 1 0 !important;
+    min-height: 150px !important;
+    overflow-y: auto !important;
+  }
+  /* Admin Student Management */
+  .student-page-header {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 15px !important;
+  }
+  .student-page-header button {
+    width: 100% !important;
+    justify-content: center !important;
+  }
+  .table-top-bar {
+    flex-direction: column !important;
+    gap: 15px !important;
+    align-items: stretch !important;
+  }
+  .table-top-bar .search-box {
+    width: 100% !important;
+  }
+  .table-actions {
+    width: 100% !important;
+    flex-wrap: wrap !important;
+  }
+  .table-actions button {
+    flex: 1 !important;
+    justify-content: center !important;
+  }
+
+  /* Admin Resource Moderation */
+  .res-header-row {
+    flex-direction: column !important;
+    gap: 15px !important;
+    align-items: stretch !important;
+  }
+  .res-actions {
+    flex-direction: column !important;
+    width: 100% !important;
+  }
+  .res-actions .search-box {
+    width: 100% !important;
+  }
+  .res-actions button {
+    width: 100% !important;
+    justify-content: center !important;
+  }
+  .res-tabs {
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    white-space: nowrap !important;
+    padding-bottom: 5px !important;
+  }
+  .res-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  /* Shared pagination - keep page controls reachable on narrow screens */
+  .pagination-bar {
+    flex-wrap: wrap !important;
+    justify-content: center !important;
+    gap: 12px !important;
+    padding: 14px 0 !important;
+  }
+  .page-info {
+    flex: 1 1 100% !important;
+    text-align: center !important;
+    font-size: 12px !important;
+    line-height: 1.5 !important;
+  }
+  .page-controls {
+    flex: 1 1 100% !important;
+    justify-content: center !important;
+    flex-wrap: wrap !important;
+    gap: 4px !important;
+  }
+  .page-num, .page-nav {
+    width: 32px !important;
+    height: 32px !important;
+  }
+
+  /* Page shells with fixed desktop heights should use natural mobile flow */
+  .student-bg,
+  .resource-bg,
+  .admin-profile-bg,
+  .sys-bg,
+  .notif-bg {
+    height: auto !important;
+    min-height: 100% !important;
+    overflow: visible !important;
+    padding: 15px !important;
+    padding-bottom: 24px !important;
+  }
+  
+  /* Admin System Settings */
+  .settings-header {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 15px !important;
+  }
+  .settings-header button {
+    width: 100% !important;
+  }
+  .api-input-group {
+    flex-direction: column !important;
+  }
+}
+
+/* Extra small devices */
+@media (max-width: 480px) {
+  .header {
+    gap: 6px !important;
+    padding: 8px 10px !important;
+  }
+  .header-right {
+    gap: 6px !important;
+  }
+  .notification-btn {
+    width: 36px !important;
+    height: 36px !important;
+    font-size: 1.05rem !important;
+  }
+  .header-timer-pill {
+    padding: 6px 8px !important;
+    font-size: 0.68rem !important;
+    gap: 4px !important;
+  }
+  .header-timer-pill .header-timer-dot {
+    display: none !important;
+  }
+  .profile-avatar {
+    width: 30px !important;
+    height: 30px !important;
+    font-size: 11px !important;
+  }
+  /* Keep the theme switch reachable in the mobile top bar on both portals. */
+  .admin-theme-toggle,
+  .user-theme-toggle {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+  .header-right {
+    gap: 4px !important;
+  }
+  .auth-form-title {
+    font-size: 1.5rem !important;
+  }
+  .semester-form {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* ==========================================================================
+   Site-wide mobile safety net
+   --------------------------------------------------------------------------
+   A final layer that keeps every page usable on phones even when a page-specific
+   stylesheet forgot a breakpoint: shells flow with the page, wide tables pan
+   inside their card, dialogs fit the viewport and long content never forces the
+   whole layout sideways.
+   ========================================================================== */
+@media (max-width: 1024px) {
+  .admin-container,
+  .support-container,
+  .profile-container,
+  .cp-container,
+  .timer-workspace,
+  .spg-workspace,
+  .analytics-workspace,
+  .library-workspace {
+    min-width: 0 !important;
+  }
+
+  .admin-stats-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+}
+
+@media (max-width: 768px) {
+  html,
+  body {
+    overflow-x: hidden !important;
+  }
+
+  /* Workspaces are page content, not fixed desktop panes. */
+  .admin-container,
+  .support-container,
+  .profile-container,
+  .cp-container,
+  .timer-workspace,
+  .spg-workspace,
+  .analytics-workspace,
+  .library-workspace,
+  .task-manager,
+  .settings-container,
+  .notifications-page,
+  .admin-noti-page {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    min-width: 0 !important;
+  }
+
+  .page-content {
+    width: 100% !important;
+    overflow-wrap: anywhere;
+  }
+
+  /* Keep the top bar (and theme switch) reachable while the page scrolls. */
+  .header {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 60 !important;
+  }
+
+  /* Media and long content must never push the layout sideways. */
+  .page-content img,
+  .page-content video,
+  .page-content iframe {
+    max-width: 100% !important;
+    height: auto;
+  }
+
+  .widget-card,
+  .admin-panel-card,
+  .support-card,
+  .profile-card,
+  .cp-card,
+  .admin-stat-card {
+    min-width: 0 !important;
+  }
+
+  /* Dialogs fill the phone width instead of spilling out. */
+  .modal-overlay,
+  .report-modal-overlay {
+    padding: 12px !important;
+  }
+
+  :is(
+    .modal-card,
+    .modal-content,
+    .form-modal,
+    .filter-modal,
+    .report-modal,
+    .doc-modal,
+    .upload-modal,
+    .create-folder-modal,
+    .all-folders-modal,
+    .ec-modal,
+    .delete-modal,
+    .share-modal,
+    .settings-modal-box
+  ) {
+    width: calc(100vw - 24px) !important;
+    max-width: 100% !important;
+    max-height: 88dvh !important;
+    padding: 20px !important;
+    border-radius: 16px !important;
+  }
+
+  .modal-card h2,
+  .modal-content h2,
+  .modal-header h2 {
+    font-size: 1.25rem !important;
+  }
+
+  .modal-close {
+    top: 10px !important;
+    right: 12px !important;
+  }
+
+  /* Wide tables pan inside their own card instead of breaking the page. */
+  :is(
+    .student-table-container,
+    .table-card,
+    .table-wrapper,
+    .table-responsive,
+    .admin-table-wrap
+  ) {
+    width: 100% !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .student-table {
+    min-width: 640px;
+  }
+
+  .stats-footer {
+    flex-wrap: wrap;
+  }
+
+  .admin-stats-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .page-title,
+  .admin-page-header h1,
+  .student-page-header h1,
+  .sys-header-row h1,
+  .res-titles h1,
+  .profile-container .page-title {
+    font-size: 1.35rem !important;
+    line-height: 1.25;
+  }
+
+  .header-actions,
+  .admin-header-actions {
+    flex-wrap: wrap !important;
+  }
+
+  .recharts-wrapper,
+  .recharts-surface {
+    max-width: 100% !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .header {
+    padding: 8px !important;
+  }
+
+  .search-bar {
+    padding: 6px 8px !important;
+  }
+
+  .notification-btn {
+    width: 34px !important;
+    height: 34px !important;
+  }
+
+  .welcome-banner {
+    padding: 16px !important;
+    border-radius: 18px !important;
+  }
+
+  .welcome-banner h2 {
+    font-size: 1.25rem !important;
+  }
+
+  .welcome-banner p {
+    font-size: 0.85rem !important;
+    margin-bottom: 16px !important;
+  }
+
+  .widget-card,
+  .admin-panel-card,
+  .profile-card,
+  .cp-card,
+  .support-card {
+    padding: 16px !important;
+  }
+
+  .btn-white,
+  .btn-outline-white,
+  .footer-actions button {
+    font-size: 0.82rem !important;
+  }
+
+  .stat-value {
+    font-size: 26px !important;
+  }
+
+  .modal-card,
+  .modal-content {
+    padding: 18px 16px !important;
+  }
+
+  .admin-log-item {
+    gap: 10px !important;
+  }
+}
+
+/* ==========================================================================
+   Touch target & small-screen legibility pass
+   Ensures every primary control is at least 44x44 CSS px on touch layouts and
+   keeps micro-labels readable without changing the desktop composition.
+   ========================================================================== */
+@media (max-width: 768px) {
+  .hamburger-btn,
+  .notification-btn {
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+    min-height: 44px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 0 !important;
+    border-radius: 10px !important;
+  }
+
+  .nav-item,
+  .admin-nav-item {
+    min-height: 48px;
+  }
+
+  .profile-section {
+    min-height: 44px;
+  }
+
+  .auth-eye-icon {
+    min-width: 44px !important;
+    min-height: 44px !important;
+  }
+
+  .auth-checkbox-group label {
+    min-height: 44px;
+  }
+
+  .auth-login-link,
+  .auth-forgot-password,
+  .auth-back-to-login,
+  .auth-portal-footer-links a {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .auth-portal-footer-links {
+    font-size: 0.75rem;
+  }
+
+  .btn-white,
+  .btn-outline-white,
+  .banner-buttons .btn {
+    min-height: 44px;
+  }
+
+  /* Long words / emails should wrap instead of widening the viewport. */
+  .page-content,
+  .main-content,
+  .dashboard-layout {
+    min-width: 0 !important;
+  }
+
+  .page-content p,
+  .page-content td,
+  .page-content th,
+  .page-content a {
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
