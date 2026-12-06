@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { MessageSquare, Plus, Send, Paperclip, ClipboardList, Save, Sparkles, Bot, FileText, Trash2, X, Loader2, Check, User } from 'lucide-react';
+import { MessageSquare, Plus, Send, Paperclip, ClipboardList, Save, Sparkles, Bot, FileText, Trash2, X, Loader2, Check, User, Menu } from 'lucide-react';
 import Sidebar from '../components/layout/Sidebar';
 import Header from '../components/layout/Header';
 import ShareModal from '../components/ai-assistant/ShareModal';
@@ -94,6 +94,21 @@ function AIAssistantPage() {
   const chatWindowRef = React.useRef(null);
   const fileInputRef = React.useRef(null);
   const flashcardFileInputRef = React.useRef(null);
+
+  // Close the mobile chat-history drawer with Escape, and never leave it open
+  // when the workspace switches back to it from another tab.
+  useEffect(() => {
+    if (!isMobileSidebarOpen) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') setIsMobileSidebarOpen(false);
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [isMobileSidebarOpen]);
+
+  useEffect(() => {
+    if (activeTab !== 'chat') setIsMobileSidebarOpen(false);
+  }, [activeTab]);
 
   // Fetch sessions from backend on mount / user change
   useEffect(() => {
@@ -418,7 +433,7 @@ function AIAssistantPage() {
                 />
               )}
               {/* Sidebar: Chat History */}
-              <div className={`ai-chat-sidebar ${isMobileSidebarOpen ? 'open' : ''}`}> <div className="ai-chat-sidebar-mobile-header" style={{ display: 'none' }}> <button className="ai-chat-close-sidebar" aria-label="Close chat history" onClick={() => setIsMobileSidebarOpen(false)}><X size={18} aria-hidden="true" /></button> </div> <button className="ai-new-chat-btn" onClick={() => { handleNewChat(); setIsMobileSidebarOpen(false); }}> <Plus size={18} />
+              <div id="ai-chat-history" className={`ai-chat-sidebar ${isMobileSidebarOpen ? 'open' : ''}`}> <div className="ai-chat-sidebar-mobile-header"> <span className="ai-chat-sidebar-mobile-title">Chat history</span> <button className="ai-chat-close-sidebar" aria-label="Close chat history" onClick={() => setIsMobileSidebarOpen(false)}><X size={18} aria-hidden="true" /></button> </div> <button className="ai-new-chat-btn" onClick={() => { handleNewChat(); setIsMobileSidebarOpen(false); }}> <Plus size={18} />
                   New Chat
                 </button> <div className="ai-chat-history-list">
                   {Object.keys(groupedSessions).map(group => (
@@ -440,16 +455,29 @@ function AIAssistantPage() {
                       ))}
                     </div>
                   ))}
+                  {Object.keys(groupedSessions).length === 0 && (
+                    <div className="ai-chat-history-empty">
+                      No conversations yet. Start a new chat to see it here.
+                    </div>
+                  )}
                 </div> </div>
 
               {/* Main Chat Area */}
-              <div className="ai-main-chat"> <div className="ai-chat-header-bar"> <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}> <button className="ai-mobile-menu-btn" aria-label="Open chat history" onClick={() => setIsMobileSidebarOpen(true)}> <Sparkles size={18} /> </button> <span className="ai-chat-header-title">CampusMatrix AI Study Assistant</span> </div> <button 
+              <div className="ai-main-chat"> <div className="ai-chat-header-bar"> <div className="ai-chat-header-info"> <button className="ai-mobile-menu-btn" aria-label="Open chat history" aria-expanded={isMobileSidebarOpen} aria-controls="ai-chat-history" onClick={() => setIsMobileSidebarOpen(!isMobileSidebarOpen)}> <Menu size={18} /> </button> <span className="ai-chat-header-title">CampusMatrix AI Study Assistant</span> </div> <div className="ai-chat-header-actions"> <button
+                    type="button"
+                    className="ai-mobile-new-chat-btn"
+                    onClick={handleNewChat}
+                    title="New Chat"
+                    aria-label="Start a new chat"
+                  >
+                    <Plus size={16} /> <span className="ai-mobile-new-chat-label">New</span>
+                  </button> <button 
                     className="ai-clear-chat-btn" 
                     onClick={handleClearCurrentChat}
                     title="Delete and clear current chat"
                   >
                     <Trash2 size={16} /> Clear Chat
-                  </button> </div> <div className="ai-chat-messages-full" ref={chatWindowRef}>
+                  </button> </div> </div> <div className="ai-chat-messages-full" ref={chatWindowRef}>
                   {chatMessages.map((msg, idx) => (
                     <div key={idx} className={`ai-full-msg ${msg.role === 'user' ? 'msg-user-full' : 'msg-ai-full'}`}> <div className="ai-full-avatar">
                         {msg.role === 'assistant' ? <Bot size={18} /> : <User size={16} />}

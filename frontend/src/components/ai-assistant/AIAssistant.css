@@ -1347,3 +1347,193 @@ body.dark-mode .ai-md-table tbody tr:hover {
     height: 16px;
   }
 }
+
+/* --------------------------------------------------------------------------
+   Chat header helpers + authoritative phone layout
+   The mobile rules that follow intentionally come last so they win over the
+   earlier, duplicated breakpoints in this file.
+   -------------------------------------------------------------------------- */
+.ai-chat-header-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ai-chat-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.ai-mobile-new-chat-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  background: #FFF0EB;
+  color: #FF7043;
+  border: 1px solid #FFD8CC;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.ai-mobile-new-chat-btn:hover {
+  background: #FF7043;
+  border-color: #FF7043;
+  color: #FFFFFF;
+}
+
+.ai-chat-sidebar-mobile-header {
+  display: none;
+}
+
+.ai-chat-history-empty {
+  margin: 12px 10px;
+  padding: 16px 12px;
+  border: 1.5px dashed #E5E5E5;
+  border-radius: 12px;
+  color: #9A9A9A;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.dark-mode .ai-chat-history-empty {
+  border-color: #333333;
+  color: #8F8F8F;
+}
+
+.dark-mode .ai-mobile-new-chat-btn {
+  background: rgba(255, 112, 67, 0.15);
+  border-color: rgba(255, 112, 67, 0.4);
+  color: #FF8A65;
+}
+
+@media (max-width: 768px) {
+  /* A flex child defaults to min-width:auto, which let the chat column keep
+     its intrinsic width and get clipped by the card's overflow:hidden. */
+  .ai-chat-layout,
+  .ai-main-chat,
+  .ai-chat-header-bar,
+  .ai-chat-header-info,
+  .ai-chat-messages-full,
+  .ai-chat-input-wrapper,
+  .ai-chat-bar-full,
+  .ai-chat-sidebar {
+    min-width: 0;
+  }
+
+  .ai-main-chat {
+    width: 100%;
+    overflow: hidden;
+  }
+
+  .ai-chat-header-bar {
+    flex-wrap: nowrap;
+    align-items: center;
+  }
+
+  .ai-chat-header-info {
+    flex: 1 1 auto;
+    overflow: hidden;
+  }
+
+  .ai-chat-header-title {
+    flex: 1 1 auto;
+  }
+
+  .ai-chat-header-actions {
+    gap: 4px;
+  }
+
+  .ai-mobile-new-chat-btn {
+    display: inline-flex;
+    flex-shrink: 0;
+    padding: 6px 8px;
+  }
+
+  .ai-mobile-new-chat-label {
+    display: none;
+  }
+
+  /* The history drawer lives inside the chat card, so keep it exactly the
+     card's height and let the list itself scroll. */
+  .ai-chat-sidebar {
+    display: flex;
+    max-height: 100%;
+    overflow: hidden;
+  }
+
+  .ai-chat-sidebar-mobile-header {
+    display: flex !important;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex: 0 0 auto;
+    padding: 4px 14px 12px 20px;
+  }
+
+  .ai-chat-sidebar-mobile-title {
+    font-size: 0.95rem;
+    font-weight: 800;
+    color: #1A1A1A;
+  }
+
+  .dark-mode .ai-chat-sidebar-mobile-title {
+    color: #E5E7EB;
+  }
+
+  .ai-chat-close-sidebar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: #6B7280;
+    cursor: pointer;
+  }
+
+  .ai-chat-close-sidebar:hover {
+    background: #EFEFEF;
+    color: #FF7043;
+  }
+
+  .dark-mode .ai-chat-close-sidebar:hover {
+    background: #2D2D2D;
+  }
+
+  .ai-chat-history-list {
+    min-height: 0;
+  }
+}
+
+@media (max-width: 380px) {
+  .ai-clear-chat-btn {
+    gap: 0;
+    padding: 8px;
+    font-size: 0;
+  }
+
+  .ai-clear-chat-btn svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .ai-chat-header-info {
+    gap: 6px;
+  }
+
+  .ai-chat-header-title {
+    font-size: 0.82rem;
+  }
+}
