@@ -409,8 +409,16 @@ function AIAssistantPage() {
 
           {activeTab === 'chat' && (
             <div className="ai-chat-layout">
+              {isMobileSidebarOpen && (
+                <button
+                  type="button"
+                  className="ai-sidebar-backdrop"
+                  aria-label="Close chat history"
+                  onClick={() => setIsMobileSidebarOpen(false)}
+                />
+              )}
               {/* Sidebar: Chat History */}
-              <div className={`ai-chat-sidebar ${isMobileSidebarOpen ? 'open' : ''}`}> <div className="ai-chat-sidebar-mobile-header" style={{ display: 'none' }}> <button className="ai-chat-close-sidebar" onClick={() => setIsMobileSidebarOpen(false)}><X size={18} aria-hidden="true" /></button> </div> <button className="ai-new-chat-btn" onClick={() => { handleNewChat(); setIsMobileSidebarOpen(false); }}> <Plus size={18} />
+              <div className={`ai-chat-sidebar ${isMobileSidebarOpen ? 'open' : ''}`}> <div className="ai-chat-sidebar-mobile-header" style={{ display: 'none' }}> <button className="ai-chat-close-sidebar" aria-label="Close chat history" onClick={() => setIsMobileSidebarOpen(false)}><X size={18} aria-hidden="true" /></button> </div> <button className="ai-new-chat-btn" onClick={() => { handleNewChat(); setIsMobileSidebarOpen(false); }}> <Plus size={18} />
                   New Chat
                 </button> <div className="ai-chat-history-list">
                   {Object.keys(groupedSessions).map(group => (
@@ -435,7 +443,7 @@ function AIAssistantPage() {
                 </div> </div>
 
               {/* Main Chat Area */}
-              <div className="ai-main-chat"> <div className="ai-chat-header-bar"> <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}> <button className="ai-mobile-menu-btn" onClick={() => setIsMobileSidebarOpen(true)}> <Sparkles size={18} /> </button> <span className="ai-chat-header-title">CampusMatrix AI Study Assistant</span> </div> <button 
+              <div className="ai-main-chat"> <div className="ai-chat-header-bar"> <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}> <button className="ai-mobile-menu-btn" aria-label="Open chat history" onClick={() => setIsMobileSidebarOpen(true)}> <Sparkles size={18} /> </button> <span className="ai-chat-header-title">CampusMatrix AI Study Assistant</span> </div> <button 
                     className="ai-clear-chat-btn" 
                     onClick={handleClearCurrentChat}
                     title="Delete and clear current chat"

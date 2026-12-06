@@ -1109,3 +1109,241 @@ body.dark-mode .ai-md-table tbody tr:hover {
 
 .ai-spinner { animation: ai-spin 0.9s linear infinite; }
 @keyframes ai-spin { to { transform: rotate(360deg); } }
+
+/* --------------------------------------------------------------------------
+   Phone chat layout
+   Keeps the composer pinned inside a viewport-sized card and turns the chat
+   history into a proper slide-over drawer with a tap-away backdrop.
+   -------------------------------------------------------------------------- */
+.ai-sidebar-backdrop {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .ai-workspace {
+    height: auto !important;
+    min-height: 0 !important;
+    gap: 12px !important;
+  }
+
+  .ai-tabs-container {
+    gap: 6px !important;
+    margin-bottom: 12px !important;
+    padding: 4px !important;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .ai-tabs-container::-webkit-scrollbar {
+    display: none;
+  }
+
+  .ai-tab-btn {
+    flex: 1 1 0;
+    min-width: 0;
+    justify-content: center;
+    padding: 9px 6px !important;
+    font-size: 0.88rem !important;
+    white-space: nowrap;
+  }
+
+  .ai-tab-btn.active::after {
+    bottom: -6px;
+  }
+
+  .ai-chat-layout {
+    position: relative;
+    flex: 0 0 auto;
+    height: calc(100dvh - 185px);
+    min-height: 380px;
+    border-radius: 18px;
+  }
+
+  .ai-chat-sidebar {
+    left: 0;
+    width: min(300px, 84vw);
+    transform: translateX(-105%);
+    transition: transform 0.28s ease;
+    box-shadow: 8px 0 30px rgba(0, 0, 0, 0.18);
+  }
+
+  .ai-chat-sidebar.open {
+    left: 0;
+    transform: translateX(0);
+  }
+
+  .ai-sidebar-backdrop {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 999;
+    border: none;
+    padding: 0;
+    background: rgba(20, 20, 20, 0.38);
+    cursor: pointer;
+  }
+
+  .ai-chat-header-bar {
+    flex: 0 0 auto;
+    gap: 8px;
+    padding: 9px 12px;
+  }
+
+  /* Let the long assistant title truncate instead of pushing Clear Chat out. */
+  .ai-chat-header-bar > div:first-child {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .ai-chat-header-title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 0.92rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .ai-mobile-menu-btn {
+    flex-shrink: 0;
+    padding: 4px !important;
+  }
+
+  .ai-clear-chat-btn {
+    flex-shrink: 0;
+    gap: 4px;
+    padding: 6px 9px;
+    font-size: 0.74rem;
+  }
+
+  .ai-chat-messages-full {
+    min-height: 0;
+    gap: 18px;
+    padding: 14px 12px !important;
+  }
+
+  .ai-full-msg {
+    gap: 9px;
+  }
+
+  .ai-full-avatar {
+    width: 32px;
+    height: 32px;
+    font-size: 1rem;
+  }
+
+  .ai-full-bubble {
+    font-size: 0.94rem;
+    line-height: 1.58;
+  }
+
+  .msg-user-full .ai-full-bubble {
+    padding: 11px 14px;
+    border-radius: 16px 4px 16px 16px;
+  }
+
+  .ai-md-table {
+    min-width: 360px;
+  }
+
+  .ai-chat-input-wrapper {
+    flex: 0 0 auto;
+    padding: 10px 12px calc(12px + env(safe-area-inset-bottom)) !important;
+  }
+
+  .ai-attachment-badge {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    font-size: 0.78rem;
+  }
+
+  .ai-chat-bar-full {
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 8px 7px 15px;
+    border-radius: 18px !important;
+  }
+
+  .ai-chat-textarea-full {
+    flex: 1 1 auto !important;
+    width: auto !important;
+    min-width: 0;
+    font-size: 0.92rem;
+  }
+
+  .ai-chat-actions {
+    flex: 0 0 auto;
+    width: auto !important;
+    gap: 6px;
+  }
+
+  .ai-upload-btn,
+  .ai-send-btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  .ai-split-panels {
+    gap: 12px !important;
+  }
+
+  .ai-panel {
+    padding: 16px !important;
+    border-radius: 18px;
+  }
+
+  .ai-panel-header {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .ai-panel-title {
+    font-size: 1.15rem;
+  }
+
+  .ai-panel-subtitle {
+    font-size: 0.82rem;
+  }
+
+  .ai-flashcard-upload-wrap {
+    margin-left: 0;
+  }
+
+  .ai-flashcard-upload-btn {
+    padding: 7px 10px;
+    font-size: 0.78rem;
+  }
+
+  .ai-textarea {
+    min-height: 120px !important;
+  }
+
+  .ai-cards-container {
+    max-height: none !important;
+  }
+}
+
+@media (max-width: 380px) {
+  .ai-chat-layout {
+    height: calc(100dvh - 178px);
+    min-height: 340px;
+  }
+
+  .ai-chat-header-title {
+    font-size: 0.84rem;
+  }
+
+  /* Icon-only clear button keeps the header readable on narrow phones. */
+  .ai-clear-chat-btn {
+    gap: 0;
+    padding: 8px;
+    font-size: 0;
+  }
+
+  .ai-clear-chat-btn svg {
+    width: 16px;
+    height: 16px;
+  }
+}

@@ -1047,3 +1047,87 @@ body.dark-mode .admin-noti-skeleton-copy span {
     font-size: 0.8rem;
   }
 }
+
+/* ---------------------------------------------------------
+   Refresh action
+   Always visible, including when there are no pending admin requests.
+   --------------------------------------------------------- */
+
+.admin-noti-refresh {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 9px 15px;
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  border-radius: 12px;
+  background: #FFFFFF;
+  color: #D84315;
+  font-size: 0.82rem;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(115, 35, 8, 0.12);
+  transition: background 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.admin-noti-refresh:hover:not(:disabled) {
+  background: #FFF2EB;
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px rgba(115, 35, 8, 0.16);
+}
+
+.admin-noti-refresh:disabled {
+  cursor: wait;
+  opacity: 0.86;
+}
+
+.admin-noti-refresh:focus-visible {
+  outline: 3px solid rgba(255, 255, 255, 0.65);
+  outline-offset: 2px;
+}
+
+.admin-noti-refresh svg {
+  flex-shrink: 0;
+}
+
+.admin-noti-spin {
+  animation: admin-noti-spin 0.9s linear infinite;
+}
+
+@keyframes admin-noti-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 768px) {
+  .admin-noti-refresh {
+    min-height: 37px;
+    padding: 8px 12px;
+    font-size: 0.76rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .admin-noti-hero-actions {
+    flex-wrap: wrap;
+    width: 100%;
+    gap: 8px;
+  }
+
+  .admin-noti-refresh {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 8px 10px;
+    font-size: 0.72rem;
+  }
+
+  .admin-noti-mark-read {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 8px 10px;
+    font-size: 0.72rem;
+  }
+}

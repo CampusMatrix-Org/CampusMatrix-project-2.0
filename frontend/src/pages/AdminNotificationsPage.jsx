@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Bell, Users, BookOpen, AlertTriangle, Settings, CheckCircle2, Inbox, ShieldCheck, X } from 'lucide-react';
+import { Bell, Users, BookOpen, AlertTriangle, Settings, CheckCircle2, Inbox, ShieldCheck, X, RefreshCw } from 'lucide-react';
 import './AdminNotificationsPage.css';
 import AdminSidebar from '../components/admin/AdminSidebar';
 import AdminHeader from '../components/admin/AdminHeader';
@@ -81,6 +81,7 @@ const AdminNotificationsPage = () => {
   const [canManageAdminRequests, setCanManageAdminRequests] = useState(!!adminData?.isSuperAdmin);
   const [loadError, setLoadError] = useState('');
   const [adminRequestAccessError, setAdminRequestAccessError] = useState('');
+  const [refreshing, setRefreshing] = useState(false);
 
   const isSuperAdmin = !!adminData?.isSuperAdmin || canManageAdminRequests;
   // Always show Admin Requests tab in admin notification UI.
@@ -148,6 +149,16 @@ const AdminNotificationsPage = () => {
   const visibleGroups = [...new Set(listNotifications.map((n) => n.group))];
 
   const broadcastUpdate = () => window.dispatchEvent(new Event('notifications-updated'));
+
+  const handleRefresh = async () => {
+    if (refreshing) return;
+    setRefreshing(true);
+    try {
+      await Promise.all([fetchAdminNotifications(), fetchAdminRequests()]);
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   const handleMarkAllRead = async () => {
     if (unreadCount === 0) return;
@@ -280,6 +291,17 @@ const AdminNotificationsPage = () => {
   return (
     <div className="dashboard-layout"> <AdminSidebar /> <div className="main-content"> <AdminHeader /> <div className="page-content notif-bg admin-noti-page"> <div className="admin-noti-container"> <section className="admin-noti-hero"> <div className="admin-noti-orb admin-noti-orb-one" /> <div className="admin-noti-orb admin-noti-orb-two" /> <div className="admin-noti-hero-main"> <div className="admin-noti-hero-icon"><Bell size={26} aria-hidden="true" /></div> <div className="admin-noti-hero-copy"> <span className="admin-noti-eyebrow">Admin command center</span> <h1>Notifications</h1> <p>Monitor approvals, alerts and campus activity from one place.</p> </div> </div> <div className="admin-noti-hero-actions">
                 {unreadCount > 0 && <span className="admin-noti-badge">{unreadCount} New</span>}{pendingRequestCount > 0 && <span className="admin-noti-badge" style={{background:'#FFF7ED', color:'#C2410C', border:'1px solid #FED7AA'}}>{pendingRequestCount} Pending request{pendingRequestCount>1?'s':''}</span>}
+                <button
+                  type="button"
+                  className="admin-noti-refresh"
+                  onClick={handleRefresh}
+                  disabled={refreshing}
+                  aria-label="Refresh notifications"
+                  title="Refresh notifications"
+                >
+                  <RefreshCw size={16} className={refreshing ? 'admin-noti-spin' : ''} aria-hidden="true" />
+                  <span>Refresh</span>
+                </button>
                 <button className="admin-noti-mark-read" onClick={handleMarkAllRead}> <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
                   Mark all as read
                 </button> </div> </section>
