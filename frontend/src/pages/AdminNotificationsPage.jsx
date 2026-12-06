@@ -309,7 +309,7 @@ const AdminNotificationsPage = () => {
             {activeFilter !== 'Admin Requests' && (isSuperAdmin || pendingRequestCount > 0) && (
               <section style={{ marginBottom: 20 }}> <div className="admin-noti-group-heading" style={{ marginBottom: 10, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}> <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}> <h2 className="admin-noti-group-title">ADMIN ACCESS REQUESTS</h2> <span className="admin-noti-group-count">{pendingRequestCount}</span>
                     {!isSuperAdmin && <span style={{ fontSize: 12, color: '#B45309', fontWeight: 600 }}>Super Admin access required</span>}
-                  </div> <button type="button" className="admin-noti-mark-read" onClick={() => { fetchAdminRequests(); fetchAdminNotifications(); }}>Refresh</button> </div>
+                  </div> </div>
                 {adminRequests.length === 0 ? (
                   <div className="admin-noti-card read tone-system" style={{ cursor: 'default' }}> <div className="admin-noti-icon system"><CheckCircle2 size={20} aria-hidden="true" /></div> <div className="admin-noti-content"> <div className="admin-noti-top"> <div className="admin-noti-heading"><h3>No pending admin requests</h3></div> </div> <p className="admin-noti-desc">When someone requests admin access, it will appear here. Click a request to approve or reject.</p> </div> </div>
                 ) : (
@@ -360,13 +360,7 @@ const AdminNotificationsPage = () => {
 
             <div className="admin-noti-list">
               {activeFilter === 'Admin Requests' ? (
-                <> <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginBottom: 14, flexWrap: 'wrap' }}> <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}> <h2 className="admin-noti-group-title" style={{ margin: 0 }}>ADMIN ACCESS REQUESTS</h2> <span className="admin-noti-group-count">{pendingRequestCount}</span> </div> <button
-                      type="button"
-                      className="admin-noti-mark-read"
-                      onClick={() => { fetchAdminRequests(); fetchAdminNotifications(); }}
-                    >
-                      Refresh
-                    </button> </div>
+                <> <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14, flexWrap: 'wrap' }}> <h2 className="admin-noti-group-title" style={{ margin: 0 }}>ADMIN ACCESS REQUESTS</h2> <span className="admin-noti-group-count">{pendingRequestCount}</span> </div>
 
                   {adminRequestAccessError && (
                     <div className="admin-noti-card read tone-alert" style={{ marginBottom: 16, cursor: 'default' }}> <div className="admin-noti-icon alert"><AlertTriangle size={20} aria-hidden="true" /></div> <div className="admin-noti-content"> <div className="admin-noti-top"> <div className="admin-noti-heading"><h3>Super Admin access required</h3></div> </div> <p className="admin-noti-desc">Only the Super Admin account can review and approve admin requests.</p> <p className="admin-noti-desc" style={{ marginTop: 8 }}>
