@@ -1162,3 +1162,53 @@ body:is(.dark-mode, .dark-theme) .profile-alert-success {
   border-color: #2f6b3d !important;
   color: #8fe0aa !important;
 }
+
+/* ==========================================================================
+   Auth screens: student + admin login / register / forgot / reset password
+   --------------------------------------------------------------------------
+   landing-theme.css loads after LoginPage.css and pins the subtitle, field
+   labels and small links with !important, so the earlier dark-mode colours
+   were replaced by their light-theme values - dark text on a dark card.
+   Re-assert them here (this file loads last) with matching importance.
+   ========================================================================== */
+body:is(.dark-mode, .dark-theme) .auth-form-subtitle {
+  color: #a7abb5 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .auth-input-group label {
+  color: #c9ced7 !important;
+}
+
+/* landing-theme's accent-link list is wrapped in :is(), which inherits the
+   specificity of its strongest selector; scope these through the card to win. */
+body:is(.dark-mode, .dark-theme) .auth-form-container .auth-login-link a,
+body:is(.dark-mode, .dark-theme) .auth-form-container .auth-forgot-password a,
+body:is(.dark-mode, .dark-theme) .auth-form-container .auth-back-to-login {
+  color: #ff9a76 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .auth-portal-divider {
+  background-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+body:is(.dark-mode, .dark-theme) .auth-error-message {
+  background: rgba(217, 48, 37, 0.16) !important;
+  border: 1px solid rgba(255, 123, 123, 0.3) !important;
+  color: #ff8b80 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .auth-success-message {
+  background: rgba(30, 142, 62, 0.16) !important;
+  border: 1px solid rgba(126, 226, 168, 0.28) !important;
+  color: #7ee2a8 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .auth-hint {
+  color: #a7abb5 !important;
+}
+
+/* Keep a visible focus indicator on dark auth fields. */
+body:is(.dark-mode, .dark-theme) .auth-form-container .auth-input-group input:focus {
+  border-color: #ff7043 !important;
+  box-shadow: 0 0 0 4px rgba(255, 112, 67, 0.18) !important;
+}

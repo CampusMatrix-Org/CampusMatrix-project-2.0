@@ -190,6 +190,14 @@
   display: none;
 }
 
+.auth-hint {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: #6b7280;
+}
+
 .auth-password-wrapper {
   position: relative;
   display: flex;

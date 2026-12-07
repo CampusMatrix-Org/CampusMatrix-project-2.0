@@ -71,7 +71,7 @@ function RegisterPage() {
                   {renderEyeIcon(showPassword)}
                 </button>
               </div>
-              <small style={{ color: '#8899aa', fontSize: '0.75rem', marginTop: '4px', display: 'block' }}>
+              <small className="auth-hint">
                 Must be at least 8 characters with letters and numbers (e.g. Pass1234)
               </small>
             </div>
