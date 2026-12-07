@@ -1,4 +1,4 @@
-import mongoose from 'mongoose';
+﻿import mongoose from 'mongoose';
 
 const notificationSchema = new mongoose.Schema({
   title: {
@@ -20,6 +20,10 @@ const notificationSchema = new mongoose.Schema({
   read: {
     type: Boolean,
     default: false
+  },
+  meta: {
+    type: mongoose.Schema.Types.Mixed,
+    default: {}
   },
   userId: {
     type: mongoose.Schema.Types.ObjectId,

@@ -1,4 +1,4 @@
-import express from 'express';
+﻿import express from 'express';
 import mongoose from 'mongoose';
 import { protect, authorizeRoles } from '../middlewares/authMiddleware.js';
 import {
@@ -17,7 +17,10 @@ import {
   updateApiUsageSettings,
   getAdminProfile,
   updateAdminProfile,
-  changeAdminPassword
+  changeAdminPassword,
+  getAdminRequests,
+  approveAdminRequest,
+  rejectAdminRequest
 } from '../controllers/adminController.js';
 
 const router = express.Router();
@@ -54,6 +57,11 @@ router.patch('/settings', updateSystemSettings);
 router.patch('/settings/maintenance', updateMaintenanceMode);
 router.patch('/settings/2fa', updateTwoFactorAuth);
 router.patch('/settings/api-usage', updateApiUsageSettings);
+
+// Admin approval (Super Admin only)
+router.get('/admin-requests', getAdminRequests);
+router.patch('/admin-requests/:id/approve', approveAdminRequest);
+router.patch('/admin-requests/:id/reject', rejectAdminRequest);
 
 // Profile
 router.get(['/profile', '/profile/:id'], getAdminProfile);

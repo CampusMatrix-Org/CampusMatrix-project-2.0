@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
+import { Eye, EyeOff, ShieldCheck, ArrowLeft, ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import api from '../services/api';
 import './LoginPage.css'; // Using the master CSS!
+import AuthThemeToggle from '../components/AuthThemeToggle';
 
 function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
@@ -35,10 +37,11 @@ function ForgotPasswordPage() {
 
   return (
     <div className="auth-container">
+      <AuthThemeToggle />
       <div className="auth-left-panel">
-        <div className="auth-illustration-container"><img src="/student.png" alt="Student Studying" className="auth-student-img" /></div>
+        <div className="auth-illustration-container"><img src="/student-hero.jpg" alt="Student Studying" className="auth-student-img" /></div>
         <div className="auth-left-content">
-          <div className="auth-logo-small"><span className="icon">🏛️</span> CampusMatrix</div>
+          <div className="auth-logo-small"><span className="icon" aria-hidden="true">🏛️</span> CampusMatrix</div>
           <h1 className="auth-left-title">Secure your access</h1>
           <p className="auth-left-subtitle">Your progress is safe with us. Just follow the instructions to reset your password.</p>
         </div>
@@ -53,13 +56,13 @@ function ForgotPasswordPage() {
           {resetUrl && (
             <div style={{ marginTop: '14px', marginBottom: '14px', padding: '12px', background: '#E3F2FD', borderRadius: '10px', border: '1px solid #90CAF9' }}>
               <p style={{ margin: '0 0 8px 0', fontSize: '0.82rem', color: '#0D47A1', fontWeight: '600' }}>
-                🔗 Direct Reset Link (Development/QA):
+                Direct reset link (development):
               </p>
               <a 
                 href={resetUrl} 
                 style={{ display: 'inline-block', padding: '8px 14px', background: '#1976D2', color: '#fff', borderRadius: '8px', textDecoration: 'none', fontWeight: '600', fontSize: '0.82rem' }}
               >
-                Reset Password Now &rarr;
+                Reset Password Now <ArrowRight size={14} aria-hidden="true" style={{ verticalAlign: 'middle' }} />
               </a>
             </div>
           )}
@@ -70,7 +73,7 @@ function ForgotPasswordPage() {
             </div>
             <button type="submit" className="auth-btn auth-primary-btn" disabled={loading}>{loading ? "Sending..." : "Reset Password"}</button>
           </form>
-          <Link to="/login" className="auth-back-to-login">&larr; Back to Login</Link>
+          <Link to="/login" className="auth-back-to-login"><ArrowLeft size={14} aria-hidden="true" style={{ verticalAlign: 'middle' }} /> Back to Login</Link>
         </div>
       </div>
     </div>

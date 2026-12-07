@@ -1,10 +1,16 @@
-import React, { useState, useRef, useEffect } from 'react';
+﻿import React, { useState, useRef, useEffect } from 'react';
+import { FileText, Image as ImageIcon, File, Plus, Search, Folder, MoreVertical, Download, Trash2, Eye, FolderPlus, X, ChevronDown, ArrowLeft, CloudUpload } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import Sidebar from '../components/layout/Sidebar';
 import Header from '../components/layout/Header';
 import { useAuth } from '../context/AuthContext';
 import api, { getServerFileUrl } from '../services/api';
 import './PersonalLibraryPage.css';
+
+// Keep in sync with backend uploadMiddleware (4 MB) so oversized files fail
+// fast in the browser instead of being rejected by the hosted API.
+const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
+const ALLOWED_UPLOAD_TYPES = '.pdf,.doc,.docx,.ppt,.pptx,.png,.jpg,.jpeg';
 
 function PersonalLibraryPage() {
   const navigate = useNavigate();
@@ -72,22 +78,8 @@ function PersonalLibraryPage() {
     return getServerFileUrl(doc.fileUrl);
   };
 
-  useEffect(() => {
-    if (!docToView) return;
-    const url = getDocumentUrl(docToView);
-    if (!url || (docToView.type !== 'pdf' && docToView.type !== 'image')) return;
-
-    let cancelled = false;
-    fetch(url, { method: 'HEAD' })
-      .then((r) => {
-        if (!cancelled && !r.ok) setPreviewLoadError(true);
-      })
-      .catch(() => {
-        if (!cancelled) setPreviewLoadError(true);
-      });
-    return () => { cancelled = true; };
-  }, [docToView]);
-
+  // Rely on the media element's onError instead of a HEAD preflight, which
+  // falsely reports missing previews when the host/proxy does not answer HEAD.
   const openViewModal = (doc) => {
     setMenuOpenId(null);
     setPreviewLoadError(false);
@@ -174,14 +166,25 @@ function PersonalLibraryPage() {
 
   const handleFileChange = (e) => {
     const files = Array.from(e.target.files);
-    if (files.length > 0) {
-      const newFiles = files.map(f => ({
+    if (files.length === 0) return;
+    const accepted = [];
+    const rejected = [];
+    files.forEach((f) => {
+      if (f.size > MAX_UPLOAD_BYTES) rejected.push(f.name);
+      else accepted.push(f);
+    });
+    if (rejected.length > 0) {
+      alert(`These files are larger than 4 MB and were skipped:\n${rejected.join('\n')}`);
+    }
+    if (accepted.length > 0) {
+      const newFiles = accepted.map(f => ({
         file: f,
         name: f.name,
         size: (f.size / (1024 * 1024)).toFixed(1) + ' MB'
       }));
       setUploadFiles(prev => [...prev, ...newFiles]);
     }
+    e.target.value = '';
   };
 
   const removeUploadFile = (indexToRemove) => {
@@ -241,9 +244,19 @@ function PersonalLibraryPage() {
   const handleCreateFolderFileChange = (files) => {
     const list = Array.from(files || []);
     if (list.length === 0) return;
+    const accepted = [];
+    const rejected = [];
+    list.forEach((f) => {
+      if (f.size > MAX_UPLOAD_BYTES) rejected.push(f.name);
+      else accepted.push(f);
+    });
+    if (rejected.length > 0) {
+      alert(`These files are larger than 4 MB and were skipped:\n${rejected.join('\n')}`);
+    }
+    if (accepted.length === 0) return;
     setCreateFolderFiles(prev => [
       ...prev,
-      ...list.map(f => ({
+      ...accepted.map(f => ({
         file: f,
         name: f.name,
         size: (f.size / (1024 * 1024)).toFixed(2) + ' MB'
@@ -303,11 +316,11 @@ function PersonalLibraryPage() {
   // Helper for icons
   const getFileIcon = (type) => {
     switch (type) {
-      case 'pdf': return '📕';
-      case 'word': return '📘';
-      case 'powerpoint': return '📙';
-      case 'image': return '🖼️';
-      default: return '📄';
+      case 'pdf': return 'PDF';
+      case 'word': return 'DOC';
+      case 'powerpoint': return 'PPT';
+      case 'image': return 'IMG';
+      default: return 'FILE';
     }
   };
 
@@ -358,8 +371,8 @@ function PersonalLibraryPage() {
                       <div className="folders-grid">
                         {foldersList.slice(0, 4).map(folder => (
                           <div className="folder-card" key={folder.id} onClick={() => handleFolderClick(folder)}>
-                            <button className="folder-delete-icon" onClick={(e) => openDeleteFolderModal(folder, e)} title="Delete Folder">🗑️</button>
-                            <div className="folder-icon">📁</div>
+                            <button className="folder-delete-icon" onClick={(e) => openDeleteFolderModal(folder, e)} title="Delete Folder"></button>
+                            <div className="folder-icon"></div>
                             <div className="folder-info">
                               <h4>{folder.name}</h4>
                               <p>{folder.files} files • {folder.size}</p>
@@ -380,7 +393,7 @@ function PersonalLibraryPage() {
                   <>
                     <div className="folder-view-header">
                       <button className="back-to-lib-btn" onClick={() => setActiveFolder(null)}>
-                        &larr; Back to Library
+                        <ArrowLeft size={16} aria-hidden="true" /> Back to Library
                       </button>
                       <div className="section-header doc-header">
                         <h3>{activeFolder.name} Contents</h3>
@@ -425,7 +438,7 @@ function PersonalLibraryPage() {
                         <div className="col-size">{doc.size}</div>
                         <div className="col-modified">{doc.modified}</div>
                         <div className="col-actions relative" onClick={(e) => e.stopPropagation()}>
-                          <button className="action-menu-btn" onClick={(e) => toggleMenu(doc.id, e)}>⋮</button>
+                          <button className="action-menu-btn" onClick={(e) => toggleMenu(doc.id, e)}><MoreVertical size={18} /></button>
                           {menuOpenId === doc.id && (
                             <div className="action-dropdown">
                               <button onClick={() => openViewModal(doc)}>View</button>
@@ -448,7 +461,7 @@ function PersonalLibraryPage() {
                          <div className="doc-grid-header">
                             <span className="doc-icon">{getFileIcon(doc.type)}</span>
                             <div className="relative" onClick={(e) => e.stopPropagation()}>
-                              <button className="action-menu-btn" onClick={(e) => toggleMenu(doc.id, e)}>⋮</button>
+                              <button className="action-menu-btn" onClick={(e) => toggleMenu(doc.id, e)}><MoreVertical size={18} /></button>
                               {menuOpenId === doc.id && (
                                 <div className="action-dropdown">
                                   <button onClick={() => openViewModal(doc)}>View</button>
@@ -492,10 +505,10 @@ function PersonalLibraryPage() {
             </div>
             <div className="upload-modal-body">
               <div className="upload-dropzone">
-                <div className="dropzone-icon">☁️</div>
+                <div className="dropzone-icon"><CloudUpload size={40} aria-hidden="true" /></div>
                 <h4>Upload Zone</h4>
                 <p>Drag and drop your files here or browse your computer</p>
-                <p className="sub-text">Accepting PDF, DOCX, PPTX files up to 50MB</p>
+                <p className="sub-text">Accepting PDF, Word, PowerPoint and image files up to 4MB</p>
                 
                 {/* Hidden File Input */}
                 <input 
@@ -503,6 +516,7 @@ function PersonalLibraryPage() {
                   multiple 
                   ref={fileInputRef} 
                   style={{ display: 'none' }} 
+                  accept={ALLOWED_UPLOAD_TYPES}
                   onChange={handleFileChange} 
                 />
                 <button className="browse-btn" onClick={handleBrowseClick}>Browse Files</button>
@@ -517,13 +531,13 @@ function PersonalLibraryPage() {
                     {uploadFiles.map((file, idx) => (
                       <div className="file-item" key={idx}>
                         <div className="file-info">
-                          <span className="file-icon">📄</span>
+                          <span className="file-icon"></span>
                           <div>
                             <p className="f-name">{file.name}</p>
                             <p className="f-size">{file.size}</p>
                           </div>
                         </div>
-                        <button className="remove-file-btn" onClick={() => removeUploadFile(idx)}>🗑️</button>
+                        <button className="remove-file-btn" onClick={() => removeUploadFile(idx)}></button>
                       </div>
                     ))}
                   </div>
@@ -669,7 +683,7 @@ function PersonalLibraryPage() {
             
             <div className="all-folders-toolbar">
               <div className="folder-search-container">
-                <span className="folder-search-icon">🔍</span>
+                <span className="folder-search-icon"><Search size={16} aria-hidden="true" /></span>
                 <input 
                   type="text" 
                   placeholder="Search folders..." 
@@ -690,8 +704,8 @@ function PersonalLibraryPage() {
                   .filter(folder => folder.name.toLowerCase().includes(folderSearchQuery.toLowerCase()))
                   .map(folder => (
                   <div className="folder-card" key={folder.id} onClick={() => handleFolderClick(folder)}>
-                    <button className="folder-delete-icon" onClick={(e) => openDeleteFolderModal(folder, e)} title="Delete Folder">🗑️</button>
-                    <div className="folder-icon">📁</div>
+                    <button className="folder-delete-icon" onClick={(e) => openDeleteFolderModal(folder, e)} title="Delete Folder"></button>
+                    <div className="folder-icon"></div>
                     <div className="folder-info">
                       <h4>{folder.name}</h4>
                       <p>{folder.files} files • {folder.size}</p>
@@ -730,6 +744,7 @@ function PersonalLibraryPage() {
                 ref={createFolderFileRef}
                 style={{ display: 'none' }}
                 multiple
+                accept={ALLOWED_UPLOAD_TYPES}
                 onChange={(e) => {
                   handleCreateFolderFileChange(e.target.files);
                   e.target.value = '';
@@ -744,7 +759,7 @@ function PersonalLibraryPage() {
                   handleCreateFolderFileChange(e.dataTransfer?.files);
                 }}
               >
-                <div className="upload-icon-small">📄</div>
+                <div className="upload-icon-small"></div>
                 <span>Click to browse or drag files here</span>
               </div>
               {createFolderFiles.length > 0 && (
@@ -752,7 +767,7 @@ function PersonalLibraryPage() {
                   {createFolderFiles.map((item, idx) => (
                     <div className="file-item" key={idx}>
                       <div className="file-info">
-                        <span className="file-icon">📄</span>
+                        <span className="file-icon"></span>
                         <div>
                           <p className="f-name">{item.name}</p>
                           <p className="f-size">{item.size}</p>
@@ -762,8 +777,9 @@ function PersonalLibraryPage() {
                         type="button"
                         className="remove-file-btn"
                         onClick={() => setCreateFolderFiles(prev => prev.filter((_, i) => i !== idx))}
+                        aria-label={`Remove ${item.name}`}
                       >
-                        ✕
+                        <X size={14} aria-hidden="true" />
                       </button>
                     </div>
                   ))}
@@ -797,3 +813,5 @@ function PersonalLibraryPage() {
 }
 
 export default PersonalLibraryPage;
+
+

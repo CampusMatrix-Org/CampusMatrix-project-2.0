@@ -1,4 +1,4 @@
-/* eslint-disable react-refresh/only-export-components */
+﻿/* eslint-disable react-refresh/only-export-components */
 import React, { createContext, useState, useContext, useEffect } from 'react';
 import api from '../services/api';
 import { useAuth } from './AuthContext';
@@ -10,7 +10,9 @@ const emptyAdminData = {
   email: '',
   role: 'Admin',
   bio: '',
-  profilePhoto: null
+  profilePhoto: null,
+  isSuperAdmin: false,
+  adminApprovalStatus: 'approved'
 };
 
 export const AdminProvider = ({ children }) => {
@@ -31,7 +33,9 @@ export const AdminProvider = ({ children }) => {
         if (!cancelled && data) {
           setAdminData({
             ...data,
-            profilePhoto: data.avatar || data.profilePhoto || null
+            profilePhoto: data.avatar || data.profilePhoto || null,
+            isSuperAdmin: !!data.isSuperAdmin,
+            adminApprovalStatus: data.adminApprovalStatus || 'approved'
           });
         }
       } catch (error) {
@@ -63,7 +67,9 @@ export const AdminProvider = ({ children }) => {
         email: user.email || '',
         role: user.role || 'Admin',
         bio: user.bio || '',
-        profilePhoto: user.avatar || null
+        profilePhoto: user.avatar || null,
+        isSuperAdmin: false,
+        adminApprovalStatus: 'approved'
       })
     : emptyAdminData;
 

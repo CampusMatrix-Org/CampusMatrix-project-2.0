@@ -1,7 +1,16 @@
-import crypto from 'crypto';
+﻿import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import User from '../models/User.js';
 import Task from '../models/Task.js';
+import Exam from '../models/Exam.js';
+import StudySession from '../models/StudySession.js';
+import Flashcard from '../models/Flashcard.js';
+import FlashcardDeck from '../models/FlashcardDeck.js';
+import ChatSession from '../models/ChatSession.js';
+import ChatHistory from '../models/ChatHistory.js';
+import Analytics from '../models/Analytics.js';
+import File from '../models/File.js';
+import UploadedFile from '../models/UploadedFile.js';
 import Document from '../models/Document.js';
 import Folder from '../models/Folder.js';
 import Resource from '../models/Resource.js';
@@ -85,12 +94,77 @@ const formatBytes = (bytes) => {
 };
 
 const MONTH_NAMES = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// "days" is optional so existing callers keep the all-time behaviour.
+// 1 / 7 / 30 / 90 are the windows exposed by the dashboard header, but any
+// positive number is accepted. "all" (or a missing value) means no cutoff.
+const parseRangeDays = (value) => {
+  if (value === undefined || value === null || value === '' || value === 'all') return null;
+  const days = Number(value);
+  if (!Number.isFinite(days) || days <= 0) return null;
+  return Math.min(Math.floor(days), 3650);
+};
+
+const buildSignupTrend = (users, days, now = new Date()) => {
+  const buckets = [];
+
+  if (!days) {
+    // All time: the six most recent calendar months.
+    for (let i = 5; i >= 0; i--) {
+      const start = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      buckets.push({
+        start: start.getTime(),
+        end: new Date(now.getFullYear(), now.getMonth() - i + 1, 1).getTime(),
+        name: MONTH_NAMES[start.getMonth()],
+        signups: 0
+      });
+    }
+  } else {
+    // Split the exact selected window into equal slices so the chart total
+    // always matches the stat cards. Today uses hour labels, 7 days uses day
+    // names, longer windows use dates.
+    const bucketCount = days <= 1 ? 6 : (days <= 7 ? days : 6);
+    const bucketMs = (days * DAY_MS) / bucketCount;
+    const startBase = now.getTime() - days * DAY_MS;
+
+    for (let i = 0; i < bucketCount; i++) {
+      const start = startBase + i * bucketMs;
+      const end = start + bucketMs;
+      const startDate = new Date(start);
+
+      let name;
+      if (days <= 1) {
+        name = startDate.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+      } else if (days <= 7) {
+        name = startDate.toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase();
+      } else {
+        name = startDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      }
+
+      buckets.push({ start, end, name, signups: 0 });
+    }
+  }
+
+  for (const user of users) {
+    if (!user.createdAt) continue;
+    const time = new Date(user.createdAt).getTime();
+    if (Number.isNaN(time)) continue;
+    const bucket = buckets.find((item) => time >= item.start && time < item.end);
+    if (bucket) bucket.signups += 1;
+  }
+
+  return buckets.map(({ name, signups }) => ({ name, signups }));
+};
 
 // ---------- Dashboard (contract: AdminDashboardStats) ----------
 export const getAdminDashboard = async (req, res) => {
   try {
     const now = new Date();
-    const sixMonthsAgo = new Date(now.getFullYear(), now.getMonth() - 5, 1);
+    const rangeDays = parseRangeDays(req.query.days ?? req.query.range);
+    const rangeStart = rangeDays ? new Date(now.getTime() - rangeDays * DAY_MS) : null;
+    const rangeFilter = rangeStart ? { createdAt: { $gte: rangeStart } } : {};
+    const trendStart = rangeStart || new Date(now.getFullYear(), now.getMonth() - 5, 1);
 
     const [
       totalStudents,
@@ -106,17 +180,17 @@ export const getAdminDashboard = async (req, res) => {
       signupUsers,
       settings
     ] = await Promise.all([
-      User.countDocuments({ role: 'Student' }),
-      User.countDocuments({ role: 'Student', status: 'Active' }),
-      Task.countDocuments({ status: { $in: ['to-do', 'in-progress'] } }),
-      Resource.find().select('size status documentId'),
-      Document.find().select('size status name owner createdAt'),
-      Document.countDocuments({ status: 'Pending' }),
-      Resource.countDocuments({ status: 'Pending' }),
-      SystemLog.countDocuments({ type: { $in: ['warning', 'error'] } }),
-      SystemLog.find().sort({ createdAt: -1 }).limit(30),
-      User.find().sort({ createdAt: -1 }).limit(10).select('fullName email createdAt role status'),
-      User.find({ role: 'Student', createdAt: { $gte: sixMonthsAgo } }).select('createdAt'),
+      User.countDocuments({ role: 'Student', ...rangeFilter }),
+      User.countDocuments({ role: 'Student', status: 'Active', ...rangeFilter }),
+      Task.countDocuments({ status: { $in: ['to-do', 'in-progress'] }, ...rangeFilter }),
+      Resource.find(rangeFilter).select('size status documentId createdAt'),
+      Document.find(rangeFilter).select('size status name owner createdAt'),
+      Document.countDocuments({ status: 'Pending', ...rangeFilter }),
+      Resource.countDocuments({ status: 'Pending', ...rangeFilter }),
+      SystemLog.countDocuments({ type: { $in: ['warning', 'error'] }, ...rangeFilter }),
+      SystemLog.find(rangeFilter).sort({ createdAt: -1 }).limit(30),
+      User.find(rangeFilter).sort({ createdAt: -1 }).limit(10).select('fullName email createdAt role status'),
+      User.find({ role: 'Student', createdAt: { $gte: trendStart } }).select('createdAt'),
       getSettings()
     ]);
 
@@ -127,24 +201,8 @@ export const getAdminDashboard = async (req, res) => {
     const totalBytes = [...resources, ...unlinkedDocs].reduce((sum, item) => sum + parseSizeToBytes(item.size), 0);
     const storageUsed = formatBytes(totalBytes);
 
-    // Build last 6 months real student sign-up trend
-    const monthBuckets = [];
-    for (let i = 5; i >= 0; i--) {
-      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-      monthBuckets.push({
-        year: d.getFullYear(),
-        month: d.getMonth(),
-        name: MONTH_NAMES[d.getMonth()],
-        signups: 0
-      });
-    }
-    for (const u of signupUsers) {
-      if (!u.createdAt) continue;
-      const dt = new Date(u.createdAt);
-      const bucket = monthBuckets.find(b => b.year === dt.getFullYear() && b.month === dt.getMonth());
-      if (bucket) bucket.signups += 1;
-    }
-    const signupTrend = monthBuckets.map(({ name, signups }) => ({ name, signups }));
+    // Chart buckets follow the selected window (daily / weekly / monthly).
+    const signupTrend = buildSignupTrend(signupUsers, rangeDays, now);
 
     const recentActivity = recentUsers.slice(0, 5).map((u, idx) => ({
       id: u._id ? u._id.toString() : idx + 1,
@@ -187,6 +245,7 @@ export const getAdminDashboard = async (req, res) => {
       : (pendingDocsCount + pendingResCount);
 
     res.status(200).json({
+      rangeDays,
       totalStudents,
       activeUsers,
       storageUsed,
@@ -244,7 +303,8 @@ export const createStudent = async (req, res) => {
     }
 
     
-    const rawPassword = password || crypto.randomBytes(8).toString('hex');
+    const generatedPassword = !password;
+    const rawPassword = password || crypto.randomBytes(6).toString('hex');
 
     const student = await User.create({
       fullName: finalName,
@@ -265,8 +325,12 @@ export const createStudent = async (req, res) => {
 
     res.status(201).json({
       success: true,
-      message: 'Student created successfully',
-      data: toStudent(student)
+      message: generatedPassword
+        ? 'Student created successfully. Share the temporary password with the student.'
+        : 'Student created successfully',
+      data: toStudent(student),
+      // Only returned once at creation time so admins can hand the student a working password.
+      temporaryPassword: generatedPassword ? rawPassword : undefined
     });
   } catch (error) {
     handleError(res, error);
@@ -326,10 +390,41 @@ export const updateStudentStatus = async (req, res) => {
 
 export const deleteStudent = async (req, res) => {
   try {
-    const student = await User.findOneAndDelete({ _id: req.params.id, role: 'Student' });
+    const student = await User.findOne({ _id: req.params.id, role: 'Student' });
     if (!student) {
       return res.status(404).json({ success: false, message: 'Student not found' });
     }
+
+    const userId = student._id;
+
+    // Remove the student's own data so deleting an account does not leave
+    // orphaned tasks, uploads, sessions or notifications behind in reports.
+    const documents = await Document.find({ userId }).select('fileUrl');
+    const uploadedFilenames = documents
+      .map((doc) => String(doc.fileUrl || '').split('/').pop())
+      .filter(Boolean);
+
+    await Promise.all([
+      Task.deleteMany({ userId }),
+      Exam.deleteMany({ userId }),
+      StudySession.deleteMany({ userId }),
+      Flashcard.deleteMany({ userId }),
+      FlashcardDeck.deleteMany({ userId }),
+      ChatSession.deleteMany({ user: userId }),
+      ChatHistory.deleteMany({ userId }),
+      Analytics.deleteMany({ userId }),
+      File.deleteMany({ userId }),
+      Notification.deleteMany({ userId }),
+      Folder.deleteMany({ userId }),
+      Document.deleteMany({ userId }),
+      Resource.deleteMany({ userId }),
+      uploadedFilenames.length
+        ? UploadedFile.deleteMany({ filename: { $in: uploadedFilenames } })
+        : Promise.resolve()
+    ]);
+
+    await User.deleteOne({ _id: userId });
+
     await logSystemEvent({
       type: 'warning',
       title: 'Student account deleted',
@@ -356,8 +451,13 @@ export const getResources = async (req, res) => {
 
     const normalizeUrl = (raw) => {
       if (!raw) return '';
-      const s = String(raw).replace(/\\/g, '/');
-      return s.startsWith('/') ? s : `/${s}`;
+      const s = String(raw).replace(/\\/g, '/').trim();
+      if (/^https?:\/\//i.test(s)) return s;
+      // Stored files live under /uploads; map any absolute/relative path to that route.
+      const uploadsMatch = s.match(/(?:^|\/)uploads\/(.+)$/i);
+      if (uploadsMatch) return `/uploads/${uploadsMatch[1]}`;
+      const base = s.split('/').filter(Boolean).pop();
+      return base ? `/uploads/${base}` : '';
     };
 
     const mappedResources = resources.map((r) => ({
@@ -595,9 +695,16 @@ export const updateTwoFactorAuth = async (req, res) => {
   }
 };
 
+const maskApiKey = (key) => {
+  const value = String(key || '').trim();
+  if (!value) return '';
+  if (value.length <= 8) return '••••' + value.slice(-2);
+  return `${value.slice(0, 4)}••••••••${value.slice(-4)}`;
+};
+
 export const updateApiUsageSettings = async (req, res) => {
   try {
-    const { dailyApiLimit, tokensUsed, geminiApiKeyMasked } = req.body;
+    const { dailyApiLimit, tokensUsed, geminiApiKey, geminiApiKeyMasked } = req.body;
     const updates = {};
 
     for (const [key, value] of Object.entries({ dailyApiLimit, tokensUsed })) {
@@ -608,9 +715,20 @@ export const updateApiUsageSettings = async (req, res) => {
         updates[key] = value;
       }
     }
-    if (geminiApiKeyMasked !== undefined) updates.geminiApiKeyMasked = geminiApiKeyMasked;
 
-    const data = await saveSettings(updates);
+    if (typeof geminiApiKey === 'string') {
+      const trimmed = geminiApiKey.trim();
+      updates.geminiApiKey = trimmed;
+      updates.geminiApiKeyMasked = maskApiKey(trimmed);
+    } else if (geminiApiKeyMasked !== undefined) {
+      // Legacy clients only send the masked display value; never treat it as a real key.
+      updates.geminiApiKeyMasked = geminiApiKeyMasked;
+    }
+
+    const saved = await saveSettings(updates);
+    const data = saved.toObject ? saved.toObject() : { ...saved };
+    delete data.geminiApiKey;
+
     res.status(200).json({ success: true, message: 'API usage settings updated successfully', data });
   } catch (error) {
     handleError(res, error);
@@ -634,12 +752,15 @@ export const getAdminProfile = async (req, res) => {
     if (!admin) {
       return res.status(404).json({ success: false, message: 'Admin profile not found' });
     }
+    const effectiveSuper = await isEffectiveSuperAdmin(admin);
     res.status(200).json({
       fullName: admin.fullName,
       email: admin.email,
       role: admin.role,
-      bio: admin.bio || 'Platform Administrator',
-      avatar: admin.avatar || ''
+      bio: admin.bio ?? '',
+      avatar: admin.avatar || '',
+      isSuperAdmin: effectiveSuper,
+      adminApprovalStatus: admin.adminApprovalStatus || 'approved'
     });
   } catch (error) {
     handleError(res, error);
@@ -697,3 +818,157 @@ export const changeAdminPassword = async (req, res) => {
     handleError(res, error);
   }
 };
+
+// ---------- Admin approval workflow (Super Admin) ----------
+const isEffectiveSuperAdmin = async (user) => {
+  if (!user || user.role !== 'Admin') return false;
+  if (user.isSuperAdmin) return true;
+  const configured = String(process.env.ADMIN_EMAIL || 'admin@campusmatrix.com').toLowerCase().trim();
+  const email = String(user.email || '').toLowerCase().trim();
+  if (configured && email === configured) {
+    // Self-heal legacy DB so future checks/notifications work.
+    try {
+      await User.updateOne(
+        { _id: user._id, role: 'Admin' },
+        { $set: { isSuperAdmin: true, adminApprovalStatus: 'approved', status: 'Active' } }
+      );
+      user.isSuperAdmin = true;
+      user.adminApprovalStatus = 'approved';
+    } catch { /* ignore */ }
+    return true;
+  }
+  // Legacy fallback: if there is no explicit super admin in DB, treat an active approved admin as super admin.
+  const superExists = await User.exists({ role: 'Admin', isSuperAdmin: true });
+  if (!superExists) {
+    const approved = user.adminApprovalStatus !== 'pending' && user.adminApprovalStatus !== 'rejected' && user.status !== 'Suspended';
+    return !!approved;
+  }
+  return false;
+};
+
+const toAdminRequest = (u) => ({
+  id: u._id.toString(),
+  name: u.fullName,
+  email: u.email,
+  status: u.adminApprovalStatus || 'pending',
+  requestedAt: u.createdAt,
+  approvedAt: u.adminApprovedAt || null,
+});
+
+export const getAdminRequests = async (req, res) => {
+  try {
+    const allowed = await isEffectiveSuperAdmin(req.user);
+    if (!allowed) {
+      return res.status(403).json({ success: false, message: 'Only the Super Admin can view admin requests. Please sign in with the seeded Super Admin account.' });
+    }
+    const status = req.query.status || 'pending';
+    const configured = String(process.env.ADMIN_EMAIL || 'admin@campusmatrix.com').toLowerCase().trim();
+    const filter = {
+      role: 'Admin',
+      isSuperAdmin: { $ne: true },
+      _id: { $ne: req.user._id }
+    };
+    if (configured) filter.email = { $ne: configured };
+
+    if (status === 'pending') {
+      // Include legacy/broken-schema docs where approval field is missing.
+      filter.$or = [
+        { adminApprovalStatus: 'pending' },
+        { adminApprovalStatus: { $exists: false } },
+        { adminApprovalStatus: null }
+      ];
+    } else if (status !== 'all') {
+      filter.adminApprovalStatus = status;
+    }
+    const admins = await User.find(filter).select(SAFE_USER).sort({ createdAt: -1 });
+    res.status(200).json({ success: true, data: admins.map(toAdminRequest) });
+  } catch (error) {
+    handleError(res, error);
+  }
+};
+
+export const approveAdminRequest = async (req, res) => {
+  try {
+    const allowed = await isEffectiveSuperAdmin(req.user);
+    if (!allowed) {
+      return res.status(403).json({ success: false, message: 'Only the Super Admin can approve admin requests. Please sign in with the seeded Super Admin account.' });
+    }
+    const admin = await User.findOne({ _id: req.params.id, role: 'Admin', isSuperAdmin: { $ne: true } });
+    if (!admin) return res.status(404).json({ success: false, message: 'Admin request not found' });
+
+    admin.adminApprovalStatus = 'approved';
+    admin.status = 'Active';
+    admin.adminApprovedAt = new Date();
+    admin.adminApprovedBy = req.user._id;
+    await admin.save();
+
+    // The request has been handled, so clear the Super Admin's actionable request cards.
+    await Notification.deleteMany({
+      'meta.kind': 'admin-request',
+      'meta.adminId': admin._id.toString()
+    }).catch(() => {});
+
+    await Notification.create({
+      title: 'Admin account approved',
+      desc: 'Your admin account has been approved by the Super Admin. You can now sign in to the Admin Portal.',
+      time: 'Just now',
+      type: 'System',
+      read: false,
+      userId: admin._id,
+      meta: { kind: 'admin-approval', status: 'approved' }
+    }).catch(() => {});
+
+    await logSystemEvent({
+      type: 'success',
+      title: 'Admin request approved',
+      message: `${admin.fullName} (${admin.email}) approved by Super Admin`,
+      createdBy: req.user?._id
+    });
+
+    res.status(200).json({ success: true, message: 'Admin request approved', data: toAdminRequest(admin) });
+  } catch (error) {
+    handleError(res, error);
+  }
+};
+
+export const rejectAdminRequest = async (req, res) => {
+  try {
+    const allowed = await isEffectiveSuperAdmin(req.user);
+    if (!allowed) {
+      return res.status(403).json({ success: false, message: 'Only the Super Admin can reject admin requests. Please sign in with the seeded Super Admin account.' });
+    }
+    const admin = await User.findOne({ _id: req.params.id, role: 'Admin', isSuperAdmin: { $ne: true } });
+    if (!admin) return res.status(404).json({ success: false, message: 'Admin request not found' });
+
+    admin.adminApprovalStatus = 'rejected';
+    admin.status = 'Suspended';
+    await admin.save();
+
+    await Notification.deleteMany({
+      'meta.kind': 'admin-request',
+      'meta.adminId': admin._id.toString()
+    }).catch(() => {});
+
+    await Notification.create({
+      title: 'Admin account request rejected',
+      desc: 'Your admin account request was rejected by the Super Admin. Please contact the administrator for details.',
+      time: 'Just now',
+      type: 'Alert',
+      read: false,
+      userId: admin._id,
+      meta: { kind: 'admin-approval', status: 'rejected' }
+    }).catch(() => {});
+
+    await logSystemEvent({
+      type: 'warning',
+      title: 'Admin request rejected',
+      message: `${admin.fullName} (${admin.email}) rejected by Super Admin`,
+      createdBy: req.user?._id
+    });
+
+    res.status(200).json({ success: true, message: 'Admin request rejected', data: toAdminRequest(admin) });
+  } catch (error) {
+    handleError(res, error);
+  }
+};
+

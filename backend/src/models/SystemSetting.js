@@ -18,9 +18,14 @@ const systemSettingSchema = new mongoose.Schema(
       type: Number,
       default: 0
     },
+    geminiApiKey: {
+      type: String,
+      default: '',
+      select: false
+    },
     geminiApiKeyMasked: {
       type: String,
-      default: 'AIzaSyB_REDACTED_KEY_4X9Z'
+      default: ''
     }
   },
   { timestamps: true }

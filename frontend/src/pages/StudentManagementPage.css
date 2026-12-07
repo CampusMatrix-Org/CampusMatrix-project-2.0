@@ -303,3 +303,157 @@
 .cal-btn-cancel { background: none; border: none; color: #666; font-size: 13px; font-weight: 600; cursor: pointer; }
 .cal-btn-select { background: #E64A19; color: white; border: none; border-radius: 6px; padding: 8px 16px; font-size: 13px; font-weight: 600; cursor: pointer; transition: 0.2s; }
 .cal-btn-select:hover { background: #D84315; }
+
+/* ================= MOBILE RESPONSIVENESS ================= */
+@media (max-width: 768px) {
+  .student-bg {
+    height: auto !important;
+    min-height: 100% !important;
+    overflow: visible !important;
+    padding: 15px !important;
+    padding-bottom: 24px !important;
+  }
+
+  .student-page-header h1 {
+    font-size: 22px !important;
+    line-height: 1.25;
+  }
+
+  .student-table-container {
+    overflow: visible !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .student-table,
+  .student-table tbody,
+  .student-table tr,
+  .student-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .student-table thead {
+    display: none;
+  }
+
+  .student-table tr {
+    margin-bottom: 12px;
+    padding: 14px;
+    background: #FFFFFF;
+    border: 1px solid #EAEAEA;
+    border-radius: 14px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.03);
+  }
+
+  .student-table td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 9px 0;
+    text-align: right;
+    border-bottom: 1px dashed #F0F0F0;
+  }
+
+  .student-table td:first-child {
+    display: block;
+    margin-bottom: 4px;
+    padding-top: 0;
+    padding-bottom: 12px;
+    text-align: left;
+    border-bottom: 1px solid #F0F0F0;
+  }
+
+  .student-table td:last-child {
+    padding-bottom: 0;
+    border-bottom: none;
+  }
+
+  .student-table td::before {
+    color: #888;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+  }
+
+  .student-table td:nth-child(2)::before { content: 'Student ID'; }
+  .student-table td:nth-child(3)::before { content: 'Join Date'; }
+  .student-table td:nth-child(4)::before { content: 'Status'; }
+  .student-table td:nth-child(5)::before { content: 'Actions'; }
+
+  .student-name-col {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .student-name-col > div {
+    min-width: 0;
+  }
+
+  .student-avatar {
+    flex-shrink: 0;
+  }
+
+  .s-name,
+  .s-email {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  .action-btns {
+    margin-left: auto;
+  }
+
+  .sm-modal-overlay {
+    padding: 16px;
+  }
+
+  .filter-footer {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .filter-footer .btn-orange-solid {
+    flex: 1;
+  }
+
+  .date-range-inputs {
+    flex-direction: column;
+  }
+
+  body.dark-theme .student-table tr {
+    background: #1E1E1E;
+    border-color: #333;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+  }
+
+  body.dark-theme .student-table td,
+  body.dark-theme .student-table td:first-child {
+    border-bottom-color: #2A2A2A;
+  }
+
+  body.dark-theme .student-table td::before {
+    color: #888;
+  }
+}
+
+@media (max-width: 480px) {
+  .student-page-header h1 {
+    font-size: 20px !important;
+  }
+
+  .custom-cal-container {
+    width: 90% !important;
+    max-width: 320px !important;
+  }
+
+  .custom-cal-footer {
+    flex-direction: column;
+  }
+
+  .custom-cal-footer button {
+    width: 100%;
+  }
+}

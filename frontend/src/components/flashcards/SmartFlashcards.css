@@ -1,11 +1,13 @@
 /* ===== PAGE WRAPPER ===== */
-/* Fills the page content area so .fc-workspace keeps its own scrollbar */
+/* The page shell is a flex column. Without these rules the workspace grows
+   with its content and gets clipped by the shell, so the cards could never
+   be scrolled into view. */
 .flashcard-widget-wrapper {
   flex: 1;
-  min-height: 0;
-  width: 100%;
   display: flex;
   flex-direction: column;
+  width: 100%;
+  min-height: 0;
 }
 
 /* ===== WHITE WORKSPACE CONTAINER ===== */
@@ -15,6 +17,7 @@
   border-radius: 24px;
   width: 100%;
   height: 100%;
+  flex: 1;
   min-height: 0;
   padding: 30px;
   overflow-y: auto;
@@ -98,6 +101,7 @@ body.dark-mode .fc-workspace::-webkit-scrollbar-thumb { background-color: #333; 
   justify-content: center;
   padding: 40px;
   text-align: center;
+  overflow: hidden;
 }
 
 .card-face.back {
@@ -118,7 +122,20 @@ body.dark-mode .fc-workspace::-webkit-scrollbar-thumb { background-color: #333; 
   font-weight: 700;
   color: #1A1A1A;
   line-height: 1.4;
+  /* Long answers must never escape the card: wrap anywhere and scroll
+     inside the face instead of overflowing the rounded border. */
+  max-width: 100%;
+  max-height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  padding-right: 4px;
+  scrollbar-width: thin;
 }
+
+.card-text::-webkit-scrollbar { width: 4px; }
+.card-text::-webkit-scrollbar-thumb { background-color: #E0E0E0; border-radius: 4px; }
 
 .card-edit-btn {
   position: absolute;
@@ -481,6 +498,19 @@ body.dark-mode .ai-generated-card {
 
 /* --- Mobile Responsiveness --- */
 @media (max-width: 768px) {
+  /* On phones the whole page scrolls, so let the workspace grow naturally
+     instead of trapping the content in a nested scroll container. */
+  .flashcard-widget-wrapper {
+    flex: none;
+    min-height: auto;
+  }
+  .fc-workspace {
+    flex: none;
+    height: auto !important;
+    min-height: auto;
+    overflow: visible;
+    padding: 18px !important;
+  }
   .flashcard-header {
     flex-direction: column !important;
     align-items: flex-start !important;
@@ -498,13 +528,17 @@ body.dark-mode .ai-generated-card {
   }
   .flashcard {
     width: 100% !important;
-    height: 280px !important;
+    height: 300px !important;
   }
   .card-face {
-    padding: 20px !important;
+    padding: 18px !important;
   }
   .card-text {
-    font-size: 1.4rem !important;
+    font-size: 1.15rem !important;
+    line-height: 1.45 !important;
+  }
+  .card-label {
+    margin-bottom: 12px !important;
   }
   .srs-buttons {
     flex-wrap: wrap !important;

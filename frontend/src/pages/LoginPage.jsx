@@ -1,8 +1,10 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
+import { Eye, EyeOff, ShieldCheck, ArrowLeft } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 import './LoginPage.css';
+import AuthThemeToggle from '../components/AuthThemeToggle';
 
 function LoginPage() {
   const navigate = useNavigate();
@@ -26,6 +28,7 @@ function LoginPage() {
       const response = await api.post('/auth/login', {
         email: formData.email,
         password: formData.password,
+        rememberMe: formData.rememberMe,
         portal: 'Student'
       });
       if (response.data.success) {
@@ -46,14 +49,15 @@ function LoginPage() {
 
   return (
     <div className="auth-container">
+      <AuthThemeToggle />
       <div className="auth-left-panel">
         <div className="auth-left-content">
-          <div className="auth-logo-small"><span className="icon">🏛️</span> CampusMatrix</div>
+          <div className="auth-logo-small"><span className="icon" aria-hidden="true">🏛️</span> CampusMatrix</div>
           <h1 className="auth-left-title">Welcome back to your Command Center</h1>
           <p className="auth-left-subtitle">Log in to pick up right where you left off and keep your academic momentum going.</p>
         </div>
         <div className="auth-illustration-container">
-          <img src="/student.png" alt="Student Login" className="auth-student-img" />
+          <img src="/student-hero.jpg" alt="Student Login" className="auth-student-img" />
         </div>
       </div>
       
@@ -73,20 +77,12 @@ function LoginPage() {
             <div className="auth-input-group">
               <label>Password</label>
               <div className="auth-password-wrapper">
-                <input type={showPassword ? "text" : "password"} name="password" value={formData.password} onChange={handleChange} placeholder="••••••••" required />
-                <button type="button" className="auth-eye-icon" onClick={() => setShowPassword(!showPassword)}>
+                <input type={showPassword ? "text" : "password"} name="password" value={formData.password} onChange={handleChange} placeholder="Enter your password" required />
+                <button type="button" className="auth-eye-icon" aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword} onClick={() => setShowPassword(!showPassword)}>
                   {showPassword ? (
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-                      <circle cx="12" cy="12" r="3"></circle>
-                    </svg>
+                    <Eye size={20} />
                   ) : (
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path>
-                      <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path>
-                      <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"></path>
-                      <line x1="1" y1="1" x2="23" y2="23"></line>
-                    </svg>
+                    <EyeOff size={20} />
                   )}
                 </button>
               </div>
@@ -112,17 +108,14 @@ function LoginPage() {
             className="auth-portal-switch-btn"
             onClick={() => navigate('/admin/login')}
           >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
-              <polyline points="9 12 11 14 15 10"></polyline>
-            </svg>
+            <ShieldCheck size={16} />
             Go to Admin Portal
           </button>
 
           <div className="auth-portal-footer-links">
-            <span>TERMS OF SERVICE</span>
-            <span>PRIVACY POLICY</span>
-            <span>HELP CENTER</span>
+            <Link to="/support">TERMS OF SERVICE</Link>
+            <Link to="/support">PRIVACY POLICY</Link>
+            <Link to="/support">HELP CENTER</Link>
           </div>
         </div>
       </div>

@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
+import { Eye, EyeOff, ShieldCheck, ArrowLeft } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import api from '../services/api';
 import './LoginPage.css';
+import AuthThemeToggle from '../components/AuthThemeToggle';
 
 function ResetPasswordPage() {
   const [searchParams] = useSearchParams();
@@ -55,12 +57,13 @@ function ResetPasswordPage() {
 
   return (
     <div className="auth-container">
+      <AuthThemeToggle />
       <div className="auth-left-panel">
         <div className="auth-illustration-container">
-          <img src="/student.png" alt="Student Studying" className="auth-student-img" />
+          <img src="/student-hero.jpg" alt="Student Studying" className="auth-student-img" />
         </div>
         <div className="auth-left-content">
-          <div className="auth-logo-small"><span className="icon">🏛️</span> CampusMatrix</div>
+          <div className="auth-logo-small"><span className="icon" aria-hidden="true">🏛️</span> CampusMatrix</div>
           <h1 className="auth-left-title">Set a New Password</h1>
           <p className="auth-left-subtitle">Choose a strong password to keep your CampusMatrix account secure.</p>
         </div>
@@ -95,14 +98,14 @@ function ResetPasswordPage() {
                   type={showPassword ? 'text' : 'password'}
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="••••••••"
+                  placeholder="Enter new password"
                   required
                 />
-                <button type="button" className="auth-eye-icon" onClick={() => setShowPassword(!showPassword)}>
-                  {showPassword ? '🙈' : '👁️'}
+                <button type="button" className="auth-eye-icon" aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword} onClick={() => setShowPassword(!showPassword)}>
+                  {showPassword ? 'Hide' : 'Show'}
                 </button>
               </div>
-              <small style={{ color: '#8899aa', fontSize: '0.75rem', marginTop: '4px', display: 'block' }}>
+              <small className="auth-hint">
                 Must be at least 8 characters with letters and numbers (e.g. Pass1234)
               </small>
             </div>
@@ -113,7 +116,7 @@ function ResetPasswordPage() {
                 type={showPassword ? 'text' : 'password'}
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="••••••••"
+                placeholder="Confirm new password"
                 required
               />
             </div>
@@ -123,7 +126,7 @@ function ResetPasswordPage() {
             </button>
           </form>
 
-          <Link to="/login" className="auth-back-to-login">&larr; Back to Login</Link>
+          <Link to="/login" className="auth-back-to-login"><ArrowLeft size={14} aria-hidden="true" style={{ verticalAlign: 'middle' }} /> Back to Login</Link>
         </div>
       </div>
     </div>
@@ -131,3 +134,4 @@ function ResetPasswordPage() {
 }
 
 export default ResetPasswordPage;
+

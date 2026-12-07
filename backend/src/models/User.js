@@ -1,4 +1,4 @@
-import mongoose from 'mongoose';
+﻿import mongoose from 'mongoose';
 
 const userSchema = new mongoose.Schema({
   // --- Auth & Basic Profile ---
@@ -12,6 +12,12 @@ const userSchema = new mongoose.Schema({
   avatar: { type: String, default: '' },
   status: { type: String, enum: ['Active', 'Suspended', 'Inactive'], default: 'Active' },
   lastLogin: { type: Date },
+
+  // --- Admin approval workflow ---
+  isSuperAdmin: { type: Boolean, default: false },
+  adminApprovalStatus: { type: String, enum: ['pending', 'approved', 'rejected'], default: 'approved' },
+  adminApprovedAt: { type: Date, default: null },
+  adminApprovedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
 
   // --- Password Reset ---
   resetPasswordToken: { type: String },

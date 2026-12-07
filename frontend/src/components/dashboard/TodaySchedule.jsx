@@ -10,7 +10,11 @@ function TodaySchedule() {
   const todayString = new Date().toDateString();
 
   const todaysTasks = tasks
-    .filter(task => task.dueDate && new Date(task.dueDate).toDateString() === todayString)
+    .filter(task => {
+      if (!task.dueDate) return false;
+      const due = new Date(task.dueDate);
+      return !Number.isNaN(due.getTime()) && due.toDateString() === todayString;
+    })
     .sort((a, b) => new Date(a.dueDate) - new Date(b.dueDate));
 
   const getColor = (task) => {

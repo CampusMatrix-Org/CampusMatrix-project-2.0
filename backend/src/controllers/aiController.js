@@ -3,14 +3,30 @@ import axios from "axios";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import Flashcard from "../models/Flashcard.js";
 import ChatSession from "../models/ChatSession.js";
+import Document from "../models/Document.js";
 import SystemSetting from "../models/SystemSetting.js";
 
 const isHexObjectId = (val) => typeof val === "string" && /^[a-fA-F0-9]{24}$/.test(val);
 
 const GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-flash-latest", "gemini-3-flash-preview"];
 
-const getGeminiApiKey = () =>
-  (process.env.GEMINI_API_KEY || process.env.gemini_api_Key || process.env.gemini_api_key || "").trim();
+const getGeminiApiKey = async () => {
+  const envKey = (
+    process.env.GEMINI_API_KEY ||
+    process.env.gemini_api_Key ||
+    process.env.gemini_api_key ||
+    ''
+  ).trim();
+  if (envKey) return envKey;
+
+  // Fall back to the key configured from the admin System Settings screen.
+  try {
+    const settings = await SystemSetting.findOne().select('+geminiApiKey');
+    return (settings?.geminiApiKey || '').trim();
+  } catch {
+    return '';
+  }
+};
 
 const recordTokenUsage = async (tokens) => {
   if (!tokens || typeof tokens !== "number" || tokens <= 0) return;
@@ -58,7 +74,7 @@ const toGeminiContents = (messages, attachment = null) => {
 };
 
 const callGemini = async ({ systemInstruction, messages, prompt, attachment = null, jsonMode = false, temperature = 0.7 }) => {
-  const apiKey = getGeminiApiKey();
+  const apiKey = await getGeminiApiKey();
   if (!apiKey) return null;
 
   const genAI = new GoogleGenerativeAI(apiKey);
@@ -203,7 +219,11 @@ export const getFlashcards = async (req, res) => {
       deck: c.subject || "General",
       subject: c.subject || "General",
       question: c.question,
-      answer: c.answer
+      answer: c.answer,
+      interval: c.interval ?? 0,
+      easeFactor: c.easeFactor ?? 2.5,
+      status: c.status || "New",
+      nextReviewDate: c.nextReviewDate
     }));
     res.status(200).json(formatted);
   } catch (error) {
@@ -279,15 +299,56 @@ export const updateFlashcard = async (req, res) => {
     if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
       return res.status(400).json({ success: false, message: "Invalid flashcard ID" });
     }
-    const { question, answer, deck, subject } = req.body;
+    const { question, answer, deck, subject, interval, easeFactor, status, nextReviewDate } = req.body;
+    const updates = {};
+
+    // Content fields are optional now so the review scheduler can persist just
+    // SRS metadata without overwriting the card text.
+    if (question !== undefined) updates.question = question;
+    if (answer !== undefined) updates.answer = answer;
+    if (deck !== undefined || subject !== undefined) {
+      updates.subject = deck || subject || "General";
+    }
+
+    if (interval !== undefined) {
+      const value = Number(interval);
+      if (!Number.isFinite(value) || value < 0) {
+        return res.status(400).json({ success: false, message: "interval must be a non-negative number" });
+      }
+      updates.interval = value;
+    }
+
+    if (easeFactor !== undefined) {
+      const value = Number(easeFactor);
+      if (!Number.isFinite(value) || value < 1.3 || value > 5) {
+        return res.status(400).json({ success: false, message: "easeFactor must be between 1.3 and 5" });
+      }
+      updates.easeFactor = value;
+    }
+
+    if (status !== undefined) {
+      if (!["New", "Learning", "Review", "Mastered"].includes(status)) {
+        return res.status(400).json({ success: false, message: "Invalid flashcard status" });
+      }
+      updates.status = status;
+    }
+
+    if (nextReviewDate !== undefined) {
+      const date = new Date(nextReviewDate);
+      if (Number.isNaN(date.getTime())) {
+        return res.status(400).json({ success: false, message: "nextReviewDate must be a valid date" });
+      }
+      updates.nextReviewDate = date;
+    }
+
+    if (Object.keys(updates).length === 0) {
+      return res.status(400).json({ success: false, message: "No fields to update" });
+    }
+
     const card = await Flashcard.findOneAndUpdate(
       { _id: req.params.id, userId: req.user.id },
-      {
-        question,
-        answer,
-        subject: deck || subject || "General"
-      },
-      { new: true }
+      { $set: updates },
+      { new: true, runValidators: true }
     );
 
     if (!card) {
@@ -301,7 +362,11 @@ export const updateFlashcard = async (req, res) => {
         id: card._id.toString(),
         deck: card.subject,
         question: card.question,
-        answer: card.answer
+        answer: card.answer,
+        interval: card.interval,
+        easeFactor: card.easeFactor,
+        status: card.status,
+        nextReviewDate: card.nextReviewDate
       }
     });
   } catch (error) {
@@ -334,10 +399,29 @@ export const deleteFlashcard = async (req, res) => {
  */
 export const generateStudyPlan = async (req, res) => {
   try {
-    const { targetDate, intensity, commitment } = req.body;
+    const { targetDate, intensity, commitment, documentIds, documentNames } = req.body;
     if (!targetDate || typeof targetDate !== 'string') {
       return res.status(400).json({ success: false, message: "Please provide a valid targetDate." });
     }
+
+    // Resolve the student's selected library documents and build a material list
+    // so the generated plan actually covers the courses they attached.
+    const validIds = (Array.isArray(documentIds) ? documentIds : [])
+      .filter((id) => mongoose.Types.ObjectId.isValid(id));
+    const ownedDocs = validIds.length
+      ? await Document.find({ _id: { $in: validIds }, userId: req.user.id }).select('name')
+      : [];
+    const providedNames = (Array.isArray(documentNames) ? documentNames : [])
+      .filter((name) => typeof name === 'string')
+      .map((name) => name.trim().slice(0, 120))
+      .filter(Boolean);
+    const materialNames = [...new Set([
+      ...ownedDocs.map((doc) => doc.name),
+      ...providedNames
+    ])].slice(0, 10);
+    const materialsLine = materialNames.length
+      ? `Study materials to cover: ${materialNames.join(', ')}.`
+      : '';
 
     const startDateStr = new Date().toISOString().split('T')[0];
 
@@ -347,6 +431,7 @@ export const generateStudyPlan = async (req, res) => {
       Target Exam Date: ${targetDate}
       Intensity: ${intensity || 'Moderate'}
       Daily Commitment: ${commitment || '3 - 4 Hours'}.
+      ${materialsLine}
       
       CRITICAL INSTRUCTION:
       You MUST distribute the tasks across the timeline between ${startDateStr} and ${targetDate}.

@@ -21,12 +21,35 @@ export const protect = async (req, res, next) => {
 
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
-    req.user = await User.findById(decoded.id).select('-password');
+    req.user = await User.findById(decoded.id).select(
+      '-password -resetPasswordToken -resetPasswordExpire'
+    );
 
     if (!req.user) {
       return res.status(401).json({
         success: false,
         message: 'User not found'
+      });
+    }
+
+    // Revoke access immediately for suspended accounts instead of waiting for the JWT to expire.
+    if (req.user.status === 'Suspended') {
+      return res.status(403).json({
+        success: false,
+        message: 'Your account has been suspended. Please contact support.'
+      });
+    }
+
+    // Admin accounts must be approved by the Super Admin before they can use admin APIs.
+    if (
+      req.user.role === 'Admin' &&
+      (req.user.adminApprovalStatus === 'pending' || req.user.adminApprovalStatus === 'rejected')
+    ) {
+      return res.status(403).json({
+        success: false,
+        message: req.user.adminApprovalStatus === 'pending'
+          ? 'Your admin account is pending Super Admin approval.'
+          : 'Your admin account request was rejected. Please contact the Super Admin.'
       });
     }
 

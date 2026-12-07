@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { MessageSquare, Plus, Send, Paperclip, ClipboardList, Save, Sparkles, Share2, Bot, FileText, Trash2, X, Loader2, Check, User, Menu } from 'lucide-react';
 import Sidebar from '../components/layout/Sidebar';
 import Header from '../components/layout/Header';
 import ShareModal from '../components/ai-assistant/ShareModal';
@@ -11,8 +12,11 @@ import './DashboardPage.css';
 const readUploadedStudyFile = (file, onLoaded) => {
   if (!file) return;
 
-  if (file.size > 15 * 1024 * 1024) {
-    alert('File is too large. Please attach a file smaller than 15 MB.');
+  // Attachments are sent as base64 inside the JSON request body. Hosted
+  // serverless functions cap request bodies at ~4.5 MB, so keep files small
+  // enough that base64 encoding still fits.
+  if (file.size > 2 * 1024 * 1024) {
+    alert('File is too large. Please attach a file smaller than 2 MB.');
     return;
   }
 
@@ -90,6 +94,21 @@ function AIAssistantPage() {
   const chatWindowRef = React.useRef(null);
   const fileInputRef = React.useRef(null);
   const flashcardFileInputRef = React.useRef(null);
+
+  // Close the mobile chat-history drawer with Escape, and never leave it open
+  // when the workspace switches back to it from another tab.
+  useEffect(() => {
+    if (!isMobileSidebarOpen) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') setIsMobileSidebarOpen(false);
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [isMobileSidebarOpen]);
+
+  useEffect(() => {
+    if (activeTab !== 'chat') setIsMobileSidebarOpen(false);
+  }, [activeTab]);
 
   // Fetch sessions from backend on mount / user change
   useEffect(() => {
@@ -234,7 +253,7 @@ function AIAssistantPage() {
         const fileSnippet = (fileToSend.content || '').slice(0, 12000);
         apiPromptContent = `${displayMessage || 'Please analyze this document:'}\n\n[Document: ${fileToSend.name}]\n${fileSnippet}`;
       }
-      displayMessage = displayMessage ? `${displayMessage} 📄 [Attached: ${fileToSend.name}]` : `📄 Analyzed document: ${fileToSend.name}`;
+      displayMessage = displayMessage ? `${displayMessage} [Attached: ${fileToSend.name}]` : `Analyzed document: ${fileToSend.name}`;
       setAttachedFile(null);
     }
 
@@ -388,156 +407,121 @@ function AIAssistantPage() {
   }, {});
 
   return (
-    <div className="dashboard-layout">
-      <Sidebar />
-      
-      <div className="main-content">
-        <Header />
-        
-        <div className="page-content ai-workspace">
+    <div className="dashboard-layout"> <Sidebar /> <div className="main-content"> <Header /> <div className="page-content ai-workspace">
           
           {/* Top Tabs */}
-          <div className="ai-tabs-container">
-            <button 
+          <div className="ai-tabs-container"> <button 
               className={`ai-tab-btn ${activeTab === 'chat' ? 'active' : ''}`}
               onClick={() => setActiveTab('chat')}
             >
-              💬 AI Chat
-            </button>
-            <button 
+              <MessageSquare size={16} /> AI Chat
+            </button> <button 
               className={`ai-tab-btn ${activeTab === 'flashcards' ? 'active' : ''}`}
               onClick={() => setActiveTab('flashcards')}
             >
-              📇 Flashcard Generator
-            </button>
-          </div>
+              <ClipboardList size={16} /> Flashcard Generator
+            </button> </div>
 
           {activeTab === 'chat' && (
             <div className="ai-chat-layout">
+              {isMobileSidebarOpen && (
+                <button
+                  type="button"
+                  className="ai-sidebar-backdrop"
+                  aria-label="Close chat history"
+                  onClick={() => setIsMobileSidebarOpen(false)}
+                />
+              )}
               {/* Sidebar: Chat History */}
-              <div className={`ai-chat-sidebar ${isMobileSidebarOpen ? 'open' : ''}`}>
-                <div className="ai-chat-sidebar-mobile-header" style={{ display: 'none' }}>
-                  <button className="ai-chat-close-sidebar" onClick={() => setIsMobileSidebarOpen(false)}>×</button>
-                </div>
-                <button className="ai-new-chat-btn" onClick={() => { handleNewChat(); setIsMobileSidebarOpen(false); }}>
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+              <div id="ai-chat-history" className={`ai-chat-sidebar ${isMobileSidebarOpen ? 'open' : ''}`}> <div className="ai-chat-sidebar-mobile-header"> <span className="ai-chat-sidebar-mobile-title">Chat history</span> <button className="ai-chat-close-sidebar" aria-label="Close chat history" onClick={() => setIsMobileSidebarOpen(false)}><X size={18} aria-hidden="true" /></button> </div> <button className="ai-new-chat-btn" onClick={() => { handleNewChat(); setIsMobileSidebarOpen(false); }}> <Plus size={18} />
                   New Chat
-                </button>
-                
-                <div className="ai-chat-history-list">
+                </button> <div className="ai-chat-history-list">
                   {Object.keys(groupedSessions).map(group => (
-                    <div key={group} className="ai-chat-history-group">
-                      <div className="ai-history-label">{group}</div>
+                    <div key={group} className="ai-chat-history-group"> <div className="ai-history-label">{group}</div>
                       {groupedSessions[group].map(session => (
                         <div 
                           key={session.id} 
                           className={`ai-history-item-row ${activeSessionId === session.id ? 'active' : ''}`}
-                        >
-                          <button 
+                        > <button 
                             className="ai-history-item"
                             onClick={() => { handleSelectSession(session.id); setIsMobileSidebarOpen(false); }}
-                          >
-                            <svg className="ai-history-item-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
-                            <span className="ai-history-item-text">{session.title}</span>
-                          </button>
-                          <button 
+                          > <MessageSquare size={18} /> <span className="ai-history-item-text">{session.title}</span> </button> <button 
                             className="ai-history-del-btn" 
                             title="Delete this chat"
                             onClick={(e) => handleDeleteSession(session.id, e)}
                           >
-                            ✕
-                          </button>
-                        </div>
+                            <X size={16} />
+                          </button> </div>
                       ))}
                     </div>
                   ))}
-                </div>
-              </div>
+                  {Object.keys(groupedSessions).length === 0 && (
+                    <div className="ai-chat-history-empty">
+                      No conversations yet. Start a new chat to see it here.
+                    </div>
+                  )}
+                </div> </div>
 
               {/* Main Chat Area */}
-              <div className="ai-main-chat">
-                <div className="ai-chat-header-bar">
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                    <button className="ai-mobile-menu-btn" onClick={() => setIsMobileSidebarOpen(true)}>
-                      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
-                    </button>
-                    <span className="ai-chat-header-title">CampusMatrix AI Study Assistant</span>
-                  </div>
-                  <button 
+              <div className="ai-main-chat"> <div className="ai-chat-header-bar"> <div className="ai-chat-header-info"> <button className="ai-mobile-menu-btn" aria-label="Open chat history" aria-expanded={isMobileSidebarOpen} aria-controls="ai-chat-history" onClick={() => setIsMobileSidebarOpen(!isMobileSidebarOpen)}> <Menu size={18} /> </button> <span className="ai-chat-header-title">CampusMatrix AI Study Assistant</span> </div> <div className="ai-chat-header-actions"> <button
+                    type="button"
+                    className="ai-mobile-new-chat-btn"
+                    onClick={handleNewChat}
+                    title="New Chat"
+                    aria-label="Start a new chat"
+                  >
+                    <Plus size={16} /> <span className="ai-mobile-new-chat-label">New</span>
+                  </button> <button 
                     className="ai-clear-chat-btn" 
                     onClick={handleClearCurrentChat}
                     title="Delete and clear current chat"
                   >
-                    🗑️ Clear Chat
-                  </button>
-                </div>
-                
-                <div className="ai-chat-messages-full" ref={chatWindowRef}>
+                    <Trash2 size={16} /> Clear Chat
+                  </button> </div> </div> <div className="ai-chat-messages-full" ref={chatWindowRef}>
                   {chatMessages.map((msg, idx) => (
-                    <div key={idx} className={`ai-full-msg ${msg.role === 'user' ? 'msg-user-full' : 'msg-ai-full'}`}>
-                      <div className="ai-full-avatar">
-                        {msg.role === 'assistant' ? '🤖' : '👤'}
-                      </div>
-                      <div className="ai-full-bubble">
+                    <div key={idx} className={`ai-full-msg ${msg.role === 'user' ? 'msg-user-full' : 'msg-ai-full'}`}> <div className="ai-full-avatar">
+                        {msg.role === 'assistant' ? <Bot size={18} /> : <User size={16} />}
+                      </div> <div className="ai-full-bubble">
                         {msg.role === 'assistant' ? (
                           <MarkdownRenderer content={msg.content} />
                         ) : (
                           <span style={{ whiteSpace: 'pre-wrap' }}>{msg.content}</span>
                         )}
-                      </div>
-                    </div>
+                      </div> </div>
                   ))}
                   {isChatLoading && (
-                    <div className="ai-full-msg msg-ai-full">
-                      <div className="ai-full-avatar">🤖</div>
-                      <div className="ai-full-bubble" style={{ opacity: 0.6 }}>Thinking...</div>
-                    </div>
+                    <div className="ai-full-msg msg-ai-full"> <div className="ai-full-avatar"><Bot size={18} /></div> <div className="ai-full-bubble" style={{ opacity: 0.6 }}>Thinking...</div> </div>
                   )}
-                </div>
-
-                <div className="ai-chat-input-wrapper">
+                </div> <div className="ai-chat-input-wrapper">
                   {attachedFile && (
-                    <div className="ai-attachment-badge">
-                      <span>📄 {attachedFile.name} ({attachedFile.size})</span>
-                      <button 
+                    <div className="ai-attachment-badge"> <span><FileText size={16} /> {attachedFile.name} ({attachedFile.size})</span> <button 
                         type="button" 
                         className="ai-attachment-remove" 
                         onClick={() => setAttachedFile(null)}
                         title="Remove attached file"
                       >
-                        ✕
-                      </button>
-                    </div>
+                        <X size={16} />
+                      </button> </div>
                   )}
-                  <form className="ai-chat-bar-full" onSubmit={handleChatSubmit}>
-                    <input 
+                  <form className="ai-chat-bar-full" onSubmit={handleChatSubmit}> <input 
                       type="text" 
                       className="ai-chat-textarea-full"
-                      placeholder="Ask AI anything, or attach notes/files..."
+                      placeholder="Ask your AI study assistant anything..."
                       value={chatInput}
                       onChange={(e) => setChatInput(e.target.value)}
-                    />
-                    <div className="ai-chat-actions">
-                      <input 
+                    /> <div className="ai-chat-actions"> <input 
                         type="file" 
                         ref={fileInputRef} 
                         style={{ display: 'none' }} 
                         accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.md,.json,.csv,.js,.jsx,.py,.html,.css"
                         onChange={handleFileChange}
-                      />
-                      <button type="button" className="ai-upload-btn" onClick={handleFileUpload} title="Attach File / Notes">
-                        📎
-                      </button>
-                      <button type="submit" className="ai-send-btn" title="Send Message" disabled={isChatLoading}>
-                        {isChatLoading ? '⏳' : (
-                          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+                      /> <button type="button" className="ai-upload-btn" onClick={handleFileUpload} title="Attach File / Notes">
+                        <Paperclip size={18} aria-label="Attach file" />
+                      </button> <button type="submit" className="ai-send-btn" title="Send Message" disabled={isChatLoading}>
+                        {isChatLoading ? <Loader2 size={18} className="ai-spinner" aria-hidden="true" /> : (
+                          <Send size={18} />
                         )}
-                      </button>
-                    </div>
-                  </form>
-                </div>
-              </div>
-            </div>
+                      </button> </div> </form> </div> </div> </div>
           )}
 
           {activeTab === 'flashcards' && (
@@ -547,43 +531,30 @@ function AIAssistantPage() {
                 className="ai-panel"
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={handleFlashcardDrop}
-              >
-                <div className="ai-panel-header">
-                  <div>
-                    <h2 className="ai-panel-title">Paste Your Notes</h2>
-                    <p className="ai-panel-subtitle">Convert your lectures, PDFs, or book excerpts into structured study material.</p>
-                  </div>
-                  <div className="ai-flashcard-upload-wrap">
-                    <input
+              > <div className="ai-panel-header"> <div> <h2 className="ai-panel-title">Paste Your Notes</h2> <p className="ai-panel-subtitle">Convert your lectures, PDFs, or book excerpts into structured study material.</p> </div> <div className="ai-flashcard-upload-wrap"> <input
                       type="file"
                       ref={flashcardFileInputRef}
                       style={{ display: 'none' }}
                       accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.md,.json,.csv"
                       onChange={handleFlashcardFileChange}
-                    />
-                    <button
+                    /> <button
                       type="button"
                       className="ai-flashcard-upload-btn"
                       onClick={() => flashcardFileInputRef.current?.click()}
                       title="Upload PDF, Image, or Text file"
                     >
-                      📄 Upload PDF / File
-                    </button>
-                  </div>
-                </div>
+                      <FileText size={16} /> Upload PDF / File
+                    </button> </div> </div>
 
                 {flashcardFile && (
-                  <div className="ai-attachment-badge" style={{ marginBottom: '12px' }}>
-                    <span>📄 {flashcardFile.name} ({flashcardFile.size})</span>
-                    <button
+                  <div className="ai-attachment-badge" style={{ marginBottom: '12px' }}> <span><FileText size={16} /> {flashcardFile.name} ({flashcardFile.size})</span> <button
                       type="button"
                       className="ai-attachment-remove"
                       onClick={() => setFlashcardFile(null)}
                       title="Remove uploaded file"
                     >
-                      ✕
-                    </button>
-                  </div>
+                      <X size={16} />
+                    </button> </div>
                 )}
 
                 <textarea 
@@ -595,24 +566,12 @@ function AIAssistantPage() {
                   }
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                />
-                <button className="ai-generate-btn" onClick={handleGenerate} disabled={isGenerating}>
-                  {isGenerating ? "Generating..." : <><span>✨</span> Generate Flashcards</>}
-                </button>
-              </div>
+                /> <button className="ai-generate-btn" onClick={handleGenerate} disabled={isGenerating}>
+                  {isGenerating ? "Generating..." : <><span></span> Generate Flashcards</>}
+                </button> </div>
 
               {/* Right Panel: Output */}
-              <div className="ai-panel">
-                <div className="ai-panel-header">
-                  <div>
-                    <h2 className="ai-panel-title">AI-Generated Flashcards</h2>
-                  </div>
-                  <button className="ai-icon-btn" onClick={() => setIsShareModalOpen(true)} title="Share">
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
-                  </button>
-                </div>
-
-                <div className="ai-cards-container">
+              <div className="ai-panel"> <div className="ai-panel-header"> <div> <h2 className="ai-panel-title">AI-Generated Flashcards</h2> </div> <button className="ai-icon-btn" onClick={() => setIsShareModalOpen(true)} title="Share" aria-label="Share flashcards"> <Share2 size={18} /> </button> </div> <div className="ai-cards-container">
                   {generatedCards.length === 0 ? (
                     <div style={{ textAlign: 'center', color: '#B2BEC3', marginTop: '50px' }}>
                       Your generated flashcards will appear here.
@@ -620,36 +579,23 @@ function AIAssistantPage() {
                   ) : (
                     <>
                       {generatedCards.map((card, index) => (
-                        <div className="ai-gen-card" key={card.id}>
-                          <div className="ai-gen-card-label">QUESTION {String(index + 1).padStart(2, '0')}</div>
-                          <h3 className="ai-gen-card-text">{card.question || card.q}</h3>
-                        </div>
+                        <div className="ai-gen-card" key={card.id}> <div className="ai-gen-card-label">QUESTION {String(index + 1).padStart(2, '0')}</div> <h3 className="ai-gen-card-text">{card.question || card.q}</h3> </div>
                       ))}
                       
-                      <button className="ai-add-more-btn" onClick={handleAddMore}>
-                        <span style={{ fontSize: '1.5rem', fontWeight: '400' }}>+</span>
+                      <button className="ai-add-more-btn" onClick={handleAddMore}> <Sparkles size={20} aria-hidden="true" />
                         Click generate to create more cards
-                      </button>
-
-                      <button 
+                      </button> <button 
                         className="ai-save-btn"
                         onClick={handleSaveToFlashcards}
                         style={savedSuccess ? { background: '#52C41A' } : {}}
                       >
-                        {savedSuccess ? '✅ Saved to Smart Flashcards!' : '💾 Save to Smart Flashcards'}
-                      </button>
-                    </>
+                        {savedSuccess ? <><Check size={16} /> Saved to Smart Flashcards!</> : <><Save size={16} /> Save to Smart Flashcards</>}
+                      </button> </>
                   )}
-                </div>
-              </div>
-            </div>
+                </div> </div> </div>
           )}
 
-        </div>
-      </div>
-
-      <ShareModal isOpen={isShareModalOpen} onClose={() => setIsShareModalOpen(false)} />
-    </div>
+        </div> </div> <ShareModal isOpen={isShareModalOpen} onClose={() => setIsShareModalOpen(false)} /> </div>
   );
 }
 

@@ -78,11 +78,6 @@
 .ec-buttons { display: flex; gap: 12px; }
 .ec-btn-edit { background: #E6FFEC; color: #52C41A; border: none; padding: 8px 24px; border-radius: 6px; font-weight: 600; cursor: pointer; }
 .ec-btn-delete { background: #FFF1F0; color: #FF4D4F; border: none; padding: 8px 24px; border-radius: 6px; font-weight: 600; cursor: pointer; }
-.ec-placeholder-img { width: 140px; height: 70px; border-radius: 8px; }
-.bg-red { background: linear-gradient(135deg, #4A00E0, #8E2DE2); }
-.bg-yellow { background: linear-gradient(135deg, #11998e, #38ef7d); }
-.bg-green { background: linear-gradient(135deg, #0f2027, #203a43); }
-.bg-gray { background: linear-gradient(135deg, #bdc3c7, #2c3e50); }
 
 /* --- FAB BUTTON --- */
 .ec-fab-container { display: flex; justify-content: flex-end; margin: 20px 0; }
@@ -179,13 +174,16 @@
   .ec-workspace { padding: 15px !important; }
   .ec-page-breadcrumb { flex-wrap: wrap !important; }
   .ec-card { flex-direction: column !important; gap: 20px !important; }
-  .ec-card-right { align-items: flex-start !important; gap: 15px !important; }
-  .ec-actions-row { flex-direction: column !important; align-items: flex-start !important; gap: 15px !important; }
-  .ec-placeholder-img { width: 100% !important; height: 120px !important; }
+  .ec-card-right { align-items: flex-start !important; gap: 15px !important; width: 100% !important; }
+  .ec-actions-row { flex-direction: row !important; align-items: center !important; justify-content: space-between !important; gap: 15px !important; width: 100% !important; }
+  .ec-buttons { width: 100% !important; }
+  .ec-btn-edit, .ec-btn-delete { flex: 1 !important; padding: 9px 12px !important; }
   .ec-bottom-cards { grid-template-columns: 1fr !important; }
   .ec-form-row { flex-direction: column !important; }
   .ec-priority-group { flex-direction: column !important; }
   .ec-modal { width: 90% !important; max-width: 400px !important; }
+  .ec-delete-modal { width: 90% !important; max-width: 350px !important; }
+  .ec-delete-actions { flex-wrap: wrap; }
 }
 
 /* --- DARK MODE --- */

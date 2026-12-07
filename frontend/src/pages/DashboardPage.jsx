@@ -1,4 +1,5 @@
-import React from 'react';
+﻿import React from 'react';
+import { Wrench } from 'lucide-react';
 import Sidebar from '../components/layout/Sidebar';
 import Header from '../components/layout/Header';
 import WelcomeBanner from '../components/dashboard/WelcomeBanner';
@@ -18,7 +19,7 @@ function DashboardPage() {
   if (isMaintenanceMode) {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100vh', backgroundColor: '#FFF6EC', fontFamily: 'Inter, sans-serif' }}>
-        <h1 style={{ fontSize: '60px', margin: '0 0 20px 0' }}>🛠️</h1>
+        <h1 style={{ margin: '0 0 20px 0', color: '#FF7043' }}><Wrench size={60} aria-hidden="true" /></h1>
         <h2 style={{ color: '#1A1A1A', marginBottom: '15px', fontSize: '28px', fontWeight: '800' }}>System Maintenance Break</h2>
         <p style={{ color: '#666', textAlign: 'center', maxWidth: '450px', lineHeight: '1.6', fontSize: '15px' }}>
           CampusMatrix is currently undergoing scheduled maintenance to improve your experience. Please check back later.

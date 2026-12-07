@@ -1,9 +1,10 @@
-import bcrypt from 'bcryptjs';
+﻿import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
 import crypto from 'crypto';
 import { sendEmail, getPasswordResetTemplate } from '../utils/sendEmail.js';
 import { logSystemEvent } from '../utils/systemLog.js';
+import Notification from '../models/Notification.js';
 
 // Register User
 
@@ -18,7 +19,19 @@ export const registerUser = async (req, res) => {
       });
     }
 
-    const existingUser = await User.findOne({ email });
+    // SECURITY: the public register endpoint is for students only. Admin
+    // accounts must be provisioned by an existing administrator or by running
+    // the seed script (backend/src/scripts/seedAdmin.js). Never trust a role
+    // supplied by the client.
+    if (role && String(role).trim().toLowerCase() === 'admin') {
+      return res.status(403).json({
+        success: false,
+        message: 'Admin accounts cannot be self-registered. Please contact your system administrator.'
+      });
+    }
+
+    const normalizedEmail = String(email).trim().toLowerCase();
+    const existingUser = await User.findOne({ email: normalizedEmail });
 
     if (existingUser) {
       return res.status(409).json({
@@ -31,16 +44,16 @@ export const registerUser = async (req, res) => {
     const hashedPassword = await bcrypt.hash(password, salt);
 
     const user = await User.create({
-      fullName,
-      email,
+      fullName: String(fullName).trim(),
+      email: normalizedEmail,
       password: hashedPassword,
       degree,
-      role: role === 'Admin' ? 'Admin' : 'Student'
+      role: 'Student'
     });
 
     await logSystemEvent({
       type: 'success',
-      title: user.role === 'Admin' ? 'New admin registered' : 'New student registered',
+      title: 'New student registered',
       message: `${user.fullName} (${user.email})`,
       createdBy: user._id
     });
@@ -79,7 +92,8 @@ export const loginUser = async (req, res) => {
       });
     }
 
-    const user = await User.findOne({ email });
+    const normalizedEmail = String(email).trim().toLowerCase();
+    const user = await User.findOne({ email: normalizedEmail });
 
     if (!user) {
       return res.status(401).json({
@@ -121,6 +135,23 @@ export const loginUser = async (req, res) => {
         success: false,
         message: 'Access denied. This portal is for administrators only.'
       });
+    }
+
+    // Admin approval must be enforced regardless of whether a portal was supplied,
+    // otherwise a pending admin could mint a token by omitting `portal`.
+    if (user.role === 'Admin') {
+      if (user.adminApprovalStatus === 'pending') {
+        return res.status(403).json({
+          success: false,
+          message: 'Your admin account is pending Super Admin approval.'
+        });
+      }
+      if (user.adminApprovalStatus === 'rejected') {
+        return res.status(403).json({
+          success: false,
+          message: 'Your admin account request was rejected. Please contact the Super Admin.'
+        });
+      }
     }
 
     const expiresIn = rememberMe ? '30d' : process.env.JWT_EXPIRE || '7d';
@@ -206,12 +237,16 @@ export const forgotPassword = async (req, res) => {
       });
     }
 
-    const user = await User.findOne({ email });
+    const normalizedEmail = String(email).trim().toLowerCase();
+    const user = await User.findOne({ email: normalizedEmail });
+
+    const isProduction = process.env.NODE_ENV === 'production';
 
     if (!user) {
-      return res.status(404).json({
-        success: false,
-        message: 'User not found with this email'
+      // Do not reveal whether an account exists (prevents account enumeration).
+      return res.status(200).json({
+        success: true,
+        message: 'If an account exists with that email, a password reset link has been sent.'
       });
     }
 
@@ -248,12 +283,18 @@ export const forgotPassword = async (req, res) => {
       console.warn('Email dispatch warning (SMTP might not be configured):', err.message);
     }
 
-    res.status(200).json({
+    const responsePayload = {
       success: true,
-      message: 'Password reset link sent to your email',
-      resetUrl,
-      devResetToken: resetToken
-    });
+      message: 'If an account exists with that email, a password reset link has been sent.'
+    };
+
+    // Only expose the reset link/token outside production (local development convenience).
+    if (!isProduction) {
+      responsePayload.resetUrl = resetUrl;
+      responsePayload.devResetToken = resetToken;
+    }
+
+    res.status(200).json(responsePayload);
   } catch (error) {
     console.error('FORGOT PASSWORD ERROR:', error);
 
@@ -354,5 +395,75 @@ export const changePassword = async (req, res) => {
       success: false,
       message: 'Server error'
     });
+  }
+};
+
+
+
+// Admin registration request (requires Super Admin approval)
+export const registerAdminRequest = async (req, res) => {
+  try {
+    const { fullName, email, password } = req.body;
+
+    if (!fullName || !email || !password) {
+      return res.status(400).json({ success: false, message: 'fullName, email and password are required' });
+    }
+
+    const existingUser = await User.findOne({ email: String(email).toLowerCase().trim() });
+    if (existingUser) {
+      return res.status(409).json({ success: false, message: 'User already exists with this email' });
+    }
+
+    const salt = await bcrypt.genSalt(10);
+    const hashedPassword = await bcrypt.hash(password, salt);
+
+    const admin = await User.create({
+      fullName: String(fullName).trim(),
+      email: String(email).toLowerCase().trim(),
+      password: hashedPassword,
+      role: 'Admin',
+      status: 'Active',
+      isSuperAdmin: false,
+      adminApprovalStatus: 'pending'
+    });
+
+    let superAdmins = await User.find({ role: 'Admin', isSuperAdmin: true, status: 'Active' }).select('_id fullName email');
+    // Fallback for legacy DBs where super admin flag wasn't set
+    if (superAdmins.length === 0) {
+      const adminEmail = (process.env.ADMIN_EMAIL || '').toLowerCase().trim();
+      const fallbackFilter = { role: 'Admin', status: 'Active', adminApprovalStatus: 'approved' };
+      if (adminEmail) fallbackFilter.email = adminEmail;
+      superAdmins = await User.find(fallbackFilter).select('_id fullName email');
+    }
+    // Final fallback: notify any active approved admin
+    if (superAdmins.length === 0) {
+      superAdmins = await User.find({ role: 'Admin', status: 'Active', adminApprovalStatus: 'approved' }).select('_id fullName email');
+    }
+    if (superAdmins.length > 0) {
+      await Notification.insertMany(superAdmins.map(sa => ({
+        title: 'New admin access request',
+        desc: `${admin.fullName} (${admin.email}) requested admin access. Review and approve or reject this request.`,
+        time: 'Just now',
+        type: 'Alert',
+        read: false,
+        userId: sa._id,
+        meta: { kind: 'admin-request', adminId: admin._id.toString(), email: admin.email, name: admin.fullName }
+      }))).catch(() => {});
+    }
+
+    await logSystemEvent({
+      type: 'warning',
+      title: 'Admin access requested',
+      message: `${admin.fullName} (${admin.email}) requested admin access (pending approval)`,
+      createdBy: admin._id
+    });
+
+    res.status(201).json({
+      success: true,
+      message: 'Admin request submitted. A Super Admin must approve your account before you can sign in.'
+    });
+  } catch (error) {
+    console.error('ADMIN REGISTER REQUEST ERROR:', error);
+    res.status(500).json({ success: false, message: 'Server error' });
   }
 };

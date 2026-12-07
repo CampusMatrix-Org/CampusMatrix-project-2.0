@@ -195,55 +195,75 @@
   color: #888;
   margin-top: 4px;
 }
+.timer-task-select,
+.timer-task-input {
+  width: 100%;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid #EAEAEA;
+  font-size: 0.95rem;
+  background: #FFF;
+  color: #1A1A1A;
+}
+.timer-task-input {
+  margin-bottom: 15px;
+}
+.timer-task-select:focus,
+.timer-task-input:focus {
+  outline: none;
+  border-color: #FF7043;
+}
+.timer-empty-task-msg {
+  color: #888;
+  font-size: 0.9rem;
+  margin: 0;
+}
 
 
 .timer-stats-footer {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
   background: #FFF;
-  padding: 20px 10px;
+  padding: 16px;
   border-radius: 20px;
   border: 1.5px solid #F0F0F0;
   margin: 0 auto; 
-  width: 100%;
   max-width: 600px;
   box-shadow: 0 10px 30px rgba(0,0,0,0.05);
 }
-.stat-box {
+.timer-stats-footer .stat-box {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  padding: 2px 12px;
-  text-align: center;
-  border-right: 1px solid #F2F2F2;
-}
-.stat-box:last-child { border-right: none; }
-.stat-title {
-  display: block;
-  font-size: 0.72rem;
-  font-weight: 800;
-  color: #9AA0A6;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  line-height: 1.3;
-  white-space: nowrap;
-}
-.stat-value {
-  display: inline-flex;
-  align-items: baseline;
   justify-content: center;
   gap: 5px;
-  font-size: 1.5rem;
+  min-width: 0;
+  padding: 12px 8px;
+  background: #FAFAFA;
+  border: 1px solid #F0F0F0;
+  border-radius: 14px;
+  text-align: center;
+}
+.timer-stats-footer .stat-title {
+  display: block;
+  margin: 0;
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #9A9A9A;
+  letter-spacing: 0.06em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+.timer-stats-footer .stat-value {
+  margin: 0;
+  font-size: 1.15rem;
   font-weight: 800;
   color: #1A1A1A;
-  line-height: 1.1;
-}
-.stat-unit {
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: #9AA0A6;
+  line-height: 1.2;
+  white-space: nowrap;
+  background: none !important;
+  -webkit-text-fill-color: currentColor;
 }
 
 
@@ -264,6 +284,25 @@
   align-items: center;
 }
 .settings-modal-header h3 { margin: 0; font-size: 1.2rem; color: #1A1A1A; }
+.settings-modal-header .close-btn {
+  width: 34px;
+  height: 34px;
+  border: none;
+  background: transparent;
+  color: #666;
+  border-radius: 8px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2rem;
+  line-height: 1;
+  transition: background 0.2s, color 0.2s;
+}
+.settings-modal-header .close-btn:hover {
+  background: #F0F0F0;
+  color: #1A1A1A;
+}
 .settings-modal-body { padding: 25px; }
 
 .settings-group { margin-bottom: 25px; }
@@ -319,16 +358,55 @@ body.dark-mode .icon-btn:hover { background: #33211b; border-color: #FF7043; col
 body.dark-mode .start-btn.pause { background: #2A2A2A; color: #FFF; }
 
 body.dark-mode .timer-task-label { background: #1E1E1E; border-color: #333; color: #E0E0E0; }
+body.dark-mode .timer-task-select,
+body.dark-mode .timer-task-input {
+  background: #121212;
+  border-color: #333;
+  color: #FFF;
+}
+body.dark-mode .timer-task-select option {
+  background: #1E1E1E;
+  color: #FFF;
+}
+body.dark-mode .timer-empty-task-msg { color: #A0A0A0; }
+body.dark-mode .time-status { color: #B0B0B0; }
+body.dark-mode .task-session { color: #B0B0B0; }
 body.dark-mode .timer-stats-footer { background: #121212; border-color: #2A2A2A; box-shadow: none; }
-body.dark-mode .stat-box { border-right-color: #2A2A2A; }
-body.dark-mode .stat-value { color: #FFF; }
+body.dark-mode .timer-stats-footer .stat-box { background: #1E1E1E; border-color: #2A2A2A; }
+body.dark-mode .timer-stats-footer .stat-title {
+  color: #9AA0AB;
+  -webkit-text-fill-color: #9AA0AB;
+}
+/* premium.css paints .stat-value with a clipped gradient and transparent text
+   fill in dark mode. This page uses the same class for the footer stats, so the
+   numbers were invisible. Reset the gradient + fill so they stay readable. */
+body.dark-mode .timer-stats-footer .stat-value {
+  color: #FFF;
+  background: none !important;
+  background-image: none !important;
+  -webkit-background-clip: border-box !important;
+  background-clip: border-box !important;
+  -webkit-text-fill-color: #FFF !important;
+}
 body.dark-mode .timer-workspace::-webkit-scrollbar-thumb { background-color: #333; }
+body.dark-mode .timer-completion-banner {
+  background: rgba(0, 184, 148, 0.12);
+  border-color: rgba(0, 184, 148, 0.35);
+  color: #7DDFC3;
+}
 
 body.dark-mode .settings-modal-box { background: #1E1E1E; border-color: #2A2A2A; }
 body.dark-mode .settings-modal-header { border-color: #333; }
 body.dark-mode .settings-modal-header h3, body.dark-mode .toggle-row h4 { color: #FFF; }
+body.dark-mode .settings-modal-header .close-btn { color: #A0A0A0; }
+body.dark-mode .settings-modal-header .close-btn:hover { background: #2A2A2A; color: #FFF; }
+body.dark-mode .settings-group-label { color: #B0B0B0; }
+body.dark-mode .d-input label { color: #C6C9D0; }
+body.dark-mode .toggle-row p { color: #A0A0A0; }
 body.dark-mode .d-input input { background: #121212; border-color: #333; color: #FFF; }
 body.dark-mode .settings-modal-footer { background: #121212; border-color: #333; }
+body.dark-mode .btn-cancel { background: transparent; border-color: #3A3B42; color: #C6C9D0; }
+body.dark-mode .btn-cancel:hover { background: #2A2A2A; color: #FFF; }
 
 /* --- Mobile Responsiveness --- */
 @media (max-width: 768px) {
@@ -354,20 +432,21 @@ body.dark-mode .settings-modal-footer { background: #121212; border-color: #333;
     font-size: 3.5rem !important;
   }
   .timer-stats-footer {
-    grid-template-columns: 1fr !important;
-    gap: 14px !important;
-    padding: 20px !important;
+    grid-template-columns: repeat(3, 1fr) !important;
+    gap: 8px !important;
+    padding: 12px !important;
   }
-  .stat-box {
-    border-right: none !important;
-    border-bottom: 1px solid #F2F2F2;
-    padding-bottom: 14px;
+  .timer-stats-footer .stat-box {
+    padding: 10px 5px !important;
+    border-radius: 12px !important;
   }
-  .stat-box:last-child {
-    border-bottom: none;
-    padding-bottom: 0;
+  .timer-stats-footer .stat-title {
+    font-size: 0.58rem !important;
+    letter-spacing: 0.02em !important;
   }
-  body.dark-mode .stat-box { border-bottom-color: #2A2A2A; }
+  .timer-stats-footer .stat-value {
+    font-size: 0.95rem !important;
+  }
 }
 
 .timer-completion-banner {

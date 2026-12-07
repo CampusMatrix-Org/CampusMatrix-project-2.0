@@ -1,4 +1,4 @@
-import mongoose from 'mongoose';
+﻿import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
 import dotenv from 'dotenv';
 import path from 'path';
@@ -15,12 +15,12 @@ const seedAdmin = async () => {
   try {
     const mongoUri = process.env.MONGO_URI;
     if (!mongoUri) {
-      console.error('❌ MONGO_URI is not defined in environment variables.');
+      console.error('MONGO_URI is not defined in environment variables.');
       process.exit(1);
     }
 
     await mongoose.connect(mongoUri);
-    console.log(' Connected to MongoDB for admin seeding...');
+    console.log('Connected to MongoDB for admin seeding...');
 
     const adminEmail = process.env.ADMIN_EMAIL || 'admin@campusmatrix.com';
     const adminPassword = process.env.ADMIN_PASSWORD || 'Admin@123456';
@@ -33,34 +33,43 @@ const seedAdmin = async () => {
 
     if (admin) {
       admin.role = 'Admin';
+      admin.isSuperAdmin = true;
+      admin.adminApprovalStatus = 'approved';
+      admin.adminApprovedAt = new Date();
       admin.status = 'Active';
       admin.fullName = adminFullName;
       admin.password = hashedPassword;
       await admin.save();
-      console.log(` Existing user updated to Admin role successfully!`);
+      console.log('Existing user updated to Super Admin successfully!');
     } else {
       admin = await User.create({
         fullName: adminFullName,
         email: adminEmail,
         password: hashedPassword,
         role: 'Admin',
+        isSuperAdmin: true,
+        adminApprovalStatus: 'approved',
+        adminApprovedAt: new Date(),
         status: 'Active',
-        bio: 'CampusMatrix System Administrator'
+        bio: 'CampusMatrix Super Administrator'
       });
-      console.log(` New Admin account created successfully!`);
+      console.log('New Super Admin account created successfully!');
     }
 
     console.log('-------------------------------------------');
-    console.log(` Email:    ${adminEmail}`);
-    console.log(` Password: ${adminPassword}`);
-    console.log(` Role:     ${admin.role}`);
+    console.log(`Email:      ${adminEmail}`);
+    console.log(`Password:   ${adminPassword}`);
+    console.log(`Role:       ${admin.role}`);
+    console.log(`SuperAdmin: ${admin.isSuperAdmin ? 'YES' : 'NO'}`);
+    console.log(`Approved:   ${admin.adminApprovalStatus}`);
     console.log('-------------------------------------------');
+    console.log('Use these credentials to sign in at /admin/login');
 
     await mongoose.disconnect();
-    console.log(' Disconnected from MongoDB.');
+    console.log('Disconnected from MongoDB.');
     process.exit(0);
   } catch (error) {
-    console.error('❌ Error seeding Admin user:', error);
+    console.error('Error seeding Admin user:', error);
     process.exit(1);
   }
 };

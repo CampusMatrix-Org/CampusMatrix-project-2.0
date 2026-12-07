@@ -276,7 +276,7 @@
 .share-subtitle { color: #636E72; font-size: 0.9rem; margin-bottom: 25px; }
 
 .social-icons { display: flex; justify-content: space-between; margin-bottom: 30px; }
-.social-icon-wrapper { display: flex; flex-direction: column; align-items: center; gap: 8px; cursor: pointer; }
+.social-icon-wrapper { display: flex; flex-direction: column; align-items: center; gap: 8px; cursor: pointer; text-decoration: none; color: inherit; }
 .social-circle { width: 50px; height: 50px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; background: #FAFAFA; border: 1.5px solid #F0F0F0; transition: all 0.2s; color: #1A1A1A; }
 .social-icon-wrapper:hover .social-circle { background: #FFF0EB; border-color: #FF7043; color: #FF7043; transform: translateY(-3px); }
 .social-label { font-size: 0.75rem; font-weight: 600; color: #636E72; }
@@ -738,14 +738,21 @@ body.dark-mode .ai-md-table tbody tr:hover {
   background: white;
 }
 
-.ai-chat-textarea-full {
+#root .ai-chat-bar-full input.ai-chat-textarea-full,
+#root .ai-chat-bar-full input.ai-chat-textarea-full:focus,
+#root .ai-chat-bar-full input.ai-chat-textarea-full:focus-visible {
   flex: 1;
-  border: none;
-  background: transparent;
-  outline: none;
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  outline: none !important;
+  box-shadow: none !important;
+  appearance: none;
+  -webkit-appearance: none;
   font-family: inherit;
   font-size: 1.05rem;
-  color: #1A1A1A;
+  color: #1A1A1A !important;
   resize: none;
   min-height: 24px;
   max-height: 200px;
@@ -1106,3 +1113,434 @@ body.dark-mode .ai-md-table tbody tr:hover {
   color: white;
 }
 
+
+.ai-spinner { animation: ai-spin 0.9s linear infinite; }
+@keyframes ai-spin { to { transform: rotate(360deg); } }
+
+/* --------------------------------------------------------------------------
+   Phone chat layout
+   Keeps the composer pinned inside a viewport-sized card and turns the chat
+   history into a proper slide-over drawer with a tap-away backdrop.
+   -------------------------------------------------------------------------- */
+.ai-sidebar-backdrop {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .ai-workspace {
+    height: auto !important;
+    min-height: 0 !important;
+    gap: 12px !important;
+  }
+
+  .ai-tabs-container {
+    gap: 6px !important;
+    margin-bottom: 12px !important;
+    padding: 4px !important;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .ai-tabs-container::-webkit-scrollbar {
+    display: none;
+  }
+
+  .ai-tab-btn {
+    flex: 1 1 0;
+    min-width: 0;
+    justify-content: center;
+    padding: 9px 6px !important;
+    font-size: 0.88rem !important;
+    white-space: nowrap;
+  }
+
+  .ai-tab-btn.active::after {
+    bottom: -6px;
+  }
+
+  .ai-chat-layout {
+    position: relative;
+    flex: 0 0 auto;
+    height: calc(100dvh - 185px);
+    min-height: 380px;
+    border-radius: 18px;
+  }
+
+  .ai-chat-sidebar {
+    left: 0;
+    width: min(300px, 84vw);
+    transform: translateX(-105%);
+    transition: transform 0.28s ease;
+    box-shadow: 8px 0 30px rgba(0, 0, 0, 0.18);
+  }
+
+  .ai-chat-sidebar.open {
+    left: 0;
+    transform: translateX(0);
+  }
+
+  .ai-sidebar-backdrop {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 999;
+    border: none;
+    padding: 0;
+    background: rgba(20, 20, 20, 0.38);
+    cursor: pointer;
+  }
+
+  .ai-chat-header-bar {
+    flex: 0 0 auto;
+    gap: 8px;
+    padding: 9px 12px;
+  }
+
+  /* Let the long assistant title truncate instead of pushing Clear Chat out. */
+  .ai-chat-header-bar > div:first-child {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .ai-chat-header-title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 0.92rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .ai-mobile-menu-btn {
+    flex-shrink: 0;
+    padding: 4px !important;
+  }
+
+  .ai-clear-chat-btn {
+    flex-shrink: 0;
+    gap: 4px;
+    padding: 6px 9px;
+    font-size: 0.74rem;
+  }
+
+  .ai-chat-messages-full {
+    min-height: 0;
+    gap: 18px;
+    padding: 14px 12px !important;
+  }
+
+  .ai-full-msg {
+    gap: 9px;
+  }
+
+  .ai-full-avatar {
+    width: 32px;
+    height: 32px;
+    font-size: 1rem;
+  }
+
+  .ai-full-bubble {
+    font-size: 0.94rem;
+    line-height: 1.58;
+  }
+
+  .msg-user-full .ai-full-bubble {
+    padding: 11px 14px;
+    border-radius: 16px 4px 16px 16px;
+  }
+
+  .ai-md-table {
+    min-width: 360px;
+  }
+
+  .ai-chat-input-wrapper {
+    flex: 0 0 auto;
+    padding: 10px 12px calc(12px + env(safe-area-inset-bottom)) !important;
+  }
+
+  .ai-attachment-badge {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    font-size: 0.78rem;
+  }
+
+  .ai-chat-bar-full {
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 8px 7px 15px;
+    border-radius: 18px !important;
+  }
+
+  .ai-chat-textarea-full {
+    flex: 1 1 auto !important;
+    width: auto !important;
+    min-width: 0;
+    font-size: 0.92rem;
+  }
+
+  .ai-chat-actions {
+    flex: 0 0 auto;
+    width: auto !important;
+    gap: 6px;
+  }
+
+  .ai-upload-btn,
+  .ai-send-btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  .ai-split-panels {
+    gap: 12px !important;
+  }
+
+  .ai-panel {
+    padding: 16px !important;
+    border-radius: 18px;
+  }
+
+  .ai-panel-header {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .ai-panel-title {
+    font-size: 1.15rem;
+  }
+
+  .ai-panel-subtitle {
+    font-size: 0.82rem;
+  }
+
+  .ai-flashcard-upload-wrap {
+    margin-left: 0;
+  }
+
+  .ai-flashcard-upload-btn {
+    padding: 7px 10px;
+    font-size: 0.78rem;
+  }
+
+  .ai-textarea {
+    min-height: 120px !important;
+  }
+
+  .ai-cards-container {
+    max-height: none !important;
+  }
+}
+
+@media (max-width: 380px) {
+  .ai-chat-layout {
+    height: calc(100dvh - 178px);
+    min-height: 340px;
+  }
+
+  .ai-chat-header-title {
+    font-size: 0.84rem;
+  }
+
+  /* Icon-only clear button keeps the header readable on narrow phones. */
+  .ai-clear-chat-btn {
+    gap: 0;
+    padding: 8px;
+    font-size: 0;
+  }
+
+  .ai-clear-chat-btn svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Chat header helpers + authoritative phone layout
+   The mobile rules that follow intentionally come last so they win over the
+   earlier, duplicated breakpoints in this file.
+   -------------------------------------------------------------------------- */
+.ai-chat-header-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ai-chat-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.ai-mobile-new-chat-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  background: #FFF0EB;
+  color: #FF7043;
+  border: 1px solid #FFD8CC;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.ai-mobile-new-chat-btn:hover {
+  background: #FF7043;
+  border-color: #FF7043;
+  color: #FFFFFF;
+}
+
+.ai-chat-sidebar-mobile-header {
+  display: none;
+}
+
+.ai-chat-history-empty {
+  margin: 12px 10px;
+  padding: 16px 12px;
+  border: 1.5px dashed #E5E5E5;
+  border-radius: 12px;
+  color: #9A9A9A;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.dark-mode .ai-chat-history-empty {
+  border-color: #333333;
+  color: #8F8F8F;
+}
+
+.dark-mode .ai-mobile-new-chat-btn {
+  background: rgba(255, 112, 67, 0.15);
+  border-color: rgba(255, 112, 67, 0.4);
+  color: #FF8A65;
+}
+
+@media (max-width: 768px) {
+  /* A flex child defaults to min-width:auto, which let the chat column keep
+     its intrinsic width and get clipped by the card's overflow:hidden. */
+  .ai-chat-layout,
+  .ai-main-chat,
+  .ai-chat-header-bar,
+  .ai-chat-header-info,
+  .ai-chat-messages-full,
+  .ai-chat-input-wrapper,
+  .ai-chat-bar-full,
+  .ai-chat-sidebar {
+    min-width: 0;
+  }
+
+  .ai-main-chat {
+    width: 100%;
+    overflow: hidden;
+  }
+
+  .ai-chat-header-bar {
+    flex-wrap: nowrap;
+    align-items: center;
+  }
+
+  .ai-chat-header-info {
+    flex: 1 1 auto;
+    overflow: hidden;
+  }
+
+  .ai-chat-header-title {
+    flex: 1 1 auto;
+  }
+
+  .ai-chat-header-actions {
+    gap: 4px;
+  }
+
+  .ai-mobile-new-chat-btn {
+    display: inline-flex;
+    flex-shrink: 0;
+    padding: 6px 8px;
+  }
+
+  .ai-mobile-new-chat-label {
+    display: none;
+  }
+
+  /* The history drawer lives inside the chat card, so keep it exactly the
+     card's height and let the list itself scroll. */
+  .ai-chat-sidebar {
+    display: flex;
+    max-height: 100%;
+    overflow: hidden;
+  }
+
+  .ai-chat-sidebar-mobile-header {
+    display: flex !important;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex: 0 0 auto;
+    padding: 4px 14px 12px 20px;
+  }
+
+  .ai-chat-sidebar-mobile-title {
+    font-size: 0.95rem;
+    font-weight: 800;
+    color: #1A1A1A;
+  }
+
+  .dark-mode .ai-chat-sidebar-mobile-title {
+    color: #E5E7EB;
+  }
+
+  .ai-chat-close-sidebar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: #6B7280;
+    cursor: pointer;
+  }
+
+  .ai-chat-close-sidebar:hover {
+    background: #EFEFEF;
+    color: #FF7043;
+  }
+
+  .dark-mode .ai-chat-close-sidebar:hover {
+    background: #2D2D2D;
+  }
+
+  .ai-chat-history-list {
+    min-height: 0;
+  }
+}
+
+@media (max-width: 380px) {
+  .ai-clear-chat-btn {
+    gap: 0;
+    padding: 8px;
+    font-size: 0;
+  }
+
+  .ai-clear-chat-btn svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .ai-chat-header-info {
+    gap: 6px;
+  }
+
+  .ai-chat-header-title {
+    font-size: 0.82rem;
+  }
+}

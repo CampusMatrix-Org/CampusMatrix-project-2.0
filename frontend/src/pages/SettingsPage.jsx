@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
+import { Globe, Mail, Monitor, Check, ChevronDown } from 'lucide-react';
 import Sidebar from '../components/layout/Sidebar';
 import Header from '../components/layout/Header';
 import { useSettings } from '../context/SettingsContext';
@@ -7,7 +8,6 @@ import './DashboardPage.css'; // global layout
 
 function SettingsPage() {
   const { 
-    isDarkMode, setIsDarkMode, 
     language, setLanguage, 
     emailNotifs, setEmailNotifs, 
     desktopAlerts, desktopPermission,
@@ -17,6 +17,26 @@ function SettingsPage() {
 
   const [isLangModalOpen, setIsLangModalOpen] = useState(false);
   const [tempLang, setTempLang] = useState(language);
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [saveError, setSaveError] = useState('');
+
+  const handleSave = async () => {
+    setSaving(true);
+    setSaved(false);
+    setSaveError('');
+    try {
+      const ok = await saveSettings();
+      if (ok) {
+        setSaved(true);
+        setTimeout(() => setSaved(false), 2500);
+      } else {
+        setSaveError('Could not save your preferences to the server. Please try again.');
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
 
   // Map language codes to display names
   const langNames = { en: "English (US)", si: "සිංහල (Sinhala)", ta: "தமிழ் (Tamil)" };
@@ -41,35 +61,23 @@ function SettingsPage() {
               <p>{t('sysDesc')}</p>
             </div>
 
-            {/* Appearance Section */}
+                        {/* Appearance Section */}
             <div className="settings-section">
               <h3>{t('appearance')}</h3>
-              
-              <div className="setting-row">
-                <div className="setting-info">
-                  <div className="setting-icon">🌙</div>
-                  <div className="setting-text">
-                    <h4>{t('darkMode')}</h4>
-                    <p>{t('darkDesc')}</p>
-                  </div>
-                </div>
-                <div className={`toggle-switch ${isDarkMode ? 'active' : ''}`} onClick={() => setIsDarkMode(!isDarkMode)}>
-                  <div className="toggle-knob"></div>
-                </div>
-              </div>
 
               <div className="setting-row">
                 <div className="setting-info">
-                  <div className="setting-icon">🌐</div>
+                  <div className="setting-icon"><Globe size={20} aria-hidden="true" /></div>
                   <div className="setting-text">
                     <h4>{t('primaryLang')}</h4>
                     <p>{t('langDesc')}</p>
                   </div>
                 </div>
                 <button className="lang-selector-btn" onClick={() => setIsLangModalOpen(true)}>
-                  {langNames[language]} <span>▼</span>
+                  {langNames[language]} <ChevronDown size={16} aria-hidden="true" />
                 </button>
               </div>
+              <p style={{ marginTop: 10, fontSize: '0.82rem', color: '#888' }}>Theme (Dark/Light) can be switched from the top bar.</p>
             </div>
 
             {/* Notifications Section */}
@@ -78,7 +86,7 @@ function SettingsPage() {
               
               <div className="setting-row">
                 <div className="setting-info">
-                  <div className="setting-icon">✉️</div>
+                  <div className="setting-icon"><Mail size={20} aria-hidden="true" /></div>
                   <div className="setting-text">
                     <h4>{t('emailNotifs')}</h4>
                     <p>{t('emailDesc')}</p>
@@ -91,7 +99,7 @@ function SettingsPage() {
 
               <div className="setting-row">
                 <div className="setting-info">
-                  <div className="setting-icon">💻</div>
+                  <div className="setting-icon"><Monitor size={20} aria-hidden="true" /></div>
                   <div className="setting-text">
                     <h4>{t('desktopAlerts')}</h4>
                     <p>{t('desktopDesc')}</p>
@@ -124,9 +132,17 @@ function SettingsPage() {
               </div>
             </div>
 
+            {saveError && (
+              <p style={{ margin: '0 0 12px', color: '#D63031', fontSize: '0.88rem', fontWeight: 600 }}>
+                {saveError}
+              </p>
+            )}
+
             <div className="settings-actions">
               <button className="btn-reset" onClick={resetToDefaults}>{t('reset')}</button>
-              <button className="btn-save" onClick={saveSettings}>{t('save')}</button>
+              <button className="btn-save" onClick={handleSave} disabled={saving}>
+                {saved ? <> <Check size={16} aria-hidden="true" /> {t('saveSuccess')}</> : (saving ? 'Saving...' : t('save'))}
+              </button>
             </div>
 
           </div>
@@ -147,7 +163,7 @@ function SettingsPage() {
                 onClick={() => setTempLang(code)}
               >
                 <span>{langNames[code]}</span>
-                {tempLang === code && <span style={{color: '#FF7043'}}>✔️</span>}
+                {tempLang === code && <span style={{color: '#FF7043', display: 'inline-flex'}}><Check size={16} aria-hidden="true" /></span>}
               </div>
             ))}
 

@@ -1,4 +1,4 @@
-import express from 'express';
+﻿import express from 'express';
 import {
   registerUser,
   loginUser,
@@ -7,7 +7,8 @@ import {
   studentOnly,
   forgotPassword,
   resetPassword,
-  changePassword
+  changePassword,
+  registerAdminRequest
 } from '../controllers/authController.js';
 import { protect, authorizeRoles } from '../middlewares/authMiddleware.js';
 import {
@@ -22,6 +23,7 @@ const router = express.Router();
 
 // Public authentication routes with rate limiting and input validation
 router.post('/register', authLimiter, validateRegister, registerUser);
+router.post('/register-admin', authLimiter, validateRegister, registerAdminRequest);
 router.post('/login', authLimiter, validateLogin, loginUser);
 router.post('/forgot-password', forgotPasswordLimiter, forgotPassword);
 router.post('/reset-password', validatePasswordReset, resetPassword);

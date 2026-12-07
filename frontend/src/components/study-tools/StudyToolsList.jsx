@@ -1,16 +1,17 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { Layers, Timer, BarChart3, Library, Hourglass, CalendarRange } from 'lucide-react';
 import { useSettings } from '../../context/SettingsContext';
 import './StudyTools.css';
 
 
 const toolsData = [
-  { id: 1, title: 'Smart Flashcards', description: 'Spaced-repetition systems that adapt to your specific learning pace.', icon: '📇', route: '/smart-flashcards' },
-  { id: 2, title: 'Focus Timer', description: 'Pomodoro techniques and LoFi audio to keep you in the deep work zone.', icon: '⏱️', route: '/focus-timer' },
-  { id: 3, title: 'Academic Analytics', description: 'Visual feedback on your study patterns and grade projections.', icon: '📊', route: '/academic-analytics' },
-  { id: 4, title: 'Personal Library', description: 'High-end file management for your academic resources.', icon: '📚', route: '/personal-library' },
-  { id: 5, title: 'Exam Countdown', description: 'Stay ahead with smart, color-coded urgency timers for major exams.', icon: '⏳', route: '/exam-countdown' },
-  { id: 6, title: 'Study Plan Generator', description: 'Transform your course materials into a structured academic schedule tailored to your pace and goals.', icon: '🗓️', route: '/study-plan-generator' }
+  { id: 1, title: 'Smart Flashcards', description: 'Spaced-repetition systems that adapt to your specific learning pace.', icon: Layers, route: '/smart-flashcards' },
+  { id: 2, title: 'Focus Timer', description: 'Pomodoro techniques and LoFi audio to keep you in the deep work zone.', icon: Timer, route: '/focus-timer' },
+  { id: 3, title: 'Academic Analytics', description: 'Visual feedback on your study patterns and grade projections.', icon: BarChart3, route: '/academic-analytics' },
+  { id: 4, title: 'Personal Library', description: 'High-end file management for your academic resources.', icon: Library, route: '/personal-library' },
+  { id: 5, title: 'Exam Countdown', description: 'Stay ahead with smart, color-coded urgency timers for major exams.', icon: Hourglass, route: '/exam-countdown' },
+  { id: 6, title: 'Study Plan Generator', description: 'Transform your course materials into a structured academic schedule tailored to your pace and goals.', icon: CalendarRange, route: '/study-plan-generator' }
 ];
 
 function StudyToolsList() {
@@ -54,7 +55,7 @@ function StudyToolsList() {
             key={tool.id}
           >
             <div className="tool-icon-box">
-              {tool.icon}
+              <tool.icon size={24} />
             </div>
             <div className="tool-info">
               <h4>{getTranslatedTitle(tool.title)}</h4>

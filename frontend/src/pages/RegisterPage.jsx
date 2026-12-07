@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
+import { Eye, EyeOff, ShieldCheck, ArrowLeft } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import './LoginPage.css';
+import AuthThemeToggle from '../components/AuthThemeToggle';
 
 function RegisterPage() {
   const navigate = useNavigate();
@@ -31,30 +33,23 @@ function RegisterPage() {
 
   const renderEyeIcon = (isVisible) => (
     isVisible ? (
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-        <circle cx="12" cy="12" r="3"></circle>
-      </svg>
+      <Eye size={20} />
     ) : (
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path>
-        <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path>
-        <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"></path>
-        <line x1="1" y1="1" x2="23" y2="23"></line>
-      </svg>
+      <EyeOff size={20} />
     )
   );
 
   return (
     <div className="auth-container">
+      <AuthThemeToggle />
       <div className="auth-left-panel">
         <div className="auth-left-content">
-          <div className="auth-logo-small"><span className="icon">🏛️</span> CampusMatrix</div>
+          <div className="auth-logo-small"><span className="icon" aria-hidden="true">🏛️</span> CampusMatrix</div>
           <h1 className="auth-left-title">Start your journey to excellence</h1>
           <p className="auth-left-subtitle">Join the CampusMatrix community today and unlock tools designed for the modern scholar.</p>
         </div>
         <div className="auth-illustration-container">
-          <img src="/student.png" alt="Student Studying" className="auth-student-img" />
+          <img src="/student-hero.jpg" alt="Student Studying" className="auth-student-img" />
         </div>
       </div>
       <div className="auth-right-panel">
@@ -72,11 +67,11 @@ function RegisterPage() {
               <label>Create Password</label>
               <div className="auth-password-wrapper">
                 <input type={showPassword ? "text" : "password"} name="password" value={formData.password} onChange={handleChange} required />
-                <button type="button" className="auth-eye-icon" onClick={() => setShowPassword(!showPassword)}>
+                <button type="button" className="auth-eye-icon" aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword} onClick={() => setShowPassword(!showPassword)}>
                   {renderEyeIcon(showPassword)}
                 </button>
               </div>
-              <small style={{ color: '#8899aa', fontSize: '0.75rem', marginTop: '4px', display: 'block' }}>
+              <small className="auth-hint">
                 Must be at least 8 characters with letters and numbers (e.g. Pass1234)
               </small>
             </div>
@@ -85,7 +80,7 @@ function RegisterPage() {
               <label>Confirm Password</label>
               <div className="auth-password-wrapper">
                 <input type={showConfirmPassword ? "text" : "password"} name="confirmPassword" value={formData.confirmPassword} onChange={handleChange} required />
-                <button type="button" className="auth-eye-icon" onClick={() => setShowConfirmPassword(!showConfirmPassword)}>
+                <button type="button" className="auth-eye-icon" aria-label={showConfirmPassword ? 'Hide password confirmation' : 'Show password confirmation'} aria-pressed={showConfirmPassword} onClick={() => setShowConfirmPassword(!showConfirmPassword)}>
                   {renderEyeIcon(showConfirmPassword)}
                 </button>
               </div>

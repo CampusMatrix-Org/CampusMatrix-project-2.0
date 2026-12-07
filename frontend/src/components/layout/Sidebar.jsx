@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { LayoutDashboard, CheckSquare, CalendarDays, BookOpen, Bot, Settings } from 'lucide-react';
 import './Layout.css';
 import { useSettings } from '../../context/SettingsContext';
 
@@ -7,14 +8,13 @@ function Sidebar() {
   const location = useLocation();
   const { t, isMobileMenuOpen, setIsMobileMenuOpen } = useSettings();
 
-  // මෙතන name වෙනුවට tKey කියලා දාලා translation dictionary එකට connect කරා
   const navItems = [
-    { tKey: 'dashboard', path: '/dashboard', icon: '📊' },
-    { tKey: 'tasks', path: '/tasks', icon: '✅' },
-    { tKey: 'calendar', path: '/calendar', icon: '📅' },
-    { tKey: 'studyTools', path: '/study-tools', icon: '🧠' },
-    { tKey: 'aiAssistant', path: '/ai-assistant', icon: '🤖' },
-    { tKey: 'settings', path: '/settings', icon: '⚙️' },
+    { tKey: 'dashboard', path: '/dashboard', icon: LayoutDashboard },
+    { tKey: 'tasks', path: '/tasks', icon: CheckSquare },
+    { tKey: 'calendar', path: '/calendar', icon: CalendarDays },
+    { tKey: 'studyTools', path: '/study-tools', icon: BookOpen },
+    { tKey: 'aiAssistant', path: '/ai-assistant', icon: Bot },
+    { tKey: 'settings', path: '/settings', icon: Settings },
   ];
 
   return (
@@ -22,23 +22,28 @@ function Sidebar() {
       {isMobileMenuOpen && (
         <div className="mobile-overlay" onClick={() => setIsMobileMenuOpen(false)}></div>
       )}
-      <div className={`sidebar ${isMobileMenuOpen ? 'mobile-open' : ''}`}>
+      <div id="main-sidebar" className={`sidebar ${isMobileMenuOpen ? 'mobile-open' : ''}`}>
         <div className="sidebar-logo">
-          <span className="icon">🏛️</span> CampusMatrix
+          <span className="logo-icon" aria-hidden="true">🏛️</span>
+          <h2>CampusMatrix</h2>
         </div>
-        
+
         <nav className="sidebar-nav">
-          {navItems.map((item) => (
-            <Link 
-              key={item.tKey} 
-              to={item.path} 
-              className={`nav-item ${location.pathname === item.path ? 'active' : ''}`}
-              onClick={() => setIsMobileMenuOpen(false)}
-            >
-              <span className="nav-icon">{item.icon}</span>
-              {t(item.tKey)}
-            </Link>
-          ))}
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const active = location.pathname === item.path;
+            return (
+              <Link
+                key={item.tKey}
+                to={item.path}
+                className={`nav-item ${active ? 'active' : ''}`}
+                onClick={() => setIsMobileMenuOpen(false)}
+              >
+                <span className="nav-icon" aria-hidden="true"><Icon size={20} /></span>
+                <span>{t(item.tKey)}</span>
+              </Link>
+            );
+          })}
         </nav>
       </div>
     </>

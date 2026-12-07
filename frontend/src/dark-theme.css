@@ -1,0 +1,1214 @@
+/* ==========================================================================
+   CampusMatrix — Unified dark theme + search bar fixes
+   --------------------------------------------------------------------------
+   The app uses two body classes:
+     • body.dark-mode  → student / user side
+     • body.dark-theme → admin side
+   Both are targeted here so every shared component behaves the same way.
+   This file is imported last so it wins over page-level light styles.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Theme tokens
+   -------------------------------------------------------------------------- */
+body:is(.dark-mode, .dark-theme) {
+  --bg-color: #0a0a0b;
+  --surface-color: #1b1c20;
+  --text-main: #f3f4f6;
+  --text-muted: #9aa0ab;
+  --border-color: #2a2c33;
+}
+
+/* --------------------------------------------------------------------------
+   2. Header, profile & shared search box
+   -------------------------------------------------------------------------- */
+body:is(.dark-mode, .dark-theme) .header {
+  background-color: #1a1b1f !important;
+  border-bottom: 1px solid #2a2c33 !important;
+  box-shadow: 0 10px 30px -24px rgba(0, 0, 0, 0.9);
+}
+
+body:is(.dark-mode, .dark-theme) .search-bar {
+  background: #15161a !important;
+  border: 1px solid #2e3038 !important;
+  box-shadow: none !important;
+}
+
+body:is(.dark-mode, .dark-theme) .search-bar:focus-within {
+  border-color: rgba(255, 112, 67, 0.65) !important;
+  box-shadow: 0 0 0 3px rgba(255, 112, 67, 0.16) !important;
+}
+
+body:is(.dark-mode, .dark-theme) .search-bar input {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: #f2f3f5 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .search-bar input:focus {
+  border: none !important;
+  box-shadow: none !important;
+}
+
+body:is(.dark-mode, .dark-theme) .search-bar input::placeholder {
+  color: #7c7f89 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .search-bar .search-icon {
+  color: #9aa0ab;
+}
+
+/* Header search results dropdown */
+body:is(.dark-mode, .dark-theme) .search-dropdown {
+  background: #1b1c20 !important;
+  border: 1px solid #2e3038 !important;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55) !important;
+}
+
+body:is(.dark-mode, .dark-theme) .search-result-item {
+  border-bottom-color: #26272d !important;
+}
+
+body:is(.dark-mode, .dark-theme) .search-result-item:hover {
+  background: #232429 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .result-info h4 {
+  color: #f2f3f5;
+}
+
+body:is(.dark-mode, .dark-theme) .result-info p,
+body:is(.dark-mode, .dark-theme) .search-no-results {
+  color: #9aa0ab;
+}
+
+body:is(.dark-mode, .dark-theme) .search-dropdown::-webkit-scrollbar-thumb {
+  background-color: #3a3b42;
+}
+
+/* Profile block */
+body:is(.dark-mode, .dark-theme) .profile-name {
+  color: #f2f3f5 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .profile-degree {
+  color: #9aa0ab !important;
+}
+
+body:is(.dark-mode, .dark-theme) .profile-section:hover {
+  background-color: rgba(255, 255, 255, 0.06) !important;
+}
+
+body:is(.dark-mode, .dark-theme) .hamburger-btn {
+  color: #e6e7ea !important;
+}
+
+/* Background focus-timer pill */
+body:is(.dark-mode, .dark-theme) .header-timer-pill {
+  background: rgba(255, 112, 67, 0.14) !important;
+  border-color: rgba(255, 112, 67, 0.35) !important;
+  color: #ff9a76 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .header-timer-pill.shortBreak {
+  background: rgba(0, 184, 148, 0.14) !important;
+  border-color: rgba(0, 184, 148, 0.35) !important;
+  color: #4ddbb9 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .header-timer-pill.longBreak {
+  background: rgba(9, 132, 227, 0.14) !important;
+  border-color: rgba(9, 132, 227, 0.35) !important;
+  color: #63b3ff !important;
+}
+
+/* --------------------------------------------------------------------------
+   3. Page-level search boxes (Student Management, Resource Moderation, etc.)
+   -------------------------------------------------------------------------- */
+body:is(.dark-mode, .dark-theme) .search-box {
+  background: #15161a !important;
+  border: 1px solid #2e3038 !important;
+  box-shadow: none !important;
+}
+
+body:is(.dark-mode, .dark-theme) .search-box:focus-within {
+  border-color: rgba(255, 112, 67, 0.65) !important;
+  box-shadow: 0 0 0 3px rgba(255, 112, 67, 0.16) !important;
+}
+
+body:is(.dark-mode, .dark-theme) .search-box input {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: #f2f3f5 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .search-box input:focus {
+  border: none !important;
+  box-shadow: none !important;
+}
+
+body:is(.dark-mode, .dark-theme) .search-box input::placeholder {
+  color: #7c7f89 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .search-box .search-icon {
+  color: #9aa0ab;
+}
+
+/* Table filter search inputs */
+body:is(.dark-mode, .dark-theme) .table-search-bar,
+body:is(.dark-mode, .dark-theme) .table-search-bar input,
+body:is(.dark-mode, .dark-theme) .table-controls input,
+body:is(.dark-mode, .dark-theme) [placeholder="Search by ID, Name, Email..."],
+body:is(.dark-mode, .dark-theme) [placeholder="Search resources..."] {
+  background: #15161a !important;
+  border-color: #2e3038 !important;
+  color: #f2f3f5 !important;
+  box-shadow: none !important;
+}
+
+body:is(.dark-mode, .dark-theme) [placeholder="Search by ID, Name, Email..."]::placeholder,
+body:is(.dark-mode, .dark-theme) [placeholder="Search resources..."]::placeholder {
+  color: #7c7f89 !important;
+}
+
+/* Personal Library folder search */
+body:is(.dark-mode, .dark-theme) .folder-search-container {
+  background: #15161a !important;
+  border: 1px solid #2e3038 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .folder-search-container:focus-within {
+  border-color: rgba(255, 112, 67, 0.65) !important;
+  box-shadow: 0 0 0 3px rgba(255, 112, 67, 0.16) !important;
+}
+
+body:is(.dark-mode, .dark-theme) .folder-search-input {
+  background: transparent !important;
+  color: #f2f3f5 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .folder-search-input::placeholder {
+  color: #7c7f89 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .folder-search-icon {
+  color: #9aa0ab;
+}
+
+/* Search fields are "chrome-less" children of their rounded wrapper.
+   The global form layer in landing-theme.css puts a border, a white fill and
+   a 4px focus ring on every text input with !important. Inside a search
+   container that renders a second, inset rounded outline - the "double line"
+   that becomes extra obvious once the field is clicked. The wrapper is the
+   only visible control, so strip the inner input chrome in both themes. */
+body .search-bar input[type="text"],
+body .search-box input[type="text"],
+body .folder-search-container input[type="text"],
+body .table-search-bar input[type="text"] {
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+  -webkit-appearance: none !important;
+  appearance: none !important;
+}
+
+body .search-bar input[type="text"]:focus,
+body .search-box input[type="text"]:focus,
+body .folder-search-container input[type="text"]:focus,
+body .table-search-bar input[type="text"]:focus {
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+/* --------------------------------------------------------------------------
+   4. Student dashboard
+   -------------------------------------------------------------------------- */
+body:is(.dark-mode, .dark-theme) .timeline-card {
+  background: #1b1c20 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .timeline-card h4 {
+  color: #f2f3f5;
+}
+
+body:is(.dark-mode, .dark-theme) .widget-fixed-footer,
+body:is(.dark-mode, .dark-theme) .border-left {
+  border-color: #2a2c33 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .outline-btn {
+  background: #15161a !important;
+  border-color: #3a3b42 !important;
+  color: #c6c9d0 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .outline-btn:hover {
+  border-color: #ff7043 !important;
+  color: #ff7043 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .semester-countdown-text strong {
+  color: #f2f3f5 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .semester-edit-btn {
+  background: #202127 !important;
+  border-color: rgba(255, 112, 67, 0.35) !important;
+}
+
+body:is(.dark-mode, .dark-theme) .semester-form input {
+  background: #15161a !important;
+  border-color: #2e3038 !important;
+  color: #f2f3f5 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .semester-form-cancel {
+  background: #202127 !important;
+  border-color: #2e3038 !important;
+  color: #c6c9d0 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .task-card.completed-card {
+  background-color: #16301c !important;
+  border-color: #2f6b3d !important;
+  border-left-color: #4caf50 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .task-card.completed-card h4 {
+  color: #9fe0ab !important;
+}
+
+body:is(.dark-mode, .dark-theme) .task-card.completed-card p,
+body:is(.dark-mode, .dark-theme) .task-card.completed-card .task-date {
+  color: #7fc48f !important;
+}
+
+body:is(.dark-mode, .dark-theme) .task-card.completed-card .badge {
+  background: #24492d !important;
+  color: #b6e6c0 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .task-card.completed-card .task-date {
+  border-top-color: #2f6b3d !important;
+}
+
+/* Scrollbars */
+body:is(.dark-mode, .dark-theme) .widget-scroll-area::-webkit-scrollbar-thumb,
+body:is(.dark-mode, .dark-theme) .scrollable::-webkit-scrollbar-thumb,
+body:is(.dark-mode, .dark-theme) .settings-scroll::-webkit-scrollbar-thumb,
+body:is(.dark-mode, .dark-theme) .search-dropdown::-webkit-scrollbar-thumb {
+  background-color: #3a3b42;
+}
+
+/* --------------------------------------------------------------------------
+   5. Settings page
+   -------------------------------------------------------------------------- */
+body:is(.dark-mode, .dark-theme) .settings-header p {
+  color: #9aa0ab !important;
+}
+
+body:is(.dark-mode, .dark-theme) .settings-section h3 {
+  border-bottom-color: #2a2c33 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .toggle-switch {
+  background: #35363c !important;
+}
+
+body:is(.dark-mode, .dark-theme) .toggle-switch.active {
+  background: linear-gradient(135deg, #ff8a4c, #ff5722) !important;
+}
+
+body:is(.dark-mode, .dark-theme) .setting-text p {
+  color: #9aa0ab;
+}
+
+body:is(.dark-mode, .dark-theme) .lang-option:hover,
+body:is(.dark-mode, .dark-theme) .lang-option.selected {
+  background: rgba(255, 112, 67, 0.14) !important;
+  border-color: #ff7043 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .desktop-test-btn {
+  background: rgba(255, 112, 67, 0.14) !important;
+  border-color: rgba(255, 112, 67, 0.35) !important;
+  color: #ff9a76 !important;
+}
+
+/* --------------------------------------------------------------------------
+   6. Admin dashboard & page headers
+   -------------------------------------------------------------------------- */
+body:is(.dark-mode, .dark-theme) .admin-btn-outline {
+  background: #202127 !important;
+  border-color: #3a3b42 !important;
+  color: #e6e7ea !important;
+}
+
+body:is(.dark-mode, .dark-theme) .admin-btn-outline:hover {
+  background: #2a2b31 !important;
+  border-color: #4a4b52 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .admin-page-header h1,
+body:is(.dark-mode, .dark-theme) .res-titles h1,
+body:is(.dark-mode, .dark-theme) .student-page-header h1,
+body:is(.dark-mode, .dark-theme) .sys-header-row h1 {
+  color: #f2f3f5 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .admin-page-header p,
+body:is(.dark-mode, .dark-theme) .res-titles p,
+body:is(.dark-mode, .dark-theme) .student-page-header p,
+body:is(.dark-mode, .dark-theme) .sys-header-row p {
+  color: #9aa0ab !important;
+}
+
+body:is(.dark-mode, .dark-theme) .log-info h4,
+body:is(.dark-mode, .dark-theme) .rtc-info h4,
+body:is(.dark-mode, .dark-theme) .ao-text h4 {
+  color: #f2f3f5 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .chart-x-axis span,
+body:is(.dark-mode, .dark-theme) .chart-legend,
+body:is(.dark-mode, .dark-theme) .stat-trend .trend-text {
+  color: #9aa0ab !important;
+}
+
+/* --------------------------------------------------------------------------
+   7. Admin tables (Student Management / Resource Moderation)
+   -------------------------------------------------------------------------- */
+body:is(.dark-mode, .dark-theme) .table-top-bar,
+body:is(.dark-mode, .dark-theme) .pagination-bar,
+body:is(.dark-mode, .dark-theme) .student-table th,
+body:is(.dark-mode, .dark-theme) .student-table td {
+  border-color: #2a2c33 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .table-top-bar {
+  background: transparent;
+}
+
+body:is(.dark-mode, .dark-theme) .student-table th {
+  background: #202127 !important;
+  color: #9aa0ab !important;
+}
+
+body:is(.dark-mode, .dark-theme) .student-table td {
+  color: #e6e7ea !important;
+}
+
+body:is(.dark-mode, .dark-theme) .s-name,
+body:is(.dark-mode, .dark-theme) .s-id,
+body:is(.dark-mode, .dark-theme) .page-info strong {
+  color: #f2f3f5 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .s-email,
+body:is(.dark-mode, .dark-theme) .s-date,
+body:is(.dark-mode, .dark-theme) .page-info,
+body:is(.dark-mode, .dark-theme) .page-num,
+body:is(.dark-mode, .dark-theme) .page-nav {
+  color: #9aa0ab !important;
+}
+
+body:is(.dark-mode, .dark-theme) .page-num:hover,
+body:is(.dark-mode, .dark-theme) .page-nav:hover:not(.disabled) {
+  background: #2a2b31 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .btn-outline {
+  background: #202127 !important;
+  border-color: #3a3b42 !important;
+  color: #e6e7ea !important;
+}
+
+body:is(.dark-mode, .dark-theme) .btn-outline:hover {
+  background: #2a2b31 !important;
+  border-color: #4a4b52 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .status-badge.active {
+  background-color: rgba(30, 142, 62, 0.2) !important;
+  color: #7ee2a8 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .status-badge.inactive {
+  background-color: #2a2b31 !important;
+  color: #b8bcc4 !important;
+}
+
+/* --------------------------------------------------------------------------
+   8. Resource Moderation page
+   -------------------------------------------------------------------------- */
+body:is(.dark-mode, .dark-theme) .res-tabs {
+  border-bottom-color: #2a2c33 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .res-tab {
+  color: #9aa0ab;
+}
+
+body:is(.dark-mode, .dark-theme) .res-tab:hover {
+  color: #e6e7ea;
+}
+
+body:is(.dark-mode, .dark-theme) .progress-top strong {
+  color: #f2f3f5 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .ai-chat-header-title {
+  color: #f2f3f5 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .noti-empty-icon {
+  color: #ffb199 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .admin-noti-empty-icon {
+  color: #ffb199 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .res-preview {
+  background-color: #23242a !important;
+  border-bottom: 1px solid #2f3038 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .res-preview:hover {
+  background-color: #2a2b33 !important;
+}
+
+/* The large decorative file glyph is a dark watermark by default; lift it so
+   it stays faintly visible against the dark preview panel. */
+body:is(.dark-mode, .dark-theme) .preview-icon {
+  color: #ffffff !important;
+  opacity: 0.18;
+}
+
+body:is(.dark-mode, .dark-theme) .btn-outline-full {
+  background: #202127 !important;
+  border-color: #3a3b42 !important;
+  color: #e6e7ea !important;
+}
+
+body:is(.dark-mode, .dark-theme) .btn-outline-full:hover {
+  background: #2a2b31 !important;
+  border-color: #4a4b52 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .placeholder-card {
+  border-color: #3a3b42 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .placeholder-content {
+  color: #9aa0ab;
+}
+
+/* --------------------------------------------------------------------------
+   9. Modals, dialogs & forms (both portals)
+   -------------------------------------------------------------------------- */
+body:is(.dark-mode, .dark-theme) :is(
+  .modal-card,
+  .modal-content,
+  .modal-box,
+  .sm-modal,
+  .rm-modal,
+  .report-modal,
+  .lang-modal,
+  .upload-modal,
+  .create-folder-modal,
+  .all-folders-modal,
+  .ec-modal,
+  .ec-delete-modal,
+  .share-modal,
+  .settings-modal-box,
+  .admin-signout-modal,
+  .custom-cal-container,
+  .delete-modal
+) {
+  background-color: #1b1c20 !important;
+  border-color: #2e3038 !important;
+  color: #e6e7ea;
+}
+
+body:is(.dark-mode, .dark-theme) :is(
+  .modal-header,
+  .sm-modal-header,
+  .report-modal-header,
+  .doc-modal-header,
+  .reject-modal-header,
+  .upload-modal-header,
+  .settings-modal-header,
+  .doc-modal-footer,
+  .report-modal-footer,
+  .upload-modal-footer,
+  .settings-modal-footer,
+  .modal-actions,
+  .reject-modal-actions,
+  .delete-actions,
+  .filter-footer,
+  .custom-cal-footer
+) {
+  border-color: #2a2c33 !important;
+}
+
+body:is(.dark-mode, .dark-theme) :is(
+  .modal-header h2,
+  .sm-modal-header h3,
+  .report-modal-header h2,
+  .doc-title-area h2,
+  .reject-modal-header h3,
+  .admin-signout-modal h2,
+  .delete-modal h3,
+  .upload-modal-header h3,
+  .custom-cal-title-row h2
+) {
+  color: #f2f3f5 !important;
+}
+
+body:is(.dark-mode, .dark-theme) :is(
+  .modal-header p,
+  .modal-subtitle,
+  .modal-subtext,
+  .reject-modal-desc,
+  .doc-preview-fallback p,
+  .section-label,
+  .date-input-group label,
+  .radio-text,
+  .report-modal-header p,
+  .rtc-info p,
+  .ao-text p,
+  .detail-label,
+  .detail-heading,
+  .filter-group label,
+  .upload-modal-header p
+) {
+  color: #9aa0ab !important;
+}
+
+body:is(.dark-mode, .dark-theme) :is(
+  .sm-modal input,
+  .sm-modal select,
+  .sm-modal textarea,
+  .rm-modal input,
+  .rm-modal select,
+  .rm-modal textarea,
+  .report-modal input,
+  .report-modal select,
+  .report-modal textarea,
+  .upload-modal input,
+  .upload-modal select,
+  .upload-modal textarea,
+  .settings-modal-box input,
+  .settings-modal-box select,
+  .settings-modal-box textarea,
+  .create-folder-modal input,
+  .create-folder-modal select,
+  .create-folder-modal textarea,
+  .reject-textarea,
+  .lang-modal input
+) {
+  background-color: #121316 !important;
+  border-color: #33363f !important;
+  color: #f2f3f5 !important;
+}
+
+body:is(.dark-mode, .dark-theme) :is(
+  .sm-modal label,
+  .rm-modal label,
+  .report-modal label,
+  .upload-modal label,
+  .settings-modal-box label,
+  .create-folder-modal label,
+  .reject-label,
+  .form-group label
+) {
+  color: #c3c8d1 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .form-group input::placeholder,
+body:is(.dark-mode, .dark-theme) .form-group textarea::placeholder,
+body:is(.dark-mode, .dark-theme) .reject-textarea::placeholder {
+  color: #7c7f89 !important;
+}
+
+/* Admin report / filter widgets */
+body:is(.dark-mode, .dark-theme) .report-type-card {
+  border-color: #33363f !important;
+  background: #17181c !important;
+}
+
+body:is(.dark-mode, .dark-theme) .report-type-card:hover {
+  border-color: #4a4b52 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .report-type-card.active {
+  border-color: #e64a19 !important;
+  background: rgba(255, 112, 67, 0.14) !important;
+}
+
+body:is(.dark-mode, .dark-theme) .report-modal-footer {
+  background: #17181c !important;
+}
+
+body:is(.dark-mode, .dark-theme) :is(.date-pill, .pill-btn) {
+  background: #202127 !important;
+  border-color: #3a3b42 !important;
+  color: #c6c9d0 !important;
+}
+
+body:is(.dark-mode, .dark-theme) :is(.date-pill.active, .pill-btn:hover) {
+  background: rgba(255, 112, 67, 0.16) !important;
+  border-color: #e64a19 !important;
+  color: #ff9a76 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .custom-date-display {
+  background: #15161a !important;
+  border-color: #33363f !important;
+  color: #e6e7ea !important;
+}
+
+body:is(.dark-mode, .dark-theme) .custom-date-display:hover {
+  background: #1b1c20 !important;
+  border-color: #e64a19 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .modal-btn-cancel {
+  color: #9aa0ab !important;
+}
+
+body:is(.dark-mode, .dark-theme) .modal-btn-cancel:hover {
+  color: #f2f3f5 !important;
+}
+
+/* Student management filter / delete / calendar modals */
+body:is(.dark-mode, .dark-theme) .toggle-group {
+  background: #15161a !important;
+}
+
+body:is(.dark-mode, .dark-theme) .toggle-group button {
+  color: #9aa0ab;
+}
+
+body:is(.dark-mode, .dark-theme) .toggle-group button.active {
+  background: #2a2b31 !important;
+  color: #f2f3f5 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .date-display {
+  background: #15161a !important;
+  border-color: #33363f !important;
+  color: #c6c9d0 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .reset-btn {
+  color: #9aa0ab !important;
+}
+
+body:is(.dark-mode, .dark-theme) .reset-btn:hover {
+  color: #f2f3f5 !important;
+}
+
+/* Document preview modal */
+body:is(.dark-mode, .dark-theme) .doc-preview-area {
+  background: #111216 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .doc-details-area {
+  background: #17181c !important;
+  border-left-color: #2a2c33 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .doc-modal-footer,
+body:is(.dark-mode, .dark-theme) .doc-modal-header {
+  background: #1b1c20 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .doc-preview-fallback {
+  background: #17181c !important;
+}
+
+body:is(.dark-mode, .dark-theme) .detail-value {
+  color: #e6e7ea !important;
+}
+
+/* Custom calendar picker */
+body:is(.dark-mode, .dark-theme) .cal-weekdays {
+  color: #9aa0ab;
+}
+
+body:is(.dark-mode, .dark-theme) .cal-day {
+  color: #e6e7ea;
+}
+
+body:is(.dark-mode, .dark-theme) .cal-day:hover {
+  background: rgba(255, 112, 67, 0.16) !important;
+  color: #ff7043 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .cal-btn-cancel {
+  color: #9aa0ab;
+}
+
+/* Sign-out dialogs */
+body:is(.dark-mode, .dark-theme) .btn-signout-cancel,
+body:is(.dark-mode, .dark-theme) .admin-btn-signout-cancel {
+  background: #202127 !important;
+  border-color: #3a3b42 !important;
+  color: #e6e7ea !important;
+}
+
+body:is(.dark-mode, .dark-theme) .btn-signout-cancel:hover,
+body:is(.dark-mode, .dark-theme) .admin-btn-signout-cancel:hover {
+  background: #2a2b31 !important;
+  color: #ffffff !important;
+}
+
+/* --------------------------------------------------------------------------
+   10. Calendar (react-big-calendar)
+   -------------------------------------------------------------------------- */
+body:is(.dark-mode, .dark-theme) .rbc-toolbar {
+  border-bottom-color: #2a2c33 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .rbc-toolbar .rbc-toolbar-label {
+  /* landing-theme.css sets this to a dark ink with !important, so we must
+     match that weight or the month label vanishes on the dark background. */
+  color: #f2f3f5 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .rbc-toolbar button {
+  background: #202127 !important;
+  border-color: #3a3b42 !important;
+  color: #c6c9d0 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .rbc-toolbar button:hover:not(.rbc-active) {
+  background: rgba(255, 112, 67, 0.14) !important;
+  border-color: #ff7043 !important;
+  color: #ff9a76 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .rbc-toolbar button.rbc-active {
+  background: #e64a19 !important;
+  border-color: #e64a19 !important;
+  color: #ffffff !important;
+}
+
+body:is(.dark-mode, .dark-theme) .rbc-header {
+  color: #c6c9d0 !important;
+  border-bottom-color: #2a2c33 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .rbc-month-view,
+body:is(.dark-mode, .dark-theme) .rbc-time-view,
+body:is(.dark-mode, .dark-theme) .rbc-agenda-view {
+  border-color: #2a2c33 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .rbc-month-row + .rbc-month-row,
+body:is(.dark-mode, .dark-theme) .rbc-day-bg + .rbc-day-bg,
+body:is(.dark-mode, .dark-theme) .rbc-time-header,
+body:is(.dark-mode, .dark-theme) .rbc-time-content,
+body:is(.dark-mode, .dark-theme) .rbc-timeslot-group,
+body:is(.dark-mode, .dark-theme) .rbc-time-header-content {
+  border-color: #2a2c33 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .rbc-time-header,
+body:is(.dark-mode, .dark-theme) .rbc-time-gutter,
+body:is(.dark-mode, .dark-theme) .rbc-time-content > * + * > * {
+  background: #17181c !important;
+}
+
+body:is(.dark-mode, .dark-theme) .rbc-off-range-bg {
+  background: #121316 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .rbc-off-range,
+body:is(.dark-mode, .dark-theme) .rbc-date-cell,
+body:is(.dark-mode, .dark-theme) .rbc-label,
+body:is(.dark-mode, .dark-theme) .rbc-button-link {
+  color: #9aa0ab !important;
+}
+
+body:is(.dark-mode, .dark-theme) .rbc-today {
+  background-color: #2a1c15 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .calendar-legend {
+  border-top-color: #2a2c33 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .legend-item {
+  color: #9aa0ab !important;
+}
+
+/* --------------------------------------------------------------------------
+   11. Admin notifications / shared empty states
+   -------------------------------------------------------------------------- */
+body:is(.dark-mode, .dark-theme) .empty-state,
+body:is(.dark-mode, .dark-theme) .no-data {
+  color: #9aa0ab !important;
+}
+
+/* Keep input text and placeholders readable in any dark surface */
+body:is(.dark-mode, .dark-theme) input::placeholder,
+body:is(.dark-mode, .dark-theme) textarea::placeholder {
+  color: #7c7f89;
+}
+
+/* Native select options */
+body:is(.dark-mode, .dark-theme) select option {
+  background: #1b1c20;
+  color: #f2f3f5;
+}
+
+/* --------------------------------------------------------------------------
+   12. Profile pages (student & admin) + standalone forms
+   -------------------------------------------------------------------------- */
+body:is(.dark-mode, .dark-theme) .profile-card {
+  background: #1b1c20 !important;
+  border-color: #2e3038 !important;
+  box-shadow: 0 8px 30px -18px rgba(0, 0, 0, 0.8) !important;
+}
+
+body:is(.dark-mode, .dark-theme) .photo-actions h3,
+body:is(.dark-mode, .dark-theme) .profile-photo-actions h3 {
+  color: #f2f3f5 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .photo-actions p,
+body:is(.dark-mode, .dark-theme) .profile-photo-actions p {
+  color: #9aa0ab !important;
+}
+
+body:is(.dark-mode, .dark-theme) .profile-footer,
+body:is(.dark-mode, .dark-theme) .profile-update-actions,
+body:is(.dark-mode, .dark-theme) .profile-photo-section {
+  border-color: #2a2c33 !important;
+}
+
+body:is(.dark-mode, .dark-theme) :is(
+  .form-group input,
+  .form-group select,
+  .form-group textarea
+) {
+  background-color: #121316 !important;
+  border-color: #33363f !important;
+  color: #f2f3f5 !important;
+}
+
+body:is(.dark-mode, .dark-theme) :is(
+  .form-group input::placeholder,
+  .form-group textarea::placeholder
+) {
+  color: #7c7f89 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .btn-outline-danger {
+  background: transparent !important;
+  border-color: #5c2a2a !important;
+  color: #ff7b7b !important;
+}
+
+body:is(.dark-mode, .dark-theme) .btn-outline-danger:hover {
+  background: rgba(255, 77, 79, 0.14) !important;
+  border-color: #ff4d4f !important;
+}
+
+/* Student sign-out dialog */
+body:is(.dark-mode, .dark-theme) .signout-modal h2 {
+  color: #f2f3f5 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .signout-modal p {
+  color: #9aa0ab !important;
+}
+
+body:is(.dark-mode, .dark-theme) .signout-icon-wrapper {
+  background: rgba(255, 112, 67, 0.16) !important;
+}
+
+/* --------------------------------------------------------------------------
+   13. Remaining dashboard widgets
+   -------------------------------------------------------------------------- */
+body:is(.dark-mode, .dark-theme) .time,
+body:is(.dark-mode, .dark-theme) .stat-box p {
+  color: #9aa0ab !important;
+}
+
+body:is(.dark-mode, .dark-theme) .stat-box h2 {
+  color: #f2f3f5 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .timeline-card h4 {
+  color: #f2f3f5 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .timeline-card p {
+  color: #9aa0ab !important;
+}
+
+body:is(.dark-mode, .dark-theme) .task-date {
+  border-top-color: #2a2c33 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .task-card .task-desc {
+  color: #9aa0ab !important;
+}
+
+body:is(.dark-mode, .dark-theme) .badge-danger,
+body:is(.dark-mode, .dark-theme) .badge-warning {
+  background: #3a2a12 !important;
+  color: #ffbe5c !important;
+}
+
+body:is(.dark-mode, .dark-theme) .badge-neutral {
+  background: #24262c !important;
+  color: #aeb5c2 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .semester-countdown.ended {
+  background: #17181c !important;
+  border-color: #2a2c33 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .semester-countdown-text small,
+body:is(.dark-mode, .dark-theme) .semester-countdown-meta {
+  color: #b08a7c !important;
+}
+
+body:is(.dark-mode, .dark-theme) .semester-form label {
+  color: #9aa0ab !important;
+}
+
+/* --------------------------------------------------------------------------
+   14. Remaining admin widgets
+   -------------------------------------------------------------------------- */
+body:is(.dark-mode, .dark-theme) .student-avatar {
+  background-color: rgba(255, 112, 67, 0.16) !important;
+  color: #ff9a76 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .action-btns button:hover {
+  color: #f2f3f5 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .modal-close-btn {
+  color: #9aa0ab !important;
+}
+
+body:is(.dark-mode, .dark-theme) .modal-close-btn:hover,
+body:is(.dark-mode, .dark-theme) .close-btn:hover {
+  color: #f2f3f5 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .btn-reject-card {
+  background: rgba(217, 48, 37, 0.16) !important;
+  border-color: #5c2a2a !important;
+  color: #ff8b80 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .btn-reject-card:hover {
+  background: #d93025 !important;
+  border-color: #d93025 !important;
+  color: #ffffff !important;
+}
+
+body:is(.dark-mode, .dark-theme) .res-reject-note,
+body:is(.dark-mode, .dark-theme) .reject-error-box {
+  background: rgba(217, 48, 37, 0.14) !important;
+  border-color: #5c2a2a !important;
+  color: #ff8b80 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .btn-outline-red {
+  background: transparent !important;
+  border-color: #5c2a2a !important;
+  color: #ff7b7b !important;
+}
+
+body:is(.dark-mode, .dark-theme) .btn-outline-red:hover {
+  background: rgba(255, 77, 79, 0.14) !important;
+}
+
+body:is(.dark-mode, .dark-theme) .fake-doc {
+  background: #17181c !important;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4) !important;
+}
+
+body:is(.dark-mode, .dark-theme) .fake-line {
+  background: #2a2c33 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .fake-line.title {
+  background: #3a3b42 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .fake-image-box {
+  border-color: #3a3b42 !important;
+  color: #9aa0ab !important;
+}
+
+body:is(.dark-mode, .dark-theme) .doc-preview-iframe,
+body:is(.dark-mode, .dark-theme) .doc-preview-media-wrap {
+  background: #17181c !important;
+  border-color: #2a2c33 !important;
+}
+
+/* --------------------------------------------------------------------------
+   15. System settings form details
+   -------------------------------------------------------------------------- */
+body:is(.dark-mode, .dark-theme) .input-wrapper {
+  border-color: #33363f !important;
+  background: #121316 !important;
+}
+
+/* The global form layer paints inputs with a light !important background.
+   These higher-specificity rules keep the API-key field readable in dark
+   mode instead of leaving a white box with light text inside it. */
+body:is(.dark-mode, .dark-theme) .input-wrapper input {
+  background: transparent !important;
+  color: #e8eaee !important;
+  -webkit-text-fill-color: #e8eaee !important;
+}
+
+body:is(.dark-mode, .dark-theme) .input-wrapper input::placeholder {
+  color: #8f949e !important;
+  -webkit-text-fill-color: #8f949e !important;
+}
+
+body:is(.dark-mode, .dark-theme) .api-key-section .eye-btn {
+  color: #9aa0ab !important;
+  background: transparent !important;
+}
+
+body:is(.dark-mode, .dark-theme) .api-key-section .eye-btn:hover {
+  color: #ff9a76 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .progress-bar-bg {
+  background: #2a2c33 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .slider {
+  background-color: #3a3b42;
+}
+
+body:is(.dark-mode, .dark-theme) input:checked + .slider {
+  background-color: #e64a19;
+}
+
+body:is(.dark-mode, .dark-theme) .setting-toggle-row p {
+  color: #9aa0ab !important;
+}
+
+/* --------------------------------------------------------------------------
+   16. Sidebar branding, profile chips & shell polish
+   -------------------------------------------------------------------------- */
+/* The brand wordmark uses a clipped gradient in the light theme. In dark
+   mode that gradient starts almost black, which made the CampusMatrix name
+   disappear on both the student and admin sidebars. Drop the clipped
+   gradient entirely here and paint a solid light colour instead — this is
+   safe in every browser and guarantees the brand stays visible. */
+body:is(.dark-mode, .dark-theme) .sidebar-logo h2,
+body:is(.dark-mode, .dark-theme) .admin-logo h2 {
+  background: none !important;
+  background-image: none !important;
+  -webkit-background-clip: border-box !important;
+  background-clip: border-box !important;
+  -webkit-text-fill-color: #ffffff !important;
+  color: #ffffff !important;
+}
+
+body:is(.dark-mode, .dark-theme) .sidebar-logo .logo-icon,
+body:is(.dark-mode, .dark-theme) .admin-logo .logo-icon {
+  background: none !important;
+  background-image: none !important;
+  color: #ffb199 !important;
+  -webkit-text-fill-color: #ffb199 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .admin-bottom-info p {
+  color: #9aa0ab !important;
+}
+
+body:is(.dark-mode, .dark-theme) .admin-avatar-small {
+  background-color: rgba(255, 112, 67, 0.18) !important;
+  color: #ff9a76 !important;
+}
+
+/* Inline success / error notices (profile, settings, etc.) */
+body:is(.dark-mode, .dark-theme) .profile-alert-error {
+  background: rgba(217, 48, 37, 0.14) !important;
+  border-color: #5c2a2a !important;
+  color: #ff8b80 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .profile-alert-success {
+  background: rgba(30, 142, 62, 0.16) !important;
+  border-color: #2f6b3d !important;
+  color: #8fe0aa !important;
+}
+
+/* ==========================================================================
+   Auth screens: student + admin login / register / forgot / reset password
+   --------------------------------------------------------------------------
+   landing-theme.css loads after LoginPage.css and pins the subtitle, field
+   labels and small links with !important, so the earlier dark-mode colours
+   were replaced by their light-theme values - dark text on a dark card.
+   Re-assert them here (this file loads last) with matching importance.
+   ========================================================================== */
+body:is(.dark-mode, .dark-theme) .auth-form-subtitle {
+  color: #a7abb5 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .auth-input-group label {
+  color: #c9ced7 !important;
+}
+
+/* landing-theme's accent-link list is wrapped in :is(), which inherits the
+   specificity of its strongest selector; scope these through the card to win. */
+body:is(.dark-mode, .dark-theme) .auth-form-container .auth-login-link a,
+body:is(.dark-mode, .dark-theme) .auth-form-container .auth-forgot-password a,
+body:is(.dark-mode, .dark-theme) .auth-form-container .auth-back-to-login {
+  color: #ff9a76 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .auth-portal-divider {
+  background-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+body:is(.dark-mode, .dark-theme) .auth-error-message {
+  background: rgba(217, 48, 37, 0.16) !important;
+  border: 1px solid rgba(255, 123, 123, 0.3) !important;
+  color: #ff8b80 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .auth-success-message {
+  background: rgba(30, 142, 62, 0.16) !important;
+  border: 1px solid rgba(126, 226, 168, 0.28) !important;
+  color: #7ee2a8 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .auth-hint {
+  color: #a7abb5 !important;
+}
+
+/* Keep a visible focus indicator on dark auth fields. */
+body:is(.dark-mode, .dark-theme) .auth-form-container .auth-input-group input:focus {
+  border-color: #ff7043 !important;
+  box-shadow: 0 0 0 4px rgba(255, 112, 67, 0.18) !important;
+}

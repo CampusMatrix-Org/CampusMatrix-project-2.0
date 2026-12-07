@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Hand } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useSettings } from '../../context/SettingsContext';
 import { useAuth } from '../../context/AuthContext';
@@ -32,32 +33,22 @@ function WelcomeBanner() {
 
   const displayName = user?.fullName || 'Student';
   const welcomeTitle = language === 'si'
-    ? `නැවත සාදරයෙන් පිළිගනිමු, ${displayName}! 👋`
+    ? `නැවත සාදරයෙන් පිළිගනිමු, ${displayName}!`
     : language === 'ta'
-    ? `மீண்டும் வருக, ${displayName}! 👋`
-    : `Welcome back, ${displayName}! 👋`;
+    ? `மீண்டும் வருக, ${displayName}!`
+    : `Welcome back, ${displayName}!`;
 
   return (
-    <div className="welcome-banner">
-      <div className="banner-content">
-        <h2>{welcomeTitle}</h2>
-        <p>
+    <div className="welcome-banner"> <div className="banner-content"> <h2>{welcomeTitle} <Hand size={26} aria-hidden="true" style={{ verticalAlign: 'middle', marginLeft: '6px' }} /></h2> <p>
           {t('welcomeSubtitle1')}
           <strong>{stats.pendingAssignments}{t('welcomeSubtitle2')}</strong>
           {t('welcomeSubtitle3')}
           {stats.gpa !== null && (
-            <>
-              <br />
+            <> <br />
               {t('welcomeGpa')}<strong>{stats.gpa}</strong>{t('welcomeGpaEnd')}
             </>
           )}
-        </p>
-        <div className="banner-buttons">
-          <button className="btn primary-btn btn-white" onClick={() => navigate('/exam-countdown')}>{t('viewExamSchedule')}</button>
-          <button className="btn secondary-btn btn-outline-white" onClick={() => navigate('/personal-library')}>{t('courseMaterials')}</button>
-        </div>
-      </div>
-    </div>
+        </p> <div className="banner-buttons"> <button className="btn primary-btn btn-white" onClick={() => navigate('/exam-countdown')}>{t('viewExamSchedule')}</button> <button className="btn secondary-btn btn-outline-white" onClick={() => navigate('/personal-library')}>{t('courseMaterials')}</button> </div> </div> </div>
   );
 }
 export default WelcomeBanner;

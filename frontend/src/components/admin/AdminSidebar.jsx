@@ -1,42 +1,49 @@
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { LayoutDashboard, Users, FolderCheck, Settings, LogOut, UserRound } from 'lucide-react';
 import './AdminSidebar.css';
-import { useAdmin } from '../../context/AdminContext'; 
+import { useAdmin } from '../../context/AdminContext';
 import { useAuth } from '../../context/AuthContext';
 
 function AdminSidebar() {
   const location = useLocation();
-  const navigate = useNavigate(); 
+  const navigate = useNavigate();
   const { adminData, isMobileMenuOpen, setIsMobileMenuOpen } = useAdmin();
   const { logout } = useAuth();
   const [isSignOutModalOpen, setIsSignOutModalOpen] = useState(false);
 
   const adminNavItems = [
-    { title: 'Dashboard', path: '/admin', icon: '📊' },
-    { title: 'Student Management', path: '/admin/users', icon: '👨‍🎓' },
-    { title: 'Resource Moderation', path: '/admin/resources', icon: '🛡️' },
-    { title: 'System Settings', path: '/admin/settings', icon: '⚙️' },
+    { title: 'Dashboard', path: '/admin', icon: LayoutDashboard },
+    { title: 'Student Management', path: '/admin/users', icon: Users },
+    { title: 'Resource Moderation', path: '/admin/resources', icon: FolderCheck },
+    { title: 'System Settings', path: '/admin/settings', icon: Settings },
+    { title: 'My Profile', path: '/admin/profile', icon: UserRound },
   ];
 
   const getInitials = (name) => {
     if (!name) return 'AU';
-    const parts = name.trim().split(' ');
+    const parts = name.trim().split(' ').filter(Boolean);
     if (parts.length >= 2) {
       return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
     }
     return name.substring(0, 2).toUpperCase();
   };
 
-  
-  const handleLogout = () => {
-    setIsSignOutModalOpen(true);
-  };
+  const handleLogout = () => setIsSignOutModalOpen(true);
 
   const confirmLogout = () => {
-    logout();
     setIsSignOutModalOpen(false);
+    if (isMobileMenuOpen) setIsMobileMenuOpen(false);
+    logout();
     navigate('/admin/login');
+  };
+
+  const closeLogoutModal = () => setIsSignOutModalOpen(false);
+
+  const isActive = (path) => {
+    if (path === '/admin') return location.pathname === '/admin';
+    return location.pathname === path || location.pathname.startsWith(path + '/');
   };
 
   return (
@@ -44,78 +51,78 @@ function AdminSidebar() {
       {isMobileMenuOpen && (
         <div className="mobile-overlay" onClick={() => setIsMobileMenuOpen(false)}></div>
       )}
-      <aside className={`admin-sidebar ${isMobileMenuOpen ? 'mobile-open' : ''}`}>
-        <div className="admin-logo">
-          <span className="logo-icon">🏛️</span>
-          <h2>CampusMatrix</h2>
-        </div>
 
-      <nav className="admin-nav">
-        {adminNavItems.map((item) => (
-          <Link 
-            key={item.path} 
-            to={item.path} 
-            className={`admin-nav-item ${location.pathname === item.path ? 'active' : ''}`}
-            onClick={() => setIsMobileMenuOpen(false)}
-          >
-            <span className="nav-icon">{item.icon}</span>
-            {item.title}
+      <aside className={`sidebar admin-sidebar ${isMobileMenuOpen ? 'mobile-open' : ''}`}>
+        <div className="sidebar-logo admin-sidebar-logo">
+          <Link to="/admin" className="admin-logo-link" onClick={() => setIsMobileMenuOpen(false)}>
+            <span className="logo-icon" aria-hidden="true">🏛️</span>
+            <h2>CampusMatrix</h2>
           </Link>
-        ))}
-      </nav>
-
-      <div className="admin-sidebar-footer">
-        <div className="admin-bottom-profile">
-          
-          {/* Avatar Area */}
-          <div className="admin-avatar-small" style={{ overflow: 'hidden' }}>
-            {adminData.profilePhoto ? (
-              <img src={adminData.profilePhoto} alt="Admin" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-            ) : (
-              getInitials(adminData?.fullName || 'Admin User')
-            )}
-          </div>
-          
-          <div className="admin-bottom-info">
-            <h4>{adminData?.fullName || 'Admin User'}</h4>
-            <p>{adminData?.email || 'admin@campusmatrix.edu'}</p>
-          </div>
-          
-          
-          <button className="logout-btn" title="Logout" onClick={handleLogout} style={{ color: 'inherit', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-              <polyline points="16 17 21 12 16 7"></polyline>
-              <line x1="21" y1="12" x2="9" y2="12"></line>
-            </svg>
-          </button>
-          
         </div>
-      </div>
-    </aside>
+        <div className="admin-sidebar-badge-wrap">
+          <span className="admin-badge">{adminData?.isSuperAdmin ? 'SUPER ADMIN' : 'ADMIN'}</span>
+        </div>
 
-    {isSignOutModalOpen && createPortal(
-      <div className="admin-signout-overlay" onClick={() => setIsSignOutModalOpen(false)}>
-        <div className="admin-signout-modal" onClick={(e) => e.stopPropagation()}>
-          <div className="admin-signout-icon-wrapper">
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#FF7043" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-              <polyline points="16 17 21 12 16 7"></polyline>
-              <line x1="21" y1="12" x2="9" y2="12"></line>
-            </svg>
-          </div>
-          <h2>Sign Out</h2>
-          <p>Are you sure you want to sign out?</p>
-          <div className="admin-signout-actions">
-            <button className="admin-btn-signout-confirm" onClick={confirmLogout}>Sign Out</button>
-            <button className="admin-btn-signout-cancel" onClick={() => setIsSignOutModalOpen(false)}>Cancel</button>
+        <nav className="sidebar-nav admin-nav">
+          {adminNavItems.map((item) => {
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.path}
+                to={item.path}
+                className={`nav-item ${isActive(item.path) ? 'active' : ''}`}
+                onClick={() => setIsMobileMenuOpen(false)}
+              >
+                <span className="nav-icon" aria-hidden="true"><Icon size={20} /></span>
+                <span className="nav-title">{item.title}</span>
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div className="admin-profile-widget">
+          <div className="admin-profile-top">
+            <Link
+              to="/admin/profile"
+              className="admin-profile-info admin-profile-link"
+              title="View / edit profile"
+              onClick={() => setIsMobileMenuOpen(false)}
+            >
+              {adminData?.profilePhoto ? (
+                <img src={adminData.profilePhoto} alt="Admin" className="admin-avatar" />
+              ) : (
+                <div className="admin-avatar">{getInitials(adminData?.fullName || 'Admin')}</div>
+              )}
+              <div className="admin-details">
+                <h4 title={adminData?.fullName || 'Admin'}>{adminData?.fullName || 'Admin'}</h4>
+                <p>{adminData?.isSuperAdmin ? 'Super Administrator' : (adminData?.role || 'Administrator')}</p>
+              </div>
+            </Link>
+            <button className="admin-logout-btn" title="Sign out" aria-label="Sign out" onClick={handleLogout}>
+              <LogOut size={18} />
+            </button>
           </div>
         </div>
-      </div>,
-      document.body
-    )}
+      </aside>
+
+      {isSignOutModalOpen && createPortal(
+        <div className="admin-confirm-overlay" role="dialog" aria-modal="true" aria-label="Sign out confirmation" onClick={closeLogoutModal}>
+          <div className="admin-confirm-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="admin-confirm-icon-wrap">
+              <LogOut size={24} />
+            </div>
+            <h3>Sign out of CampusMatrix?</h3>
+            <p>You can sign back in anytime with your administrator account.</p>
+            <div className="admin-confirm-actions">
+              <button type="button" className="admin-confirm-btn cancel" onClick={closeLogoutModal}>Cancel</button>
+              <button type="button" className="admin-confirm-btn danger" onClick={confirmLogout}>Sign out</button>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
     </>
   );
-};
+}
 
 export default AdminSidebar;

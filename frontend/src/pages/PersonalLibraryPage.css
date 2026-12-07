@@ -224,25 +224,80 @@ body.dark-mode .file-item { border-color: #333; }
 @media (max-width: 768px) {
   .library-workspace {
     padding: 15px !important;
+    height: auto !important;
+    overflow: visible !important;
+    border-radius: 18px !important;
+  }
+  .library-breadcrumb {
+    font-size: 1rem !important;
+    flex-wrap: wrap !important;
+    margin-bottom: 18px !important;
   }
   .library-content-area {
     flex-direction: column !important;
+    gap: 18px !important;
+  }
+  .library-main-section {
+    width: 100% !important;
+    min-width: 0 !important;
   }
   .library-side-section {
     width: 100% !important;
   }
-  .doc-list-item {
+  .section-header,
+  .doc-header {
     flex-wrap: wrap !important;
     gap: 10px !important;
+  }
+  .doc-header { margin-top: 26px !important; }
+  .doc-controls {
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+  }
+  .folders-grid {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)) !important;
+    gap: 12px !important;
+  }
+  .folder-card {
+    padding: 16px !important;
+    gap: 10px !important;
+    border-radius: 16px !important;
+  }
+  .folder-icon { font-size: 1.6rem !important; }
+  .folder-info h4 { font-size: 0.92rem !important; }
+  .doc-grid {
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+  }
+  .doc-grid-card { padding: 16px !important; }
+  .doc-list-header { display: none !important; }
+  .doc-list-item {
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 8px !important;
+    padding: 12px 0 !important;
   }
   .col-name {
     width: 100% !important;
     flex: none !important;
   }
-  .col-size, .col-modified, .col-owner, .col-actions {
-    flex: 1 !important;
-    font-size: 0.8rem !important;
+  .col-modified,
+  .col-size {
+    display: none !important;
   }
+  .col-owner {
+    flex: 1 !important;
+    font-size: 0.82rem !important;
+  }
+  .col-actions {
+    width: auto !important;
+    flex: none !important;
+  }
+  .action-dropdown {
+    right: 0 !important;
+    min-width: 140px !important;
+  }
+  .labels-widget { padding: 16px !important; }
 }
 
 /* --- View All Folders Modal --- */

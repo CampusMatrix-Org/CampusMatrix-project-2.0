@@ -27,8 +27,15 @@ export const sendEmail = async ({ to, subject, html, text }) => {
       }
     });
 
+    // Prefer a full "Name <email>" sender if provided, then FROM_EMAIL/SMTP_USER.
+    const fromName = process.env.FROM_NAME || 'CampusMatrix';
+    const fromAddress = process.env.FROM_EMAIL || process.env.SMTP_USER;
+    const from =
+      process.env.SMTP_FROM ||
+      (fromAddress ? `"${fromName}" <${fromAddress}>` : fromName);
+
     const mailOptions = {
-      from: `"${process.env.FROM_NAME || 'CampusMatrix'}" <${process.env.FROM_EMAIL || process.env.SMTP_USER}>`,
+      from,
       to,
       subject,
       text: text || 'Please view this email in an HTML-capable client.',

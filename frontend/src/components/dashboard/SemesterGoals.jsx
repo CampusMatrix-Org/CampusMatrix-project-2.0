@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Pencil, X, CalendarDays } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useSettings } from '../../context/SettingsContext';
 import { useAuth } from '../../context/AuthContext';
@@ -12,9 +13,12 @@ function SemesterGoals() {
   const { user } = useAuth();
   const { tasks } = useTasks();
   const { stats: focusStats } = useFocusTimer();
-  const [activeTab] = useState('semester');
+  const [activeTab, setActiveTab] = useState('semester');
   const [goals, setGoals] = useState([]);
   const [yearlyGoals, setYearlyGoals] = useState([]);
+  const [isAddingGoal, setIsAddingGoal] = useState(false);
+  const [goalTitle, setGoalTitle] = useState('');
+  const [goalProgress, setGoalProgress] = useState('0');
   const [editingGoalIdx, setEditingGoalIdx] = useState(null);
   const [editingProgress, setEditingProgress] = useState('0');
   const [savingGoal, setSavingGoal] = useState(false);
@@ -47,6 +51,29 @@ function SemesterGoals() {
     await api.put('/users/me', activeTab === 'semester' ? { semesterGoals: nextList } : { yearlyGoals: nextList });
     if (activeTab === 'semester') setGoals(nextList);
     else setYearlyGoals(nextList);
+  };
+
+  const handleAddGoal = async (e) => {
+    e.preventDefault();
+    if (!goalTitle.trim()) return;
+    const colors = ['#FF7043', '#0984E3', '#00B894', '#6C5CE7', '#FDCB6E'];
+    const parsed = parseInt(goalProgress, 10);
+    const pct = Number.isNaN(parsed) ? 0 : Math.max(0, Math.min(100, parsed));
+    const currentList = activeTab === 'semester' ? goals : yearlyGoals;
+    const newGoal = {
+      title: goalTitle.trim(),
+      progress: `${pct}%`,
+      color: colors[currentList.length % colors.length]
+    };
+    const nextList = [...currentList, newGoal];
+    try {
+      await saveGoalsList(nextList);
+      setGoalTitle('');
+      setGoalProgress('0');
+      setIsAddingGoal(false);
+    } catch (err) {
+      console.warn('Failed to save goal:', err);
+    }
   };
 
   const handleStartEditGoal = (index, currentProgress) => {
@@ -184,97 +211,108 @@ function SemesterGoals() {
   };
 
   return (
-    <div className="widget-card flex-col">
-      <div className={`semester-countdown ${semesterInfo.state}`}>
-        <div className="semester-countdown-row">
-          <span className="semester-countdown-emoji">🗓️</span>
-          <div className="semester-countdown-text">
-            <strong>{semester?.name || t('spring2026')}</strong>
-            <small>{countdownText}</small>
-          </div>
-          <button
+    <div className="widget-card flex-col"> <div className="widget-header goal-widget-header"> <div className="goal-tabs" role="tablist" aria-label="Goal period"> <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'semester'}
+            onClick={() => { setActiveTab('semester'); setEditingGoalIdx(null); }}
+            className={`goal-tab ${activeTab === 'semester' ? 'active' : ''}`}
+          >
+            {t('semesterGoals')}
+          </button> <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'yearly'}
+            onClick={() => { setActiveTab('yearly'); setEditingGoalIdx(null); }}
+            className={`goal-tab ${activeTab === 'yearly' ? 'active' : ''}`}
+          >
+            Yearly Goals
+          </button> </div> <div className="goal-header-actions"> <span className="subtitle-tag">{activeTab === 'semester' ? (semester?.name || t('spring2026')) : '2025/2026'}</span> <button
+            type="button"
+            onClick={() => setIsAddingGoal(v => !v)}
+            title="Add Goal"
+            aria-label="Add a new goal"
+            aria-expanded={isAddingGoal}
+            className="goal-add-btn"
+          >
+            +
+          </button> </div> </div> <div className={`semester-countdown ${semesterInfo.state}`}> <div className="semester-countdown-row"> <span className="semester-countdown-emoji" aria-hidden="true"><CalendarDays size={20} /></span> <div className="semester-countdown-text"> <strong>{semester?.name || t('spring2026')}</strong> <small>{countdownText}</small> </div> <button
             type="button"
             className="semester-edit-btn"
             onClick={() => (isEditingSemester ? setIsEditingSemester(false) : openSemesterEditor())}
             title="Set semester dates"
           >
-            {isEditingSemester ? '✕' : '✎'}
-          </button>
-        </div>
+            {isEditingSemester ? <X size={16} /> : <Pencil size={16} />}
+          </button> </div>
 
         {semesterInfo.state === 'active' && (
-          <>
-            <div className="semester-progress">
-              <span style={{ width: `${semesterInfo.percent}%` }} />
-            </div>
-            <div className="semester-countdown-meta">
-              <span>Day {semesterInfo.dayNumber} of {semesterInfo.totalDays}</span>
-              <span>{semesterInfo.daysLeft} day{semesterInfo.daysLeft === 1 ? '' : 's'} left</span>
-            </div>
-          </>
+          <> <div className="semester-progress"> <span style={{ width: `${semesterInfo.percent}%` }} /> </div> <div className="semester-countdown-meta"> <span>Day {semesterInfo.dayNumber} of {semesterInfo.totalDays}</span> <span>{semesterInfo.daysLeft} day{semesterInfo.daysLeft === 1 ? '' : 's'} left</span> </div> </>
         )}
 
         {semesterInfo.state === 'upcoming' && (
-          <div className="semester-countdown-meta">
-            <span>Starts {formatSemesterDate(semesterInfo.start)}</span>
-            <span>{semesterInfo.totalDays} days long</span>
-          </div>
+          <div className="semester-countdown-meta"> <span>Starts {formatSemesterDate(semesterInfo.start)}</span> <span>{semesterInfo.totalDays} days long</span> </div>
         )}
 
         {semesterInfo.state === 'ended' && (
-          <div className="semester-countdown-meta">
-            <span>Ended {formatSemesterDate(semesterInfo.end)}</span>
-            <span>{semesterInfo.totalDays} days long</span>
-          </div>
+          <div className="semester-countdown-meta"> <span>Ended {formatSemesterDate(semesterInfo.end)}</span> <span>{semesterInfo.totalDays} days long</span> </div>
         )}
 
         {isEditingSemester && (
-          <form className="semester-form" onSubmit={handleSaveSemester}>
-            <label className="semester-form-name">
+          <form className="semester-form" onSubmit={handleSaveSemester}> <label className="semester-form-name">
               Semester name
               <input
                 type="text"
                 value={semesterForm.name}
                 onChange={(e) => setSemesterForm((prev) => ({ ...prev, name: e.target.value }))}
                 placeholder="e.g. Spring 2026"
-              />
-            </label>
-            <label>
+              /> </label> <label>
               Start date
               <input
                 type="date"
                 value={semesterForm.startDate}
                 onChange={(e) => setSemesterForm((prev) => ({ ...prev, startDate: e.target.value }))}
-              />
-            </label>
-            <label>
+              /> </label> <label>
               End date
               <input
                 type="date"
                 value={semesterForm.endDate}
                 onChange={(e) => setSemesterForm((prev) => ({ ...prev, endDate: e.target.value }))}
-              />
-            </label>
+              /> </label>
             {semesterError && <div className="semester-form-error">{semesterError}</div>}
-            <div className="semester-form-actions">
-              <button type="button" className="semester-form-cancel" onClick={() => setIsEditingSemester(false)}>
+            <div className="semester-form-actions"> <button type="button" className="semester-form-cancel" onClick={() => setIsEditingSemester(false)}>
                 Cancel
-              </button>
-              <button type="submit" className="semester-form-save" disabled={savingSemester}>
+              </button> <button type="submit" className="semester-form-save" disabled={savingSemester}>
                 {savingSemester ? 'Saving...' : 'Save'}
-              </button>
-            </div>
-          </form>
+              </button> </div> </form>
         )}
-      </div>
-
-      <div className={`widget-scroll-area semester-goals-scroll${displayedGoals.length === 0 ? ' is-empty' : ''}`}>
-        {displayedGoals.map((goal, index) => (
-            <div className="goal-item" key={index}>
-              <div className="goal-info">
-                <span>{goal.title}</span>
-                <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <button
+      </div> <div className="widget-scroll-area">
+        {isAddingGoal && (
+          <form onSubmit={handleAddGoal} style={{ display: 'flex', gap: '6px', marginBottom: '12px', flexWrap: 'wrap' }}> <input
+              type="text"
+              placeholder="Goal title..."
+              value={goalTitle}
+              onChange={(e) => setGoalTitle(e.target.value)}
+              required
+              style={{ flex: 2, minWidth: '120px', padding: '6px 10px', borderRadius: '8px', border: '1px solid #ddd', fontSize: '0.82rem' }}
+            /> <input
+              type="number"
+              min="0"
+              max="100"
+              placeholder="%"
+              value={goalProgress}
+              onChange={(e) => setGoalProgress(e.target.value)}
+              style={{ width: '58px', padding: '6px 8px', borderRadius: '8px', border: '1px solid #ddd', fontSize: '0.82rem' }}
+            /> <button type="submit" className="goal-inline-submit">
+              Add
+            </button> </form>
+        )}
+        {displayedGoals.length === 0 ? (
+          <div style={{ textAlign: 'center', color: '#888', padding: '24px 10px', fontSize: '0.88rem' }}>
+            No {activeTab === 'semester' ? 'semester' : 'yearly'} goals added yet.
+          </div>
+        ) : (
+          displayedGoals.map((goal, index) => (
+            <div className="goal-item" key={index}> <div className="goal-info"> <span>{goal.title}</span> <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}> <button
                     type="button"
                     onClick={() => editingGoalIdx === index ? setEditingGoalIdx(null) : handleStartEditGoal(index, goal.progress)}
                     title="Click to update progress"
@@ -289,79 +327,58 @@ function SemesterGoals() {
                       cursor: 'pointer'
                     }}
                   >
-                    {goal.progress} ✎
-                  </button>
-                  <button
+                    {goal.progress} <Pencil size={11} aria-hidden="true" />
+                  </button> <button
                     type="button"
                     onClick={() => handleDeleteGoal(index)}
                     title="Remove goal"
                     style={{ background: 'none', border: 'none', color: '#aaa', cursor: 'pointer', fontSize: '0.75rem', padding: 0 }}
                   >
-                    ✕
-                  </button>
-                </span>
-              </div>
+                    <X size={13} aria-hidden="true" />
+                  </button> </span> </div>
               {editingGoalIdx === index && (
                 <form
                   onSubmit={(e) => handleSaveGoalProgress(e, index)}
                   style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px' }}
-                >
-                  <input
+                > <input
                     type="range"
                     min="0"
                     max="100"
                     value={editingProgress}
                     onChange={(e) => setEditingProgress(e.target.value)}
                     style={{ flex: 1, accentColor: goal.color || '#FF7043', cursor: 'pointer' }}
-                  />
-                  <input
+                  /> <input
                     type="number"
                     min="0"
                     max="100"
                     value={editingProgress}
                     onChange={(e) => setEditingProgress(e.target.value)}
                     style={{ width: '50px', padding: '3px 6px', borderRadius: '6px', border: '1px solid var(--border-color)', fontSize: '0.78rem' }}
-                  />
-                  <button
+                  /> <button
                     type="submit"
                     disabled={savingGoal}
-                    style={{ border: 'none', background: '#FF7043', color: '#fff', borderRadius: '6px', padding: '4px 8px', fontSize: '0.75rem', fontWeight: '700', cursor: 'pointer' }}
+                    className="goal-inline-submit goal-inline-submit-sm"
                   >
                     {savingGoal ? '...' : 'Save'}
-                  </button>
-                </form>
+                  </button> </form>
               )}
-              <div className="progress-bg">
-                <div 
+              <div className="progress-bg"> <div 
                   className="progress-fill" 
                   style={{ width: goal.progress, background: goal.color }}
-                ></div>
-              </div>
-            </div>
-        ))}
-      </div>
-
-      <div className="widget-fixed-footer stats-footer">
-        <div
+                ></div> </div> </div>
+          ))
+        )}
+      </div> <div className="widget-fixed-footer stats-footer"> <div
           className="stat-box"
           onClick={() => navigate('/tasks')}
           style={{ cursor: 'pointer' }}
           title="View your tasks"
-        >
-          <h2>{completedTasks}/{totalTasks}</h2>
-          <p>TASKS DONE</p>
-        </div>
-        <div
+        > <h2>{completedTasks}/{totalTasks}</h2> <p>TASKS DONE</p> </div> <div
           className="stat-box border-left"
           onClick={() => navigate('/focus-timer')}
           style={{ cursor: 'pointer' }}
           title="Open Focus Timer"
-        >
-          <h2>{focusStats?.totalFocused || '0m'}</h2>
-          <p>STUDY TIME</p>
-        </div>
-      </div>
-    </div>
+        > <h2>{focusStats?.totalFocused || '0m'}</h2> <p>STUDY TIME</p> </div> </div> </div>
   );
 }
 

@@ -47,7 +47,7 @@
 
 .btn-white { 
   background: white; 
-  color: #FF7043; 
+  color: var(--primary-strong, #C2410C); 
   font-weight: 700; 
   border: none; 
   padding: 10px 20px; 
@@ -76,7 +76,7 @@
 
 .btn-outline-white:hover { 
   background: white; 
-  color: #FF7043; 
+  color: var(--primary-strong, #C2410C); 
   border-color: white; 
   box-shadow: 0 4px 10px rgba(0,0,0,0.1); 
 }
@@ -119,10 +119,6 @@
 .widget-scroll-area::-webkit-scrollbar { width: 4px; }
 .widget-scroll-area::-webkit-scrollbar-thumb { background-color: #E0E0E0; border-radius: 4px; }
 
-/* Semester goals list: no gutter, and no scrollbar when there is nothing to show */
-.semester-goals-scroll { padding-right: 0; }
-.semester-goals-scroll.is-empty { overflow-y: hidden; }
-
 /* Fixed Footers */
 .widget-fixed-footer { 
   flex-shrink: 0; 
@@ -158,12 +154,89 @@
 .goal-info { display: flex; justify-content: space-between; font-size: 0.85rem; font-weight: 600; margin-bottom: 8px; color: var(--text-main); }
 .subtitle-tag { font-size: 0.8rem; color: var(--text-muted); font-weight: 600; }
 
+/* Semester / yearly goal header controls */
+.goal-widget-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.goal-tabs {
+  display: flex;
+  gap: 4px;
+  background: #f2f3f5;
+  padding: 3px;
+  border-radius: 10px;
+}
+.goal-tab {
+  border: none;
+  background: transparent;
+  color: #5b6068;
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+  white-space: nowrap;
+}
+.goal-tab.active {
+  background: var(--primary-strong, #c2410c);
+  color: #ffffff;
+}
+.goal-tab:not(.active):hover {
+  background: rgba(255, 112, 67, 0.14);
+  color: var(--primary-strong, #c2410c);
+}
+.goal-header-actions { display: flex; align-items: center; gap: 8px; }
+.goal-add-btn {
+  border: 1px solid var(--border-color, #eaeaea);
+  background: transparent;
+  color: var(--primary-strong, #c2410c);
+  border-radius: 8px;
+  min-width: 30px;
+  min-height: 30px;
+  padding: 2px 8px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+.goal-add-btn:hover {
+  background: var(--primary-strong, #c2410c);
+  border-color: var(--primary-strong, #c2410c);
+  color: #ffffff;
+}
+.goal-inline-submit {
+  border: none;
+  background: var(--primary-strong, #c2410c);
+  color: #ffffff;
+  border-radius: 8px;
+  padding: 7px 12px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: filter 0.2s ease;
+}
+.goal-inline-submit:hover:not(:disabled) { filter: brightness(1.08); }
+.goal-inline-submit:disabled { opacity: 0.6; cursor: not-allowed; }
+.goal-inline-submit-sm { border-radius: 6px; padding: 5px 9px; font-size: 0.75rem; }
+
+/* Dark theme: keep these controls legible instead of forcing light inline colours */
+body:is(.dark-mode, .dark-theme) .goal-tabs { background: #26282e; }
+body:is(.dark-mode, .dark-theme) .goal-tab { color: #b7bcc6; }
+body:is(.dark-mode, .dark-theme) .goal-tab.active { background: #ff7043; color: #17130f; }
+body:is(.dark-mode, .dark-theme) .goal-tab:not(.active):hover { background: #33221b; color: #ff9a76; }
+body:is(.dark-mode, .dark-theme) .goal-add-btn { border-color: #3a3c44; color: #ff9a76; }
+body:is(.dark-mode, .dark-theme) .subtitle-tag { color: #9aa0ab; }
+
 /* Semester countdown (Dashboard > Semester Goals) */
 .semester-countdown {
   flex-shrink: 0;
-  margin-bottom: 18px;
-  padding: 18px 20px;
-  border-radius: 16px;
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border-radius: 14px;
   background: linear-gradient(135deg, rgba(255, 112, 67, 0.12), rgba(255, 112, 67, 0.04));
   border: 1px solid rgba(255, 112, 67, 0.18);
 }
@@ -171,47 +244,47 @@
   background: #F7F7F7;
   border-color: #ECECEC;
 }
-.semester-countdown-row { display: flex; align-items: center; gap: 14px; }
-.semester-countdown-emoji { font-size: 1.6rem; line-height: 1; }
-.semester-countdown-text { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
+.semester-countdown-row { display: flex; align-items: center; gap: 10px; }
+.semester-countdown-emoji { font-size: 1.15rem; line-height: 1; }
+.semester-countdown-text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
 .semester-countdown-text strong {
-  font-size: 1.05rem;
+  font-size: 0.86rem;
   font-weight: 800;
   color: #1A1A1A;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.semester-countdown-text small { font-size: 0.85rem; font-weight: 600; color: #8A6A5C; }
+.semester-countdown-text small { font-size: 0.74rem; font-weight: 600; color: #8A6A5C; }
 .semester-countdown.ended .semester-countdown-text small { color: #8A8A8A; }
 .semester-edit-btn {
   flex-shrink: 0;
-  width: 32px;
-  height: 32px;
+  width: 26px;
+  height: 26px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 9px;
+  border-radius: 8px;
   border: 1px solid rgba(255, 112, 67, 0.35);
   background: #FFFFFF;
   color: #FF7043;
-  font-size: 0.9rem;
+  font-size: 0.78rem;
   line-height: 1;
   cursor: pointer;
   transition: all 0.2s ease;
 }
 .semester-edit-btn:hover { background: #FF7043; color: #FFFFFF; border-color: #FF7043; }
 .semester-progress {
-  height: 9px;
-  margin-top: 14px;
-  border-radius: 5px;
+  height: 6px;
+  margin-top: 10px;
+  border-radius: 4px;
   background: rgba(255, 112, 67, 0.18);
   overflow: hidden;
 }
 .semester-progress span {
   display: block;
   height: 100%;
-  border-radius: 5px;
+  border-radius: 4px;
   background: linear-gradient(90deg, #FF7043, #FF9A76);
   transition: width 0.6s ease;
 }
@@ -219,8 +292,8 @@
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  margin-top: 8px;
-  font-size: 0.8rem;
+  margin-top: 6px;
+  font-size: 0.7rem;
   font-weight: 700;
   color: #A06450;
   letter-spacing: 0.02em;
@@ -263,8 +336,8 @@
 }
 .semester-form-cancel { background: #FFFFFF; border: 1px solid #E6E1DE; color: #7A7A7A; }
 .semester-form-cancel:hover { border-color: #C9C9C9; color: #4A4A4A; }
-.semester-form-save { background: #FF7043; border: 1px solid #FF7043; color: #FFFFFF; }
-.semester-form-save:hover { background: #E64A19; border-color: #E64A19; }
+.semester-form-save { background: var(--primary-strong, #C2410C); border: 1px solid var(--primary-strong, #C2410C); color: #FFFFFF; }
+.semester-form-save:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
 .semester-form-save:disabled { opacity: 0.6; cursor: not-allowed; }
 
 .progress-bg { height: 10px; background: var(--border-color); border-radius: 5px; overflow: hidden; box-shadow: inset 0 1px 2px rgba(0,0,0,0.05); }

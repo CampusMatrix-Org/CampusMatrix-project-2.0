@@ -10,7 +10,52 @@
 .admin-page-header h1 { margin: 0 0 8px 0; font-size: 24px; font-weight: 800; color: #1A1A1A; }
 .admin-page-header p { margin: 0; font-size: 14px; color: #666; }
 
-.admin-header-actions { display: flex; gap: 12px; }
+.admin-header-actions { display: flex; gap: 12px; align-items: flex-start; }
+
+/* Overview range filter dropdown */
+.admin-range-filter { position: relative; }
+.admin-range-caret { font-size: 11px; opacity: 0.7; margin-left: 2px; }
+.admin-range-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 40;
+  min-width: 170px;
+  background: #fff;
+  border: 1px solid #E8E8E8;
+  border-radius: 10px;
+  box-shadow: 0 16px 40px -18px rgba(0, 0, 0, 0.28);
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.admin-range-menu button {
+  text-align: left;
+  background: none;
+  border: none;
+  border-radius: 7px;
+  padding: 9px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #444;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.admin-range-menu button:hover { background: #FFF1EB; color: #E64A19; }
+.admin-range-menu button.active { background: #FFF0EB; color: #E64A19; }
+
+body:is(.dark-mode, .dark-theme) .admin-range-menu {
+  background: #1b1c20;
+  border-color: #2e3038;
+  box-shadow: 0 18px 44px -18px rgba(0, 0, 0, 0.8);
+}
+body:is(.dark-mode, .dark-theme) .admin-range-menu button { color: #c8ccd4; }
+body:is(.dark-mode, .dark-theme) .admin-range-menu button:hover,
+body:is(.dark-mode, .dark-theme) .admin-range-menu button.active {
+  background: rgba(255, 112, 67, 0.16);
+  color: #ff9a76;
+}
 
 /* Buttons */
 .admin-btn-primary { background: #E64A19; color: white; border: none; padding: 10px 20px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; transition: 0.2s; }
@@ -183,11 +228,19 @@ input:checked + .slider:before { transform: translateX(20px); }
     align-items: stretch !important;
   }
   .admin-header-actions {
-    flex-direction: column !important;
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    gap: 10px !important;
+    align-items: center !important;
   }
   .admin-header-actions button {
-    width: 100% !important;
+    width: auto !important;
+    padding: 9px 14px !important;
+    font-size: 13px !important;
+    min-height: 40px !important;
   }
+  .admin-range-filter { position: relative; }
+  .admin-range-menu { right: auto; left: 0; }
   .admin-stats-grid {
     grid-template-columns: 1fr !important;
   }
@@ -218,4 +271,56 @@ input:checked + .slider:before { transform: translateX(20px); }
   .report-modal-header {
     padding: 15px !important;
   }
+}
+
+/* --- All-logs modal rows --- */
+.admin-modal-log-item {
+  padding: 12px;
+  border-bottom: 1px solid #F0F0F0;
+}
+.admin-log-time {
+  font-size: 12px;
+  color: #999;
+  white-space: nowrap;
+}
+
+/* --- Dark mode polish (charts, banner, modal rows) --- */
+body:is(.dark-mode, .dark-theme) .admin-maintenance-banner {
+  background-color: rgba(250, 173, 20, 0.12) !important;
+  border-color: rgba(250, 173, 20, 0.35) !important;
+}
+body:is(.dark-mode, .dark-theme) .admin-maintenance-banner h4 {
+  color: #ffc069 !important;
+}
+body:is(.dark-mode, .dark-theme) .admin-maintenance-banner p {
+  color: #b8bcc5 !important;
+}
+
+body:is(.dark-mode, .dark-theme) .recharts-cartesian-grid line {
+  stroke: #2a2c33 !important;
+}
+body:is(.dark-mode, .dark-theme) .recharts-cartesian-axis-line,
+body:is(.dark-mode, .dark-theme) .recharts-cartesian-axis-tick-line {
+  stroke: #2f3138 !important;
+}
+body:is(.dark-mode, .dark-theme) .recharts-cartesian-axis-tick-value,
+body:is(.dark-mode, .dark-theme) .recharts-cartesian-axis-tick text {
+  fill: #9aa0ab !important;
+}
+body:is(.dark-mode, .dark-theme) .recharts-default-tooltip {
+  background-color: #1b1c20 !important;
+  border-color: #33363f !important;
+  color: #e6e7ea !important;
+  box-shadow: 0 16px 40px -18px rgba(0, 0, 0, 0.8) !important;
+}
+body:is(.dark-mode, .dark-theme) .recharts-tooltip-label,
+body:is(.dark-mode, .dark-theme) .recharts-tooltip-item {
+  color: #e6e7ea !important;
+}
+
+body:is(.dark-mode, .dark-theme) .admin-modal-log-item {
+  border-bottom-color: #2a2c33 !important;
+}
+body:is(.dark-mode, .dark-theme) .admin-log-time {
+  color: #8b909a !important;
 }

@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
+import { Menu, Search, Bell, Sun, Moon, ClipboardList, GraduationCap, BookOpen } from 'lucide-react';
 import './Layout.css';
 import { useSettings } from '../../context/SettingsContext';
 import { useTasks } from '../../context/TaskContext';
@@ -8,7 +9,7 @@ import { useFocusTimer, formatTimerSeconds } from '../../context/FocusTimerConte
 import api from '../../services/api';
 
 function Header() {
-  const { t, isMobileMenuOpen, setIsMobileMenuOpen } = useSettings();
+  const { t, isMobileMenuOpen, setIsMobileMenuOpen, isDarkMode, setIsDarkMode } = useSettings();
   const navigate = useNavigate();
   const location = useLocation();
   const { tasks } = useTasks();
@@ -71,25 +72,45 @@ function Header() {
     }
   };
 
-  const filteredTasks = tasks.filter(t => 
-    t.title.toLowerCase().includes(searchTerm.toLowerCase()) || 
-    (t.description && t.description.toLowerCase().includes(searchTerm.toLowerCase()))
-  ).slice(0, 5);
+  const normalizedSearch = searchTerm.trim().toLowerCase();
+  const filteredTasks = (Array.isArray(tasks) ? tasks : []).filter((task) => {
+    if (!task) return false;
+    const title = typeof task.title === 'string' ? task.title.toLowerCase() : '';
+    const description = typeof task.description === 'string' ? task.description.toLowerCase() : '';
+    return title.includes(normalizedSearch) || description.includes(normalizedSearch);
+  }).slice(0, 5);
+
+  const getInitials = (name) => {
+    const parts = String(name || 'Student').trim().split(/\s+/).filter(Boolean);
+    if (parts.length >= 2) return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    return (parts[0] || 'S').slice(0, 2).toUpperCase();
+  };
+
+  const getTaskIcon = (type) => {
+    if (type === 'exam') return <GraduationCap size={16} />;
+    if (type === 'lecture') return <BookOpen size={16} />;
+    return <ClipboardList size={16} />;
+  };
 
   return (
     <header className="header">
-      <button 
-        className="hamburger-btn" 
+      <button
+        className="hamburger-btn"
+        type="button"
+        aria-label="Open navigation menu"
+        aria-expanded={isMobileMenuOpen}
+        aria-controls="main-sidebar"
         onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
       >
-        ☰
+        <Menu size={22} aria-hidden="true" />
       </button>
-      <div className="search-container" ref={searchRef}>
+      <div className="search-container" ref={searchRef} role="search">
         <div className="search-bar">
-          <span className="search-icon">🔍</span>
-          <input 
-            type="text" 
-            placeholder={t('searchPlaceholder')} 
+          <span className="search-icon" aria-hidden="true"><Search size={18} /></span>
+          <input
+            type="text"
+            aria-label="Search tasks and exams"
+            placeholder={t('searchPlaceholder')}
             value={searchTerm}
             onChange={handleSearchChange}
             onFocus={() => { if(searchTerm.trim() !== '') setIsDropdownOpen(true); }}
@@ -101,7 +122,7 @@ function Header() {
             {filteredTasks.length > 0 ? (
               filteredTasks.map(task => (
                 <div key={task.id} className="search-result-item" onClick={() => handleResultClick(task)}>
-                  <div className="result-icon">{task.type === 'exam' ? '📅' : task.type === 'lecture' ? '🏫' : '📝'}</div>
+                  <div className="result-icon">{getTaskIcon(task.type)}</div>
                   <div className="result-info">
                     <h4>{task.title}</h4>
                     <p>{task.type}</p>
@@ -121,25 +142,55 @@ function Header() {
             type="button"
             className={`header-timer-pill ${timerMode}`}
             onClick={() => navigate('/focus-timer')}
-            title="Focus Timer running in background — click to view"
+            title="Focus Timer running in background - click to view"
           >
             <span className="header-timer-dot" />
-            <span>⏱️ {formatTimerSeconds(timerLeft)}</span>
+            <span>{formatTimerSeconds(timerLeft)}</span>
           </button>
         )}
-        <button className="notification-btn" onClick={() => navigate('/notifications')} title="Notifications">
-          🔔 {unreadNotifCount > 0 && <span className="notification-dot">{unreadNotifCount > 9 ? '9+' : unreadNotifCount}</span>}
+        <button
+          type="button"
+          className="notification-btn user-theme-toggle"
+          title={isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+          aria-label={isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+          onClick={() => setIsDarkMode(!isDarkMode)}
+        >
+          {isDarkMode ? <Sun size={20} /> : <Moon size={20} />}
         </button>
-        <div className="profile-section" onClick={() => navigate('/profile')} style={{ cursor: 'pointer' }}>
+        <button
+          type="button"
+          className="notification-btn"
+          onClick={() => navigate('/notifications')}
+          title="Notifications"
+          aria-label={unreadNotifCount > 0 ? `Notifications, ${unreadNotifCount} unread` : 'Notifications'}
+        >
+          <Bell size={20} aria-hidden="true" />
+          {unreadNotifCount > 0 && <span className="notification-dot" aria-hidden="true">{unreadNotifCount > 9 ? '9+' : unreadNotifCount}</span>}
+        </button>
+        <div
+          className="profile-section"
+          onClick={() => navigate('/profile')}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+              event.preventDefault();
+              navigate('/profile');
+            }
+          }}
+          role="button"
+          tabIndex={0}
+          aria-label="Open your profile"
+          style={{ cursor: 'pointer' }}
+        >
           <div className="profile-info">
             <h4 className="profile-name">{user?.fullName || 'Student'}</h4>
             <p className="profile-degree">{user?.degree || (user?.role === 'Admin' ? 'Administrator' : 'Student')}</p>
           </div>
           <div className="profile-avatar">
-            <img 
-              src={user?.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(user?.fullName || 'Student')}&background=FF7043&color=fff`} 
-              alt={user?.fullName || 'Profile'} 
-            />
+            {user?.avatar ? (
+              <img src={user.avatar} alt={user.fullName || 'Profile'} />
+            ) : (
+              <span className="profile-initials-small">{getInitials(user?.fullName)}</span>
+            )}
           </div>
         </div>
       </div>

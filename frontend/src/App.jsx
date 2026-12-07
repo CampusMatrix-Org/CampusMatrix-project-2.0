@@ -9,6 +9,7 @@ import { MaintenanceProvider } from './context/MaintenanceContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { AdminProvider } from './context/AdminContext';
 import { FocusTimerProvider } from './context/FocusTimerContext';
+import { useMaintenance } from './context/MaintenanceContext';
 
 // --- Auth Pages ---
 import LandingPage from './pages/LandingPage';
@@ -49,9 +50,15 @@ import ThemeController from './components/ThemeController';
 
 import './App.css';
 import './responsive.css';
+import './premium.css';
+import './page-enhancements.css';
+import './landing-theme.css';
+import './dark-theme.css';
+import './liquid-glass.css';
 
 const ProtectedRoute = ({ children, requiredRole }) => {
   const { user, loading } = useAuth();
+  const { isMaintenanceMode } = useMaintenance();
 
   if (loading) {
     return (
@@ -65,11 +72,33 @@ const ProtectedRoute = ({ children, requiredRole }) => {
     return <Navigate to={requiredRole === 'Admin' ? '/admin/login' : '/login'} replace />;
   }
 
+  // Admins keep working during maintenance; all student routes show a maintenance screen.
+  if (requiredRole === 'Student' && user.role === 'Student' && isMaintenanceMode) {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', padding: '24px', textAlign: 'center', fontFamily: 'Inter, sans-serif', background: '#FFF8F5' }}>
+        <div style={{ fontSize: '48px', marginBottom: '16px' }} aria-hidden="true">🛠️</div>
+        <h1 style={{ margin: '0 0 10px', fontSize: '1.7rem', color: '#1F2937' }}>We&apos;ll be right back</h1>
+        <p style={{ maxWidth: '460px', color: '#6B7280', lineHeight: 1.6 }}>
+          CampusMatrix is currently under maintenance. Your data is safe and the portal will be available again shortly.
+        </p>
+      </div>
+    );
+  }
+
   if (requiredRole && user.role !== requiredRole) {
     return <Navigate to={user.role === 'Admin' ? '/admin' : '/dashboard'} replace />;
   }
 
   return children;
+};
+
+const NotFoundRedirect = () => {
+  const { user, loading } = useAuth();
+
+  if (loading) return null;
+  if (user?.role === 'Admin') return <Navigate to="/admin" replace />;
+  if (user) return <Navigate to="/dashboard" replace />;
+  return <Navigate to="/" replace />;
 };
 
 function App() {
@@ -121,6 +150,7 @@ function App() {
                     <Route path="/admin/settings" element={<ProtectedRoute requiredRole="Admin"><SystemSettingsPage /></ProtectedRoute>} />
                     <Route path="/admin/profile" element={<ProtectedRoute requiredRole="Admin"><AdminProfilePage /></ProtectedRoute>} />
                     <Route path="/admin/notifications" element={<ProtectedRoute requiredRole="Admin"><AdminNotificationsPage /></ProtectedRoute>} />
+                    <Route path="*" element={<NotFoundRedirect />} />
                     </Routes>
                   </TaskProvider>
                 </FocusTimerProvider>

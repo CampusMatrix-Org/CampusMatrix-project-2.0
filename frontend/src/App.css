@@ -5,6 +5,9 @@
   --primary-hover: #E64A19;
   --primary-light: #FFEDE8;
   --primary-glow: rgba(255, 87, 34, 0.4);
+  /* Accessible orange for small white-on-orange text and links (>= 4.5:1 on white) */
+  --primary-strong: #C2410C;
+  --primary-strong-hover: #9F3508;
 
   /* Light Theme Colors - Crisp & Airy */
   --bg-color: #F4F6F8;
@@ -195,14 +198,31 @@ body.dark-mode .tab-btn.active { background-color: #33211b; border-color: #FF704
 body.dark-mode .nav-btn:hover:not(:disabled) { background-color: #33211b; color: #FF7043; }
 
 
-body.dark-mode div[class*="overlay"] { background-color: rgba(0, 0, 0, 0.7) !important; }
+/* Popup / modal backdrops: stay translucent in dark mode so the frosted
+   blur behind the dialog remains visible (instead of a solid black sheet). */
+body:is(.dark-mode, .dark-theme) div[class*="overlay"] {
+  background-color: rgba(8, 9, 12, 0.5) !important;
+  -webkit-backdrop-filter: blur(10px) saturate(120%) !important;
+  backdrop-filter: blur(10px) saturate(120%) !important;
+}
 
-/* Modal Containers */
-body.dark-mode div[class*="modal"],
-body.dark-mode div[class*="popup"],
+/* Modal Containers
+   Only the dialog surface itself gets the solid dark fill. Selecting every
+   class that contains "modal" also caught internal sections such as
+   .modal-header / .modal-body / .modal-footer / .modal-actions and painted
+   them as opaque rectangles inside the padded card (which showed up as a
+   mismatched box behind the title). Wrappers are scoped to the direct child
+   of an overlay; true container classes are kept explicitly. */
+body.dark-mode div[class*="overlay"] > div[class*="modal"],
+body.dark-theme div[class*="overlay"] > div[class*="modal"],
+body.dark-mode div[class*="overlay"] > div[class*="popup"],
+body.dark-theme div[class*="overlay"] > div[class*="popup"],
 body.dark-mode .modal-content,
+body.dark-theme .modal-content,
 body.dark-mode .modal-container,
-body.dark-mode .modal-box {
+body.dark-theme .modal-container,
+body.dark-mode .modal-box,
+body.dark-theme .modal-box {
   background-color: #1E1E1E !important;
   border: 1px solid #2A2A2A !important;
 }
@@ -230,6 +250,31 @@ body.dark-mode div[class*="modal"] input:focus, body.dark-mode div[class*="modal
 body.dark-mode div[class*="modal"] select:focus { 
   border-color: var(--primary) !important; 
   box-shadow: 0 0 0 3px rgba(255, 112, 67, 0.2) !important;
+}
+
+/* Native date/time controls
+   The browser draws the calendar/clock indicator with its light-scheme
+   (dark) icon, which becomes invisible on the dark input fill. Asking for
+   the dark control scheme makes the icon and the picker popup render light. */
+body:is(.dark-mode, .dark-theme) input[type="date"],
+body:is(.dark-mode, .dark-theme) input[type="time"],
+body:is(.dark-mode, .dark-theme) input[type="datetime-local"],
+body:is(.dark-mode, .dark-theme) input[type="month"],
+body:is(.dark-mode, .dark-theme) input[type="week"] {
+  color-scheme: dark;
+}
+
+body:is(.dark-mode, .dark-theme) input[type="date"]::-webkit-calendar-picker-indicator,
+body:is(.dark-mode, .dark-theme) input[type="time"]::-webkit-calendar-picker-indicator,
+body:is(.dark-mode, .dark-theme) input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+  opacity: 0.9;
+  cursor: pointer;
+}
+
+body:is(.dark-mode, .dark-theme) input[type="date"]::-webkit-calendar-picker-indicator:hover,
+body:is(.dark-mode, .dark-theme) input[type="time"]::-webkit-calendar-picker-indicator:hover,
+body:is(.dark-mode, .dark-theme) input[type="datetime-local"]::-webkit-calendar-picker-indicator:hover {
+  background-color: rgba(255, 255, 255, 0.1);
 }
 
 /* Global inputs for light mode (general form inputs) */
@@ -427,7 +472,7 @@ body.dark-mode .ai-chat-input::placeholder {
 }
 
 /* =========================================
-   🌙 GLOBAL DARK THEME FOR ADMIN DASHBOARD
+   GLOBAL DARK THEME FOR ADMIN DASHBOARD
    ========================================= */
 
 /* Main Backgrounds */
@@ -556,15 +601,20 @@ body.dark-theme .setting-toggle-row strong { color: #F0F0F0; }
 body.dark-theme .sys-footer-text { color: #666; }
 
 
-body.dark-theme .search-bar,
+body.dark-theme .search-bar {
+  background-color: #15161A !important;
+  color: #F2F3F5 !important;
+  border-color: #2E3038 !important;
+}
+
 body.dark-theme .search-bar input {
-  background-color: #FFFFFF !important;
-  color: #1A1A1A !important;
-  border-color: #E0E0E0 !important;
+  background-color: transparent !important;
+  color: #F2F3F5 !important;
+  border-color: transparent !important;
 }
 
 body.dark-theme .search-bar input::placeholder {
-  color: #888 !important;
+  color: #7C7F89 !important;
 }
 
 
@@ -579,7 +629,7 @@ body.dark-theme .api-stat-box .stat-unit {
 }
 
 /* =========================================
-   🌙 DARK MODE: STUDENT MANAGEMENT TABLE
+   DARK MODE: STUDENT MANAGEMENT TABLE
    ========================================= */
 
 body.dark-theme .student-table-container,
@@ -672,13 +722,13 @@ body.dark-theme .pagination button.active {
 
 body.dark-theme .table-search-bar input,
 body.dark-theme [placeholder="Search by ID, Name, Email..."] {
-  background-color: #FFFFFF !important; 
-  color: #1A1A1A !important; 
-  border: none !important;
+  background-color: #121212 !important; 
+  color: #F0F0F0 !important; 
+  border: 1px solid #333 !important;
 }
 
 body.dark-theme [placeholder="Search by ID, Name, Email..."]::placeholder {
-  color: #888 !important; 
+  color: #7C7F89 !important; 
 }
 
 
@@ -694,7 +744,7 @@ body.dark-theme .student-table .s-email {
 }
 
 /* =========================================
-   🌙 DARK MODE: RESOURCE MODERATION CARDS (Corrected)
+   DARK MODE: RESOURCE MODERATION CARDS (Corrected)
    ========================================= */
 
 /* Main Card Container */

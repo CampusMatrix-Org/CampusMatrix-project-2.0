@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import '../layout/Layout.css'; 
-import { useAdmin } from '../../context/AdminContext'; 
-import { useTheme } from '../../context/ThemeContext'; 
+import { Menu, Bell, Sun, Moon } from 'lucide-react';
+import '../layout/Layout.css';
+import { useAdmin } from '../../context/AdminContext';
+import { useTheme } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../services/api';
 
@@ -15,11 +16,10 @@ const staticNavSearch = [
 
 function AdminHeader() {
   const navigate = useNavigate();
-  const { adminData, isMobileMenuOpen, setIsMobileMenuOpen } = useAdmin(); 
-  const { isDarkMode, toggleTheme } = useTheme(); 
+  const { adminData, isMobileMenuOpen, setIsMobileMenuOpen } = useAdmin();
+  const { isDarkMode, toggleTheme } = useTheme();
   const { user } = useAuth();
 
- 
   const [searchQuery, setSearchQuery] = useState('');
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [searchData, setSearchData] = useState(staticNavSearch);
@@ -80,12 +80,10 @@ function AdminHeader() {
     };
   }, [user]);
 
-  
-  const filteredResults = searchData.filter(item => 
+  const filteredResults = searchData.filter(item =>
     item.title.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
- 
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (searchRef.current && !searchRef.current.contains(event.target)) {
@@ -122,24 +120,24 @@ function AdminHeader() {
 
   return (
     <header className="header">
-      <button 
-        className="hamburger-btn" 
+      <button
+        className="hamburger-btn"
         onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-      >
-        ☰
-      </button>
+        aria-label="Open menu"
+      ><Menu size={22} /></button>
       <div className="search-container" ref={searchRef}>
         <div className="search-bar" style={{ position: 'relative' }}>
-          <span className="search-icon">🔍</span>
-          <input 
-            type="text" 
-            placeholder="Search analytics, students..." 
+          <span className="search-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          </span>
+          <input
+            type="text"
+            placeholder="Search students, resources, pages..."
             value={searchQuery}
             onChange={handleSearchChange}
             onFocus={() => searchQuery.trim().length > 0 && setShowSuggestions(true)}
           />
-          
-        
+
           {showSuggestions && (
             <div className="search-suggestions-dropdown" style={{
               position: 'absolute',
@@ -156,8 +154,8 @@ function AdminHeader() {
             }}>
               {filteredResults.length > 0 ? (
                 filteredResults.map(item => (
-                  <div 
-                    key={item.id} 
+                  <div
+                    key={item.id}
                     className="suggestion-item"
                     onClick={() => handleSuggestionClick(item.path)}
                     style={{
@@ -174,9 +172,9 @@ function AdminHeader() {
                     onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
                   >
                     <span style={{ fontSize: '14px', fontWeight: '500' }}>{item.title}</span>
-                    <span style={{ 
-                      fontSize: '11px', 
-                      padding: '3px 8px', 
+                    <span style={{
+                      fontSize: '11px',
+                      padding: '3px 8px',
                       backgroundColor: isDarkMode ? '#333' : '#EAEAEA',
                       borderRadius: '12px',
                       color: isDarkMode ? '#AAA' : '#666',
@@ -198,19 +196,22 @@ function AdminHeader() {
       </div>
 
       <div className="header-right">
-        <button className="notification-btn" title="System Alerts" onClick={() => navigate('/admin/notifications')}>
-          🔔 {hasUnreadAlerts && <span className="notification-dot" style={{ background: '#F5222D' }}></span>}
+        <button className="notification-btn" title="Notifications" aria-label="Notifications" onClick={() => navigate('/admin/notifications')}>
+          <Bell size={20} />
+          {hasUnreadAlerts && <span className="notification-dot" style={{ background: '#F5222D' }}></span>}
         </button>
 
-        <button className="notification-btn" title="Toggle Theme" onClick={toggleTheme}>
-          {isDarkMode ? '☀️' : '🌙'}
+        <button className="notification-btn admin-theme-toggle" title="Toggle Theme" aria-label="Toggle theme" onClick={toggleTheme}>
+          {isDarkMode ? <Sun size={20} /> : <Moon size={20} />}
         </button>
 
-        <div 
-          className="profile-section" 
-          style={{ cursor: 'pointer', transition: 'opacity 0.2s' }}
+        <button
+          type="button"
+          className="profile-section admin-profile-trigger"
           onClick={() => navigate('/admin/profile')}
-          title="View Admin Profile"
+          title="View / edit admin profile"
+          aria-label="Open admin profile"
+          style={{ background: 'transparent', border: 'none', font: 'inherit' }}
         >
           <div className="profile-info" style={{ textAlign: 'right', marginRight: '12px' }}>
             <h4 className="profile-name" style={{ margin: 0, fontSize: '14px', color: isDarkMode ? '#FFF' : '#1A1A1A' }}>
@@ -220,11 +221,11 @@ function AdminHeader() {
               {adminData?.email || 'admin@campusmatrix.edu'}
             </p>
           </div>
-          
+
           <div className="profile-avatar" style={{
             width: '40px', height: '40px', borderRadius: '50%', backgroundColor: '#FFE0E0',
             color: '#E64A19', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold', fontSize: '14px',
-            overflow: 'hidden' 
+            overflow: 'hidden'
           }}>
             {adminData?.profilePhoto ? (
               <img src={adminData.profilePhoto} alt="Admin" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
@@ -232,7 +233,7 @@ function AdminHeader() {
               getInitials(adminData?.fullName)
             )}
           </div>
-        </div>
+        </button>
       </div>
     </header>
   );

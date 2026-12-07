@@ -58,8 +58,10 @@ export const AuthProvider = ({ children }) => {
     } catch (err) {
       const status = err.response?.status;
       console.warn('Could not fetch logged in user.', err);
-      // Only log out on explicit invalid/expired token (401); preserve session on transient 429/5xx/network errors
-      if (status === 401) {
+      // Log out on explicit invalid/expired token (401) or a revoked account
+      // (403 from /auth/me means suspended or admin approval revoked). Preserve
+      // the session on transient 429/5xx/network errors.
+      if (status === 401 || status === 403) {
         clearAuthStorage();
         setUser(null);
       }
@@ -71,6 +73,17 @@ export const AuthProvider = ({ children }) => {
   useEffect(() => {
     fetchUser();
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // The API layer clears storage when a token is rejected or the account is
+  // revoked. Mirror that in React state so ProtectedRoute redirects promptly.
+  useEffect(() => {
+    const handleAuthExpired = () => {
+      clearAuthStorage();
+      setUser(null);
+    };
+    window.addEventListener('cm:auth-expired', handleAuthExpired);
+    return () => window.removeEventListener('cm:auth-expired', handleAuthExpired);
   }, []);
 
   const login = async (token, role, rememberMe) => {

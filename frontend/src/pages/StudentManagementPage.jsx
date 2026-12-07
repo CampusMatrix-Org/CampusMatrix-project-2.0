@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { Search, Filter, Download, Pencil, UserX, X, ChevronDown } from 'lucide-react';
 import './StudentManagementPage.css';
 import api from '../services/api';
 
@@ -15,6 +16,9 @@ const StudentManagementPage = () => {
   const [modalType, setModalType] = useState(null); // 'add', 'edit', 'delete', 'filter', null
   const [selectedStudent, setSelectedStudent] = useState(null);
   const [formData, setFormData] = useState({ name: '', email: '', degree: '', status: 'Active' });
+  const [savingStudent, setSavingStudent] = useState(false);
+  const [createdCredential, setCreatedCredential] = useState(null);
+  const [deletingStudent, setDeletingStudent] = useState(false);
 
   // Filter States
   const [filterStatus, setFilterStatus] = useState('all');
@@ -120,70 +124,73 @@ const StudentManagementPage = () => {
 
   // Add / Edit Student Logic
   const handleSaveStudent = async () => {
-    if (!formData.name || !formData.email) {
+    if (!formData.name.trim() || !formData.email.trim()) {
       alert('Please fill in all fields');
       return;
     }
+    if (savingStudent) return;
 
     // Generate Initials
     const initials = formData.name.split(' ').filter(Boolean).map(n => n[0]).join('').substring(0, 2).toUpperCase();
 
-    if (modalType === 'add') {
-      const newId = Date.now().toString();
-      const newStudentId = `STU${String(studentsList.length + 1).padStart(3, '0')}`;
-      const newJoinDate = new Date().toISOString().split('T')[0];
+    setSavingStudent(true);
+    try {
+      if (modalType === 'add') {
+        const payload = {
+          name: formData.name.trim(),
+          email: formData.email.trim(),
+          degree: formData.degree,
+          status: formData.status || 'Active'
+        };
 
-      const newStudent = {
-        id: newId,
-        name: formData.name,
-        email: formData.email,
-        degree: formData.degree,
-        initials: initials || 'ST',
-        studentId: newStudentId,
-        joinDate: newJoinDate,
-        status: formData.status || 'Active'
-      };
-
-      try {
-        const response = await api.post('/admin/students', newStudent);
-        const created = response.data?.data || newStudent;
-        setStudentsList([created, ...studentsList]);
-      } catch (err) {
-        console.warn('Failed to add student to API. Saving locally.', err);
-        setStudentsList([newStudent, ...studentsList]);
-      }
-    } else if (modalType === 'edit') {
-      const updatedPayload = {
-        name: formData.name,
-        email: formData.email,
-        degree: formData.degree,
-        status: formData.status
-      };
-      const studentId = selectedStudent._id || selectedStudent.id;
-      try {
+        const response = await api.post('/admin/students', payload);
+        const created = response.data?.data;
+        if (!created) {
+          throw new Error('The server did not return the created student.');
+        }
+        setStudentsList(prev => [created, ...prev]);
+        if (response.data?.temporaryPassword) {
+          setCreatedCredential({
+            name: created.name,
+            email: created.email,
+            password: response.data.temporaryPassword
+          });
+        }
+        closeModal();
+      } else if (modalType === 'edit') {
+        const updatedPayload = {
+          name: formData.name.trim(),
+          email: formData.email.trim(),
+          degree: formData.degree,
+          status: formData.status
+        };
+        const studentId = selectedStudent._id || selectedStudent.id;
         const response = await api.put(`/admin/students/${studentId}`, updatedPayload);
         const saved = response.data?.data || { ...selectedStudent, ...updatedPayload, initials: initials || 'ST' };
-        setStudentsList(studentsList.map(s => (s._id || s.id) === studentId ? saved : s));
-      } catch (err) {
-        console.warn('Failed to update student in API. Saving locally.', err);
-        const localUpdated = { ...selectedStudent, ...updatedPayload, initials: initials || 'ST' };
-        setStudentsList(studentsList.map(s => (s._id || s.id) === studentId ? localUpdated : s));
+        setStudentsList(prev => prev.map(s => ((s._id || s.id) === studentId ? saved : s)));
+        closeModal();
       }
+    } catch (err) {
+      alert(err.response?.data?.message || err.message || 'Could not save the student. Please try again.');
+    } finally {
+      setSavingStudent(false);
     }
-    closeModal();
   };
 
   // Delete Student Logic
   const handleDeleteConfirm = async () => {
+    if (deletingStudent) return;
     const studentId = selectedStudent._id || selectedStudent.id;
+    setDeletingStudent(true);
     try {
       await api.delete(`/admin/students/${studentId}`);
-      setStudentsList(studentsList.filter(s => (s._id || s.id) !== studentId));
+      setStudentsList(prev => prev.filter(s => (s._id || s.id) !== studentId));
+      closeModal();
     } catch (err) {
-      console.warn('Failed to delete student in API. Deleting locally.', err);
-      setStudentsList(studentsList.filter(s => (s._id || s.id) !== studentId));
+      alert(err.response?.data?.message || 'Could not delete the student. Please try again.');
+    } finally {
+      setDeletingStudent(false);
     }
-    closeModal();
   };
 
   // Apply Filters Logic
@@ -234,119 +241,51 @@ const StudentManagementPage = () => {
   };
 
   return (
-    <div className="dashboard-layout">
-      <AdminSidebar />
-      <div className="main-content">
-        <AdminHeader />
-        
-        <div className="page-content student-bg">
-          <div className="admin-container">
+    <div className="dashboard-layout"> <AdminSidebar /> <div className="main-content"> <AdminHeader /> <div className="page-content student-bg"> <div className="admin-container">
             
             {/* Page Header */}
-            <div className="student-page-header">
-              <div>
-                <h1>Student Management</h1>
-                <p>Directory of all registered students in the academy.</p>
-              </div>
-           
-              <button className="btn-orange-solid" onClick={() => openModal('add')} style={{ display: 'flex', alignItems: 'center' }}>
-                <svg style={{ marginRight: '8px' }} width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-                  <circle cx="8.5" cy="7" r="4"></circle>
-                  <line x1="20" y1="8" x2="20" y2="14"></line>
-                  <line x1="23" y1="11" x2="17" y2="11"></line>
-                </svg>
+            <div className="student-page-header"> <div> <h1>Student Management</h1> <p>Directory of all registered students in the academy.</p> </div> <button className="btn-orange-solid" onClick={() => openModal('add')} style={{ display: 'flex', alignItems: 'center' }}> <svg style={{ marginRight: '8px' }} width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"> <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path> <circle cx="8.5" cy="7" r="4"></circle> <line x1="20" y1="8" x2="20" y2="14"></line> <line x1="23" y1="11" x2="17" y2="11"></line> </svg>
                 Add New Student
-              </button>
-            </div>
+              </button> </div>
 
             {/* Main Table Container */}
             <div className="student-table-container">
               
               {/* Search & Actions Row */}
-              <div className="table-top-bar">
-                <div className="search-box">
-                  <span className="search-icon">🔍</span>
-                  <input 
+              <div className="table-top-bar"> <div className="search-box"> <span className="search-icon" aria-hidden="true"><Search size={16} /></span> <input 
                     type="text" 
                     placeholder="Search by ID, Name, Email..." 
                     value={searchQuery}
                     onChange={handleSearchChange}
-                  />
-                </div>
-                <div className="table-actions">
-                  <button className={`btn-outline ${filterStatus !== 'all' ? 'active-filter' : ''}`} onClick={() => openModal('filter')}>
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
+                  /> </div> <div className="table-actions"> <button className={`btn-outline ${filterStatus !== 'all' ? 'active-filter' : ''}`} onClick={() => openModal('filter')}> <Filter size={14} />
                     Filters {filterStatus !== 'all' && `(${filterStatus})`}
-                  </button>
-                  <button className="btn-outline" onClick={handleExport}>
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                  </button> <button className="btn-outline" onClick={handleExport}> <Download size={14} />
                     Export
-                  </button>
-                </div>
-              </div>
+                  </button> </div> </div>
 
               {/* Table */}
-              <table className="student-table">
-                <thead>
-                  <tr>
-                    <th>STUDENT NAME</th>
-                    <th>STUDENT ID</th>
-                    <th>JOIN DATE</th>
-                    <th>STATUS</th>
-                    <th>ACTIONS</th>
-                  </tr>
-                </thead>
-                <tbody>
+              <table className="student-table"> <thead> <tr> <th>STUDENT NAME</th> <th>STUDENT ID</th> <th>JOIN DATE</th> <th>STATUS</th> <th>ACTIONS</th> </tr> </thead> <tbody>
                   {currentStudents.length > 0 ? (
-                    currentStudents.map(student => (
-                      <tr key={student.id}>
-                        <td>
-                          <div className="student-name-col">
-                            <div className="student-avatar">{student.initials}</div>
-                            <div>
-                              <div className="s-name">{student.name}</div>
-                              <div className="s-email">{student.email}</div>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="s-id">{student.studentId}</td>
-                        <td className="s-date">{student.joinDate}</td>
-                        <td>
-                          <span className={`status-badge ${student.status.toLowerCase()}`}>
-                            {student.status}
-                          </span>
-                        </td>
-                        <td>
-                          <div className="action-btns">
-                            <button onClick={() => openModal('edit', student)} title="Edit">
-                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
-                            </button>
-                            <button onClick={() => openModal('delete', student)} title="Delete">
-                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"></circle><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line></svg>
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))
+                    currentStudents.map(student => {
+                      const status = student.status || 'Active';
+                      return (
+                        <tr key={student.id}> <td> <div className="student-name-col"> <div className="student-avatar">{student.initials}</div> <div> <div className="s-name">{student.name}</div> <div className="s-email">{student.email}</div> </div> </div> </td> <td className="s-id">{student.studentId}</td> <td className="s-date">{student.joinDate}</td> <td> <span className={`status-badge ${status.toLowerCase()}`}>
+                              {status}
+                            </span> </td> <td> <div className="action-btns"> <button onClick={() => openModal('edit', student)} title="Edit"> <Pencil size={16} /> </button> <button onClick={() => openModal('delete', student)} title="Delete"> <UserX size={16} /> </button> </div> </td> </tr>
+                      );
+                    })
                   ) : (
-                    <tr>
-                      <td colSpan="5" style={{ textAlign: 'center', padding: '40px', color: '#888' }}>
+                    <tr> <td colSpan="5" style={{ textAlign: 'center', padding: '40px', color: '#888' }}>
                         No students found matching your criteria.
-                      </td>
-                    </tr>
+                      </td> </tr>
                   )}
-                </tbody>
-              </table>
+                </tbody> </table>
 
               {/* Pagination */}
               {totalPages > 0 && (
-                <div className="pagination-bar">
-                  <div className="page-info">
+                <div className="pagination-bar"> <div className="page-info">
                     Showing <strong>{indexOfFirstItem + 1}</strong> to <strong>{Math.min(indexOfLastItem, filteredStudents.length)}</strong> of <strong>{filteredStudents.length}</strong> total results
-                  </div>
-                  <div className="page-controls">
-                    <button 
+                  </div> <div className="page-controls"> <button 
                       className={`page-nav ${currentPage === 1 ? 'disabled' : ''}`} 
                       onClick={handlePrevPage}
                       disabled={currentPage === 1}
@@ -366,163 +305,82 @@ const StudentManagementPage = () => {
                       className={`page-nav ${currentPage === totalPages ? 'disabled' : ''}`} 
                       onClick={handleNextPage}
                       disabled={currentPage === totalPages}
-                    >&gt;</button>
-                  </div>
-                </div>
+                    >&gt;</button> </div> </div>
               )}
-            </div>
-
-          </div>
-        </div>
-      </div>
+            </div> </div> </div> </div>
 
     
 
       {/* 1. Add / Edit Student Modal */}
       {(modalType === 'add' || modalType === 'edit') && (
-        <div className="sm-modal-overlay">
-          <div className="sm-modal form-modal">
-            <div className="sm-modal-header">
-              <h3>{modalType === 'add' ? 'Add New Student' : 'Edit Student Details'}</h3>
-              <button className="close-btn" onClick={closeModal}>✕</button>
-            </div>
-            <div className="sm-modal-body">
-              <p className="modal-subtitle">
+        <div className="sm-modal-overlay"> <div className="sm-modal form-modal"> <div className="sm-modal-header"> <h3>{modalType === 'add' ? 'Add New Student' : 'Edit Student Details'}</h3> <button className="close-btn" onClick={closeModal}><X size={16} aria-hidden="true" /></button> </div> <div className="sm-modal-body"> <p className="modal-subtitle">
                 {modalType === 'add' ? 'Add details to add a new student.' : "Update details to change student's information."}
-              </p>
-              
-              <div className="form-group">
-                <label>Full Name</label>
-                <input 
+              </p> <div className="form-group"> <label>Full Name</label> <input 
                   type="text" 
                   placeholder="e.g. John Doe" 
                   value={formData.name}
                   onChange={(e) => setFormData({...formData, name: e.target.value})}
-                />
-              </div>
-              <div className="form-group">
-                <label>Email Address</label>
-                <input 
+                /> </div> <div className="form-group"> <label>Email Address</label> <input 
                   type="email" 
                   placeholder="name@university.edu" 
                   value={formData.email}
                   onChange={(e) => setFormData({...formData, email: e.target.value})}
-                />
-              </div>
-              <div className="form-group">
-                <label>Degree Program</label>
-                <input 
+                /> </div> <div className="form-group"> <label>Degree Program</label> <input 
                   type="text" 
                   placeholder="e.g. BSc Computer Science" 
                   value={formData.degree}
                   onChange={(e) => setFormData({...formData, degree: e.target.value})}
-                />
-              </div>
+                /> </div>
               {modalType === 'edit' && (
-                <div className="form-group">
-                  <label>Account Status</label>
-                  <select
+                <div className="form-group"> <label>Account Status</label> <select
                     value={formData.status}
                     onChange={(e) => setFormData({...formData, status: e.target.value})}
                     style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid #ddd' }}
-                  >
-                    <option value="Active">Active</option>
-                    <option value="Inactive">Inactive</option>
-                  </select>
-                </div>
+                  > <option value="Active">Active</option> <option value="Inactive">Inactive</option> </select> </div>
               )}
               
-              <button className="btn-orange-full mt-4" onClick={handleSaveStudent}>
-                {modalType === 'add' ? 'Add Student' : 'Save Changes'}
-              </button>
+              <button className="btn-orange-full mt-4" onClick={handleSaveStudent} disabled={savingStudent}>
+                {savingStudent ? 'Saving...' : (modalType === 'add' ? 'Add Student' : 'Save Changes')}
+              </button> </div> </div> </div>
+      )}
+
+      {/* 2b. New Student Credentials */}
+      {createdCredential && (
+        <div className="sm-modal-overlay">
+          <div className="sm-modal" style={{ padding: '28px', maxWidth: '440px', textAlign: 'center' }}>
+            <h3 style={{ marginTop: 0 }}>Student account created</h3>
+            <p style={{ color: '#666', fontSize: '0.9rem' }}>
+              Share these temporary sign-in details with the student. The password is shown only once.
+            </p>
+            <div style={{ textAlign: 'left', background: '#fafafa', border: '1px solid #eee', borderRadius: '10px', padding: '14px', margin: '16px 0', fontSize: '0.9rem' }}>
+              <div style={{ marginBottom: 6 }}><strong>Name:</strong> {createdCredential.name}</div>
+              <div style={{ marginBottom: 6 }}><strong>Email:</strong> {createdCredential.email}</div>
+              <div><strong>Temporary password:</strong> <code style={{ background: '#fff', padding: '2px 6px', borderRadius: '4px', border: '1px solid #ddd' }}>{createdCredential.password}</code></div>
             </div>
+            <button className="btn-orange-full" onClick={() => setCreatedCredential(null)}>Done</button>
           </div>
         </div>
       )}
 
       {/* 2. Delete Confirmation Modal */}
       {modalType === 'delete' && (
-        <div className="sm-modal-overlay">
-          <div className="sm-modal delete-modal">
-            <h3>Are you sure you want to delete {selectedStudent?.name}?</h3>
-            <div className="delete-actions">
-              <button className="btn-orange-solid" onClick={handleDeleteConfirm}>YES</button>
-              <button className="btn-outline" onClick={closeModal}>NO</button>
-            </div>
-          </div>
-        </div>
+        <div className="sm-modal-overlay"> <div className="sm-modal delete-modal"> <h3>Are you sure you want to delete {selectedStudent?.name}?</h3> <div className="delete-actions"> <button className="btn-orange-solid" onClick={handleDeleteConfirm} disabled={deletingStudent}>{deletingStudent ? 'Deleting...' : 'YES'}</button> <button className="btn-outline" onClick={closeModal} disabled={deletingStudent}>NO</button> </div> </div> </div>
       )}
 
       {/* 3. Filter Students Modal */}
       {modalType === 'filter' && (
-        <div className="sm-modal-overlay">
-          <div className="sm-modal filter-modal">
-            <div className="sm-modal-header">
-              <h3>Filter Students</h3>
-              <button className="close-btn" onClick={closeModal}>✕</button>
-            </div>
-            <div className="sm-modal-body">
-              
-              <div className="filter-group">
-                <label>Status</label>
-                <div className="toggle-group">
-                  <button className={tempFilterStatus === 'all' ? 'active' : ''} onClick={() => setTempFilterStatus('all')}>All</button>
-                  <button className={tempFilterStatus === 'active' ? 'active' : ''} onClick={() => setTempFilterStatus('active')}>Active</button>
-                  <button className={tempFilterStatus === 'inactive' ? 'active' : ''} onClick={() => setTempFilterStatus('inactive')}>Inactive</button>
-                </div>
-              </div>
-
-              <div className="filter-group">
-                <label>Join Date Range</label>
-                <div className="date-range-inputs">
-                  <div className="date-display" onClick={() => setCalendarOpenFor('start')}>{startDate}</div>
-                  <div className="date-display" onClick={() => setCalendarOpenFor('end')}>{endDate}</div>
-                </div>
-              </div>
-
-            </div>
-            
-            <div className="filter-footer">
-              <button className="reset-btn" onClick={() => { setTempFilterStatus('all'); setStartDate('mm/dd/yyyy'); setEndDate('mm/dd/yyyy'); }}>Reset All</button>
-              <button className="btn-orange-solid" onClick={handleApplyFilters}>Apply Filters</button>
-            </div>
-          </div>
-        </div>
+        <div className="sm-modal-overlay"> <div className="sm-modal filter-modal"> <div className="sm-modal-header"> <h3>Filter Students</h3> <button className="close-btn" onClick={closeModal}><X size={16} aria-hidden="true" /></button> </div> <div className="sm-modal-body"> <div className="filter-group"> <label>Status</label> <div className="toggle-group"> <button className={tempFilterStatus === 'all' ? 'active' : ''} onClick={() => setTempFilterStatus('all')}>All</button> <button className={tempFilterStatus === 'active' ? 'active' : ''} onClick={() => setTempFilterStatus('active')}>Active</button> <button className={tempFilterStatus === 'inactive' ? 'active' : ''} onClick={() => setTempFilterStatus('inactive')}>Inactive</button> </div> </div> <div className="filter-group"> <label>Join Date Range</label> <div className="date-range-inputs"> <div className="date-display" onClick={() => setCalendarOpenFor('start')}>{startDate}</div> <div className="date-display" onClick={() => setCalendarOpenFor('end')}>{endDate}</div> </div> </div> </div> <div className="filter-footer"> <button className="reset-btn" onClick={() => { setTempFilterStatus('all'); setStartDate('mm/dd/yyyy'); setEndDate('mm/dd/yyyy'); }}>Reset All</button> <button className="btn-orange-solid" onClick={handleApplyFilters}>Apply Filters</button> </div> </div> </div>
       )}
 
       {/* 4. Custom Calendar Popup */}
       {calendarOpenFor && (
-        <div className="custom-cal-overlay" onClick={() => setCalendarOpenFor(null)}>
-          <div className="custom-cal-container" onClick={e => e.stopPropagation()}>
-            <div className="custom-cal-header">
-              <button className="custom-cal-close" onClick={() => setCalendarOpenFor(null)}>✕</button>
-              <span className="custom-cal-subtitle">SELECT A DATE</span>
-              <div className="custom-cal-title-row">
-                <h2>{calTitle}</h2>
-                <div className="custom-cal-arrows">
-                  <span style={{ cursor: 'pointer' }} onClick={() => {
+        <div className="custom-cal-overlay" onClick={() => setCalendarOpenFor(null)}> <div className="custom-cal-container" onClick={e => e.stopPropagation()}> <div className="custom-cal-header"> <button className="custom-cal-close" onClick={() => setCalendarOpenFor(null)}><X size={16} aria-hidden="true" /></button> <span className="custom-cal-subtitle">SELECT A DATE</span> <div className="custom-cal-title-row"> <h2>{calTitle}</h2> <div className="custom-cal-arrows"> <span style={{ cursor: 'pointer' }} onClick={() => {
                     if (calMonth === 0) { setCalMonth(11); setCalYear(y => y - 1); }
                     else setCalMonth(m => m - 1);
-                  }}>&lt;</span>
-                  <span style={{ cursor: 'pointer' }} onClick={() => {
+                  }}><ChevronDown size={16} style={{transform:"rotate(90deg)"}} /></span> <span style={{ cursor: 'pointer' }} onClick={() => {
                     if (calMonth === 11) { setCalMonth(0); setCalYear(y => y + 1); }
                     else setCalMonth(m => m + 1);
-                  }}>&gt;</span>
-                </div>
-              </div>
-            </div>
-            <div className="custom-cal-body">
-              <div className="cal-weekdays">
-                <span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span>
-              </div>
-              <div className="cal-days-grid">{renderCalendarDays()}</div>
-            </div>
-            <div className="custom-cal-footer">
-              <button className="cal-btn-cancel" onClick={() => setCalendarOpenFor(null)}>Cancel</button>
-              <button className="cal-btn-select" onClick={handleDateSelect}>Select Date</button>
-            </div>
-          </div>
-        </div>
+                  }}><ChevronDown size={16} style={{transform:"rotate(-90deg)"}} /></span> </div> </div> </div> <div className="custom-cal-body"> <div className="cal-weekdays"> <span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span> </div> <div className="cal-days-grid">{renderCalendarDays()}</div> </div> <div className="custom-cal-footer"> <button className="cal-btn-cancel" onClick={() => setCalendarOpenFor(null)}>Cancel</button> <button className="cal-btn-select" onClick={handleDateSelect}>Select Date</button> </div> </div> </div>
       )}
 
     </div>

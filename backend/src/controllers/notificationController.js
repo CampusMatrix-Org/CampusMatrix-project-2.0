@@ -19,7 +19,8 @@ export const getNotifications = async (req, res) => {
       type: n.type || 'System',
       read: !!n.read,
       isRead: !!n.read,
-      createdAt: n.createdAt
+      createdAt: n.createdAt,
+      meta: n.meta || {}
     }));
 
     res.status(200).json(formatted);
@@ -35,7 +36,7 @@ export const getNotifications = async (req, res) => {
 export const createNotification = async (req, res) => {
   try {
     const userId = req.user.id || req.user._id;
-    const { title, desc, type, time } = req.body;
+    const { title, desc, type, time, meta } = req.body;
 
     if (!title || !desc) {
       return res.status(400).json({ success: false, message: 'Title and description are required' });
@@ -47,6 +48,7 @@ export const createNotification = async (req, res) => {
       type: type || 'System',
       time: time || 'Just now',
       read: false,
+      meta: meta && typeof meta === 'object' ? meta : {},
       userId
     });
 
@@ -57,7 +59,8 @@ export const createNotification = async (req, res) => {
       type: notification.type,
       time: notification.time,
       read: false,
-      isRead: false
+      isRead: false,
+      meta: notification.meta || {}
     });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
