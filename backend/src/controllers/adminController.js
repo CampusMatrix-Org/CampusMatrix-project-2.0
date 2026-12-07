@@ -94,12 +94,77 @@ const formatBytes = (bytes) => {
 };
 
 const MONTH_NAMES = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// "days" is optional so existing callers keep the all-time behaviour.
+// 1 / 7 / 30 / 90 are the windows exposed by the dashboard header, but any
+// positive number is accepted. "all" (or a missing value) means no cutoff.
+const parseRangeDays = (value) => {
+  if (value === undefined || value === null || value === '' || value === 'all') return null;
+  const days = Number(value);
+  if (!Number.isFinite(days) || days <= 0) return null;
+  return Math.min(Math.floor(days), 3650);
+};
+
+const buildSignupTrend = (users, days, now = new Date()) => {
+  const buckets = [];
+
+  if (!days) {
+    // All time: the six most recent calendar months.
+    for (let i = 5; i >= 0; i--) {
+      const start = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      buckets.push({
+        start: start.getTime(),
+        end: new Date(now.getFullYear(), now.getMonth() - i + 1, 1).getTime(),
+        name: MONTH_NAMES[start.getMonth()],
+        signups: 0
+      });
+    }
+  } else {
+    // Split the exact selected window into equal slices so the chart total
+    // always matches the stat cards. Today uses hour labels, 7 days uses day
+    // names, longer windows use dates.
+    const bucketCount = days <= 1 ? 6 : (days <= 7 ? days : 6);
+    const bucketMs = (days * DAY_MS) / bucketCount;
+    const startBase = now.getTime() - days * DAY_MS;
+
+    for (let i = 0; i < bucketCount; i++) {
+      const start = startBase + i * bucketMs;
+      const end = start + bucketMs;
+      const startDate = new Date(start);
+
+      let name;
+      if (days <= 1) {
+        name = startDate.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+      } else if (days <= 7) {
+        name = startDate.toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase();
+      } else {
+        name = startDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      }
+
+      buckets.push({ start, end, name, signups: 0 });
+    }
+  }
+
+  for (const user of users) {
+    if (!user.createdAt) continue;
+    const time = new Date(user.createdAt).getTime();
+    if (Number.isNaN(time)) continue;
+    const bucket = buckets.find((item) => time >= item.start && time < item.end);
+    if (bucket) bucket.signups += 1;
+  }
+
+  return buckets.map(({ name, signups }) => ({ name, signups }));
+};
 
 // ---------- Dashboard (contract: AdminDashboardStats) ----------
 export const getAdminDashboard = async (req, res) => {
   try {
     const now = new Date();
-    const sixMonthsAgo = new Date(now.getFullYear(), now.getMonth() - 5, 1);
+    const rangeDays = parseRangeDays(req.query.days ?? req.query.range);
+    const rangeStart = rangeDays ? new Date(now.getTime() - rangeDays * DAY_MS) : null;
+    const rangeFilter = rangeStart ? { createdAt: { $gte: rangeStart } } : {};
+    const trendStart = rangeStart || new Date(now.getFullYear(), now.getMonth() - 5, 1);
 
     const [
       totalStudents,
@@ -115,17 +180,17 @@ export const getAdminDashboard = async (req, res) => {
       signupUsers,
       settings
     ] = await Promise.all([
-      User.countDocuments({ role: 'Student' }),
-      User.countDocuments({ role: 'Student', status: 'Active' }),
-      Task.countDocuments({ status: { $in: ['to-do', 'in-progress'] } }),
-      Resource.find().select('size status documentId'),
-      Document.find().select('size status name owner createdAt'),
-      Document.countDocuments({ status: 'Pending' }),
-      Resource.countDocuments({ status: 'Pending' }),
-      SystemLog.countDocuments({ type: { $in: ['warning', 'error'] } }),
-      SystemLog.find().sort({ createdAt: -1 }).limit(30),
-      User.find().sort({ createdAt: -1 }).limit(10).select('fullName email createdAt role status'),
-      User.find({ role: 'Student', createdAt: { $gte: sixMonthsAgo } }).select('createdAt'),
+      User.countDocuments({ role: 'Student', ...rangeFilter }),
+      User.countDocuments({ role: 'Student', status: 'Active', ...rangeFilter }),
+      Task.countDocuments({ status: { $in: ['to-do', 'in-progress'] }, ...rangeFilter }),
+      Resource.find(rangeFilter).select('size status documentId createdAt'),
+      Document.find(rangeFilter).select('size status name owner createdAt'),
+      Document.countDocuments({ status: 'Pending', ...rangeFilter }),
+      Resource.countDocuments({ status: 'Pending', ...rangeFilter }),
+      SystemLog.countDocuments({ type: { $in: ['warning', 'error'] }, ...rangeFilter }),
+      SystemLog.find(rangeFilter).sort({ createdAt: -1 }).limit(30),
+      User.find(rangeFilter).sort({ createdAt: -1 }).limit(10).select('fullName email createdAt role status'),
+      User.find({ role: 'Student', createdAt: { $gte: trendStart } }).select('createdAt'),
       getSettings()
     ]);
 
@@ -136,24 +201,8 @@ export const getAdminDashboard = async (req, res) => {
     const totalBytes = [...resources, ...unlinkedDocs].reduce((sum, item) => sum + parseSizeToBytes(item.size), 0);
     const storageUsed = formatBytes(totalBytes);
 
-    // Build last 6 months real student sign-up trend
-    const monthBuckets = [];
-    for (let i = 5; i >= 0; i--) {
-      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-      monthBuckets.push({
-        year: d.getFullYear(),
-        month: d.getMonth(),
-        name: MONTH_NAMES[d.getMonth()],
-        signups: 0
-      });
-    }
-    for (const u of signupUsers) {
-      if (!u.createdAt) continue;
-      const dt = new Date(u.createdAt);
-      const bucket = monthBuckets.find(b => b.year === dt.getFullYear() && b.month === dt.getMonth());
-      if (bucket) bucket.signups += 1;
-    }
-    const signupTrend = monthBuckets.map(({ name, signups }) => ({ name, signups }));
+    // Chart buckets follow the selected window (daily / weekly / monthly).
+    const signupTrend = buildSignupTrend(signupUsers, rangeDays, now);
 
     const recentActivity = recentUsers.slice(0, 5).map((u, idx) => ({
       id: u._id ? u._id.toString() : idx + 1,
@@ -196,6 +245,7 @@ export const getAdminDashboard = async (req, res) => {
       : (pendingDocsCount + pendingResCount);
 
     res.status(200).json({
+      rangeDays,
       totalStudents,
       activeUsers,
       storageUsed,

@@ -102,7 +102,11 @@ const AdminDashboardPage = () => {
 
     const fetchAdminData = async () => {
       try {
-        const response = await api.get('/admin/dashboard');
+        // Send the selected window so the stat cards, chart and logs all come
+        // from the same period instead of always showing all-time totals.
+        const response = await api.get('/admin/dashboard', {
+          params: { days: rangeDays ?? 'all' }
+        });
         if (response.data) {
           setStats({
             totalStudents: response.data.totalStudents ?? 0,
@@ -112,9 +116,7 @@ const AdminDashboardPage = () => {
             systemAlerts: response.data.systemAlerts ?? 0,
             storageUsed: response.data.storageUsed || '0 MB'
           });
-          if (Array.isArray(response.data.signupTrend) && response.data.signupTrend.length > 0) {
-            setSignupTrend(response.data.signupTrend);
-          }
+          setSignupTrend(Array.isArray(response.data.signupTrend) ? response.data.signupTrend : []);
           const rawLogs = Array.isArray(response.data.systemLogs)
             ? response.data.systemLogs
             : (Array.isArray(response.data.recentActivity) ? response.data.recentActivity : []);
@@ -126,7 +128,7 @@ const AdminDashboardPage = () => {
       }
     };
     fetchAdminData();
-  }, []);
+  }, [rangeDays]);
 
   // Filter the activity feed by the selected window so the header control has
   // a real, visible effect on the dashboard.
@@ -137,6 +139,12 @@ const AdminDashboardPage = () => {
   }, [systemLogs, rangeDays]);
 
   const rangeLabel = rangeOptions.find((o) => o.days === rangeDays)?.label || 'Last 30 Days';
+  const studentsCardTitle = rangeDays ? 'NEW STUDENTS' : 'TOTAL STUDENTS';
+  const trendSubtitle = !rangeDays
+    ? 'Growth analysis for the past 6 months'
+    : rangeDays <= 1
+      ? 'Growth analysis for the last 24 hours'
+      : `Growth analysis for the last ${rangeDays} days`;
 
   const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
   const calTitle = new Date(calYear, calMonth, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
@@ -437,10 +445,10 @@ const AdminDashboardPage = () => {
                 </button> </div> </div>
 
             {/* Statistics Cards */}
-            <div className="admin-stats-grid"> <div className="admin-stat-card"> <div className="admin-stat-top"> <div> <h3 className="stat-title">TOTAL STUDENTS</h3> <h2 className="stat-value">{stats.totalStudents}</h2> </div> <div className="stat-icon" style={{ color: '#E64A19', background: '#FFF0EB' }}><Users size={22} /></div> </div> <div className="stat-trend positive"><strong>{stats.activeUsers}</strong> <span className="trend-text">active accounts</span></div> </div> <div className="admin-stat-card"> <div className="admin-stat-top"> <div> <h3 className="stat-title">ACTIVE TASKS</h3> <h2 className="stat-value">{stats.activeTasks}</h2> </div> <div className="stat-icon" style={{ color: '#1890FF', background: '#E6F7FF' }}><ClipboardList size={22} /></div> </div> <div className="stat-trend positive"><span className="trend-text">Pending &amp; in-progress</span></div> </div> <div className="admin-stat-card"> <div className="admin-stat-top"> <div> <h3 className="stat-title">RESOURCE UPLOADS</h3> <h2 className="stat-value">{stats.resourceUploads}</h2> </div> <div className="stat-icon" style={{ color: '#722ED1', background: '#F9F0FF' }}><FileText size={22} /></div> </div> <div className="stat-trend"><span className="trend-text">Storage: {stats.storageUsed}</span></div> </div> <div className="admin-stat-card border-red"> <div className="admin-stat-top"> <div> <h3 className="stat-title">SYSTEM ALERTS</h3> <h2 className="stat-value text-red">{stats.systemAlerts}</h2> </div> <div className="stat-icon" style={{ color: '#FF4D4F', background: '#FFF1F0' }}><AlertTriangle size={22} /></div> </div> <div className="stat-trend text-red" style={{ fontWeight: '700' }}>Action required</div> </div> </div>
+            <div className="admin-stats-grid"> <div className="admin-stat-card"> <div className="admin-stat-top"> <div> <h3 className="stat-title">{studentsCardTitle}</h3> <h2 className="stat-value">{stats.totalStudents}</h2> </div> <div className="stat-icon" style={{ color: '#E64A19', background: '#FFF0EB' }}><Users size={22} /></div> </div> <div className="stat-trend positive"><strong>{stats.activeUsers}</strong> <span className="trend-text">active accounts</span></div> </div> <div className="admin-stat-card"> <div className="admin-stat-top"> <div> <h3 className="stat-title">ACTIVE TASKS</h3> <h2 className="stat-value">{stats.activeTasks}</h2> </div> <div className="stat-icon" style={{ color: '#1890FF', background: '#E6F7FF' }}><ClipboardList size={22} /></div> </div> <div className="stat-trend positive"><span className="trend-text">Pending &amp; in-progress</span></div> </div> <div className="admin-stat-card"> <div className="admin-stat-top"> <div> <h3 className="stat-title">RESOURCE UPLOADS</h3> <h2 className="stat-value">{stats.resourceUploads}</h2> </div> <div className="stat-icon" style={{ color: '#722ED1', background: '#F9F0FF' }}><FileText size={22} /></div> </div> <div className="stat-trend"><span className="trend-text">Storage: {stats.storageUsed}</span></div> </div> <div className="admin-stat-card border-red"> <div className="admin-stat-top"> <div> <h3 className="stat-title">SYSTEM ALERTS</h3> <h2 className="stat-value text-red">{stats.systemAlerts}</h2> </div> <div className="stat-icon" style={{ color: '#FF4D4F', background: '#FFF1F0' }}><AlertTriangle size={22} /></div> </div> <div className="stat-trend text-red" style={{ fontWeight: '700' }}>Action required</div> </div> </div>
 
             {/* Main Content Grid */}
-            <div className="admin-content-grid"> <div className="admin-panel-card"> <div className="admin-panel-header"> <div> <h3>Student Sign-up Trend</h3> <p>Growth analysis for the past 6 months</p> </div> <div className="chart-legend"> <span className="legend-dot"></span> New Enrollments
+            <div className="admin-content-grid"> <div className="admin-panel-card"> <div className="admin-panel-header"> <div> <h3>Student Sign-up Trend</h3> <p>{trendSubtitle}</p> </div> <div className="chart-legend"> <span className="legend-dot"></span> New Enrollments
                   </div> </div> <div className="admin-chart-container" style={{ width: '100%', height: 250, minHeight: 250 }}> <ResponsiveContainer width="100%" height="100%" minHeight={250}> <AreaChart data={signupTrend} margin={{ top: 10, right: 0, left: -20, bottom: 0 }}> <defs> <linearGradient id="colorSignups" x1="0" y1="0" x2="0" y2="1"> <stop offset="5%" stopColor="#E64A19" stopOpacity={0.3}/> <stop offset="95%" stopColor="#E64A19" stopOpacity={0}/> </linearGradient> </defs> <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F0F0F0" /> <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{fill: '#888', fontSize: 12}} dy={10} /> <YAxis axisLine={false} tickLine={false} tick={{fill: '#888', fontSize: 12}} /> <Tooltip contentStyle={{borderRadius: '10px', border: 'none', boxShadow: '0 4px 15px rgba(0,0,0,0.1)'}} /> <Area type="monotone" dataKey="signups" stroke="#E64A19" strokeWidth={3} fillOpacity={1} fill="url(#colorSignups)" /> </AreaChart> </ResponsiveContainer> </div> </div> <div className="admin-panel-card"> <div className="admin-panel-header"> <h3 style={{ fontSize: '16px' }}>Recent System Logs</h3> <button className="admin-link-btn" onClick={() => setIsLogsModalOpen(true)}>View All</button> </div> <div className="admin-logs-list">
                   {filteredLogs.length === 0 ? (
                     <p style={{ color: '#888', fontSize: '13px', textAlign: 'center', padding: '24px 0' }}>
