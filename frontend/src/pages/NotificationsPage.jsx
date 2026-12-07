@@ -3,6 +3,7 @@ import { Bell, BellOff, AlertTriangle, BookOpen, Users, Settings, X } from 'luci
 import Sidebar from '../components/layout/Sidebar';
 import Header from '../components/layout/Header';
 import api from '../services/api';
+import { formatRelativeTime } from '../utils/formatRelativeTime';
 import './NotificationsPage.css';
 import './DashboardPage.css';
 
@@ -172,7 +173,7 @@ function NotificationsPage() {
                           onClick={() => handleNotificationClick(noti.id)}
                         > <div className={`noti-icon ${getNotifTone(noti)}`}><NotifIcon tone={getNotifTone(noti)} /></div> <div className="noti-content"> <div className="noti-top"> <div className="noti-heading">
                                 {!noti.isRead && <span className="noti-unread-dot" aria-hidden="true" />}
-                                <h4>{noti.title}</h4> </div> <div className="noti-meta"> <span className="noti-time">{noti.time}</span> <button 
+                                <h4>{noti.title}</h4> </div> <div className="noti-meta"> <span className="noti-time">{formatRelativeTime(noti.createdAt)}</span> <button 
                                   className="noti-del-btn"
                                   title="Dismiss notification"
                                   aria-label="Dismiss notification"

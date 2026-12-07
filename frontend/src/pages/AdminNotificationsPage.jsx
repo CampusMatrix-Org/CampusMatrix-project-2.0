@@ -5,6 +5,7 @@ import AdminSidebar from '../components/admin/AdminSidebar';
 import AdminHeader from '../components/admin/AdminHeader';
 import api from '../services/api';
 import { useAdmin } from '../context/AdminContext';
+import { formatRelativeTime } from '../utils/formatRelativeTime';
 
 const BASE_FILTERS = ['All', 'Unread', 'Academic', 'Alert', 'System', 'User Activity'];
 const HOUR = 60 * 60 * 1000;
@@ -414,7 +415,7 @@ const AdminNotificationsPage = () => {
                               style={{ cursor: 'pointer' }}
                             > <div className={`admin-noti-icon ${notif.tone}`}>{isRequestNotif ? <ShieldCheck size={20} aria-hidden="true" /> : <IconWrap tone={notif.tone} />}</div> <div className="admin-noti-content"> <div className="admin-noti-top"> <div className="admin-noti-heading">
                                     {notif.isNew && <span className="admin-noti-unread-dot" aria-hidden="true" />}
-                                    <h3>{notif.title || 'Notification'}</h3> </div> <div className="admin-noti-meta"> <span className="admin-noti-time">{notif.time || 'Recently'}</span> <button type="button" className="admin-noti-dismiss" title="Dismiss notification" aria-label={`Dismiss ${notif.title || 'notification'}`} onClick={(event) => handleDeleteNotification(event, notif)}><X size={14} aria-hidden="true" /></button> </div> </div>
+                                    <h3>{notif.title || 'Notification'}</h3> </div> <div className="admin-noti-meta"> <span className="admin-noti-time">{formatRelativeTime(notif.createdAt)}</span> <button type="button" className="admin-noti-dismiss" title="Dismiss notification" aria-label={`Dismiss ${notif.title || 'notification'}`} onClick={(event) => handleDeleteNotification(event, notif)}><X size={14} aria-hidden="true" /></button> </div> </div>
                                 {notif.description && <p className="admin-noti-desc">{notif.description}</p>}
                                 <div className="admin-noti-tags">
                                   {notif.tags.map((tag, index) => (
