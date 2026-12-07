@@ -207,13 +207,16 @@ body:is(.dark-mode, .dark-theme) div[class*="overlay"] {
 }
 
 /* Modal Containers
-   Overlay wrappers are excluded: their class names also contain "modal"
-   (e.g. .modal-overlay, .report-modal-overlay), so without :not() this rule
-   repainted the whole backdrop with an opaque fill and killed the blur. */
-body.dark-mode div[class*="modal"]:not([class*="overlay"]),
-body.dark-theme div[class*="modal"]:not([class*="overlay"]),
-body.dark-mode div[class*="popup"]:not([class*="overlay"]),
-body.dark-theme div[class*="popup"]:not([class*="overlay"]),
+   Only the dialog surface itself gets the solid dark fill. Selecting every
+   class that contains "modal" also caught internal sections such as
+   .modal-header / .modal-body / .modal-footer / .modal-actions and painted
+   them as opaque rectangles inside the padded card (which showed up as a
+   mismatched box behind the title). Wrappers are scoped to the direct child
+   of an overlay; true container classes are kept explicitly. */
+body.dark-mode div[class*="overlay"] > div[class*="modal"],
+body.dark-theme div[class*="overlay"] > div[class*="modal"],
+body.dark-mode div[class*="overlay"] > div[class*="popup"],
+body.dark-theme div[class*="overlay"] > div[class*="popup"],
 body.dark-mode .modal-content,
 body.dark-theme .modal-content,
 body.dark-mode .modal-container,
@@ -247,6 +250,31 @@ body.dark-mode div[class*="modal"] input:focus, body.dark-mode div[class*="modal
 body.dark-mode div[class*="modal"] select:focus { 
   border-color: var(--primary) !important; 
   box-shadow: 0 0 0 3px rgba(255, 112, 67, 0.2) !important;
+}
+
+/* Native date/time controls
+   The browser draws the calendar/clock indicator with its light-scheme
+   (dark) icon, which becomes invisible on the dark input fill. Asking for
+   the dark control scheme makes the icon and the picker popup render light. */
+body:is(.dark-mode, .dark-theme) input[type="date"],
+body:is(.dark-mode, .dark-theme) input[type="time"],
+body:is(.dark-mode, .dark-theme) input[type="datetime-local"],
+body:is(.dark-mode, .dark-theme) input[type="month"],
+body:is(.dark-mode, .dark-theme) input[type="week"] {
+  color-scheme: dark;
+}
+
+body:is(.dark-mode, .dark-theme) input[type="date"]::-webkit-calendar-picker-indicator,
+body:is(.dark-mode, .dark-theme) input[type="time"]::-webkit-calendar-picker-indicator,
+body:is(.dark-mode, .dark-theme) input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+  opacity: 0.9;
+  cursor: pointer;
+}
+
+body:is(.dark-mode, .dark-theme) input[type="date"]::-webkit-calendar-picker-indicator:hover,
+body:is(.dark-mode, .dark-theme) input[type="time"]::-webkit-calendar-picker-indicator:hover,
+body:is(.dark-mode, .dark-theme) input[type="datetime-local"]::-webkit-calendar-picker-indicator:hover {
+  background-color: rgba(255, 255, 255, 0.1);
 }
 
 /* Global inputs for light mode (general form inputs) */
