@@ -1,5 +1,5 @@
 ﻿import React, { useState } from 'react';
-import { Eye, EyeOff, ShieldCheck, ArrowLeft, Diamond } from 'lucide-react';
+import { Eye, EyeOff, ShieldCheck, ArrowLeft } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
@@ -52,7 +52,7 @@ function LoginPage() {
       <AuthThemeToggle />
       <div className="auth-left-panel">
         <div className="auth-left-content">
-          <div className="auth-logo-small"><span className="icon" aria-hidden="true" style={{display:"inline-flex",alignItems:"center"}}><Diamond size={18} /></span> CampusMatrix</div>
+          <div className="auth-logo-small"><span className="icon" aria-hidden="true">🏛️</span> CampusMatrix</div>
           <h1 className="auth-left-title">Welcome back to your Command Center</h1>
           <p className="auth-left-subtitle">Log in to pick up right where you left off and keep your academic momentum going.</p>
         </div>

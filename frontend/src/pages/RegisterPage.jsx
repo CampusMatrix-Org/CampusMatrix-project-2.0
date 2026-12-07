@@ -1,5 +1,5 @@
 ﻿import React, { useState } from 'react';
-import { Eye, EyeOff, ShieldCheck, ArrowLeft, Diamond } from 'lucide-react';
+import { Eye, EyeOff, ShieldCheck, ArrowLeft } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import './LoginPage.css';
@@ -44,7 +44,7 @@ function RegisterPage() {
       <AuthThemeToggle />
       <div className="auth-left-panel">
         <div className="auth-left-content">
-          <div className="auth-logo-small"><span className="icon" aria-hidden="true" style={{display:"inline-flex",alignItems:"center"}}><Diamond size={18} /></span> CampusMatrix</div>
+          <div className="auth-logo-small"><span className="icon" aria-hidden="true">🏛️</span> CampusMatrix</div>
           <h1 className="auth-left-title">Start your journey to excellence</h1>
           <p className="auth-left-subtitle">Join the CampusMatrix community today and unlock tools designed for the modern scholar.</p>
         </div>

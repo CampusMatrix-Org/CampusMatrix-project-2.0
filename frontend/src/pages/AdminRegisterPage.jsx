@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Eye, EyeOff, ShieldCheck, ArrowLeft, Diamond } from 'lucide-react';
+import { Eye, EyeOff, ShieldCheck, ArrowLeft } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import './LoginPage.css';
@@ -44,7 +44,7 @@ function AdminRegisterPage() {
   };
 
   return (
-    <div className="auth-container"> <AuthThemeToggle /> <div className="auth-left-panel"> <div className="auth-left-content"> <div className="auth-logo-small"><span className="icon" aria-hidden="true" style={{display:"inline-flex",alignItems:"center"}}><Diamond size={18} /></span> CampusMatrix</div> <h1 className="auth-left-title">Request Admin Access</h1> <p className="auth-left-subtitle">
+    <div className="auth-container"> <AuthThemeToggle /> <div className="auth-left-panel"> <div className="auth-left-content"> <div className="auth-logo-small"><span className="icon" aria-hidden="true">🏛️</span> CampusMatrix</div> <h1 className="auth-left-title">Request Admin Access</h1> <p className="auth-left-subtitle">
             Submit your details to request an administrator account. A Super Admin must approve your request before you can sign in.
           </p> </div> <div className="auth-illustration-container"> <img src="/admin-hero.jpg" alt="Admin Portal" className="auth-student-img" /> </div> </div> <div className="auth-right-panel"> <div className="auth-animated-bg"><div className="auth-ring ring-1"></div><div className="auth-ring ring-2"></div></div> <div className="auth-form-container"> <h2 className="auth-form-title">Admin Access Request</h2> <p className="auth-form-subtitle">Your account will be created as <strong>Pending</strong> until the Super Admin approves it.</p>
 

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { LayoutDashboard, CheckSquare, CalendarDays, BookOpen, Bot, Settings, Diamond } from 'lucide-react';
+import { LayoutDashboard, CheckSquare, CalendarDays, BookOpen, Bot, Settings } from 'lucide-react';
 import './Layout.css';
 import { useSettings } from '../../context/SettingsContext';
 
@@ -24,7 +24,7 @@ function Sidebar() {
       )}
       <div id="main-sidebar" className={`sidebar ${isMobileMenuOpen ? 'mobile-open' : ''}`}>
         <div className="sidebar-logo">
-          <span className="logo-icon" aria-hidden="true"><Diamond size={20} /></span>
+          <span className="logo-icon" aria-hidden="true">🏛️</span>
           <h2>CampusMatrix</h2>
         </div>
 

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, Users, FolderCheck, Settings, LogOut, Diamond, UserRound } from 'lucide-react';
+import { LayoutDashboard, Users, FolderCheck, Settings, LogOut, UserRound } from 'lucide-react';
 import './AdminSidebar.css';
 import { useAdmin } from '../../context/AdminContext';
 import { useAuth } from '../../context/AuthContext';
@@ -55,7 +55,7 @@ function AdminSidebar() {
       <aside className={`sidebar admin-sidebar ${isMobileMenuOpen ? 'mobile-open' : ''}`}>
         <div className="sidebar-logo admin-sidebar-logo">
           <Link to="/admin" className="admin-logo-link" onClick={() => setIsMobileMenuOpen(false)}>
-            <span className="logo-icon" aria-hidden="true"><Diamond size={20} /></span>
+            <span className="logo-icon" aria-hidden="true">🏛️</span>
             <h2>CampusMatrix</h2>
           </Link>
         </div>

@@ -13,7 +13,6 @@ import {
   CheckCircle2,
   Sun,
   Moon,
-  Diamond,
   Star,
   User,
 } from 'lucide-react';
@@ -78,7 +77,7 @@ function LandingPage() {
 
       <header className="landing-navbar">
         <Link to="/" className="landing-logo">
-          <span className="landing-logo-mark" aria-hidden="true"><Diamond size={18} /></span>
+          <span className="landing-logo-mark" aria-hidden="true">🏛️</span>
           <span>CampusMatrix</span>
         </Link>
         <nav className="landing-nav-links" aria-label="Primary">
@@ -252,7 +251,7 @@ function LandingPage() {
 
       <footer className="landing-footer">
         <div className="landing-footer-brand">
-          <span className="landing-logo-mark" aria-hidden="true"><Diamond size={18} /></span>
+          <span className="landing-logo-mark" aria-hidden="true">🏛️</span>
           <div>
             <strong>CampusMatrix</strong>
             <span>Built for the future of education.</span>

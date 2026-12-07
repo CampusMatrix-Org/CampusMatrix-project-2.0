@@ -37,10 +37,14 @@
 }
 
 .admin-sidebar .admin-logo-link .logo-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   font-size: 1.4rem;
   line-height: 1;
   color: #FF7043;
   flex-shrink: 0;
+  font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", "Segoe UI Symbol", sans-serif;
 }
 
 .admin-sidebar .admin-logo-link h2 {

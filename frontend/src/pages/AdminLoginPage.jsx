@@ -1,5 +1,5 @@
 ﻿import React, { useState } from 'react';
-import { Eye, EyeOff, ShieldCheck, ArrowLeft, Diamond } from 'lucide-react';
+import { Eye, EyeOff, ShieldCheck, ArrowLeft } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
@@ -51,7 +51,7 @@ function AdminLoginPage() {
   };
 
   return (
-    <div className="auth-container"> <AuthThemeToggle /> <div className="auth-left-panel"> <div className="auth-left-content"> <div className="auth-logo-small"><span className="icon" aria-hidden="true" style={{display:"inline-flex",alignItems:"center"}}><Diamond size={18} /></span> CampusMatrix</div> <h1 className="auth-left-title">Welcome back to your Command Center</h1> <p className="auth-left-subtitle">Log in with your administrator credentials to manage students, moderate resources, and monitor system health.</p> </div> <div className="auth-illustration-container"> <img src="/admin-hero.jpg" alt="Admin Login" className="auth-student-img" /> </div> </div> <div className="auth-right-panel"> <div className="auth-animated-bg"><div className="auth-ring ring-1"></div><div className="auth-ring ring-2"></div></div> <div className="auth-form-container"> <h2 className="auth-form-title">Admin Portal</h2> <p className="auth-form-subtitle">Please enter your admin details to sign in to CampusMatrix</p>
+    <div className="auth-container"> <AuthThemeToggle /> <div className="auth-left-panel"> <div className="auth-left-content"> <div className="auth-logo-small"><span className="icon" aria-hidden="true">🏛️</span> CampusMatrix</div> <h1 className="auth-left-title">Welcome back to your Command Center</h1> <p className="auth-left-subtitle">Log in with your administrator credentials to manage students, moderate resources, and monitor system health.</p> </div> <div className="auth-illustration-container"> <img src="/admin-hero.jpg" alt="Admin Login" className="auth-student-img" /> </div> </div> <div className="auth-right-panel"> <div className="auth-animated-bg"><div className="auth-ring ring-1"></div><div className="auth-ring ring-2"></div></div> <div className="auth-form-container"> <h2 className="auth-form-title">Admin Portal</h2> <p className="auth-form-subtitle">Please enter your admin details to sign in to CampusMatrix</p>
 
           {error && <div className="auth-error-message">{error}</div>}
 

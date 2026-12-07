@@ -1,5 +1,5 @@
 ﻿import React, { useState } from 'react';
-import { Eye, EyeOff, ShieldCheck, ArrowLeft, Diamond } from 'lucide-react';
+import { Eye, EyeOff, ShieldCheck, ArrowLeft } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import api from '../services/api';
 import './LoginPage.css';
@@ -63,7 +63,7 @@ function ResetPasswordPage() {
           <img src="/student-hero.jpg" alt="Student Studying" className="auth-student-img" />
         </div>
         <div className="auth-left-content">
-          <div className="auth-logo-small"><span className="icon" aria-hidden="true" style={{display:"inline-flex",alignItems:"center"}}><Diamond size={18} /></span> CampusMatrix</div>
+          <div className="auth-logo-small"><span className="icon" aria-hidden="true">🏛️</span> CampusMatrix</div>
           <h1 className="auth-left-title">Set a New Password</h1>
           <p className="auth-left-subtitle">Choose a strong password to keep your CampusMatrix account secure.</p>
         </div>

@@ -1,5 +1,5 @@
 ﻿import React, { useState } from 'react';
-import { Eye, EyeOff, ShieldCheck, ArrowLeft, ArrowRight, Diamond } from 'lucide-react';
+import { Eye, EyeOff, ShieldCheck, ArrowLeft, ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import api from '../services/api';
 import './LoginPage.css'; // Using the master CSS!
@@ -41,7 +41,7 @@ function ForgotPasswordPage() {
       <div className="auth-left-panel">
         <div className="auth-illustration-container"><img src="/student-hero.jpg" alt="Student Studying" className="auth-student-img" /></div>
         <div className="auth-left-content">
-          <div className="auth-logo-small"><span className="icon" aria-hidden="true" style={{display:"inline-flex",alignItems:"center"}}><Diamond size={18} /></span> CampusMatrix</div>
+          <div className="auth-logo-small"><span className="icon" aria-hidden="true">🏛️</span> CampusMatrix</div>
           <h1 className="auth-left-title">Secure your access</h1>
           <p className="auth-left-subtitle">Your progress is safe with us. Just follow the instructions to reset your password.</p>
         </div>

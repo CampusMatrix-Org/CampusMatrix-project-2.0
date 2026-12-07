@@ -32,7 +32,7 @@
   letter-spacing: -0.5px;
   min-width: 0;
 }
-.sidebar-logo .logo-icon { font-size: 1.4rem; line-height: 1; flex-shrink: 0; }
+.sidebar-logo .logo-icon { display: inline-flex; align-items: center; justify-content: center; font-size: 1.4rem; line-height: 1; flex-shrink: 0; font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", "Segoe UI Symbol", sans-serif; }
 .sidebar-logo h2 {
   margin: 0;
   font-size: 1.4rem;

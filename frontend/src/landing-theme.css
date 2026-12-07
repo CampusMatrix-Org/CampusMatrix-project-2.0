@@ -648,7 +648,9 @@ input:checked + .slider {
   height: 28px;
   border-radius: 9px;
   background: linear-gradient(135deg, #fff1e8, #ffe0d1);
-  font-size: 0.9rem;
+  font-size: 1rem;
+  line-height: 1;
+  font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", "Segoe UI Symbol", sans-serif;
 }
 
 .auth-left-title {

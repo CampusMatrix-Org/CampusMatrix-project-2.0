@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Diamond, Lightbulb, GraduationCap, Handshake, Mail, ArrowRight, Sun, Moon } from 'lucide-react';
+import { Lightbulb, GraduationCap, Handshake, Mail, ArrowRight, Sun, Moon } from 'lucide-react';
 import { useSettings } from '../context/SettingsContext';
 import './SupportPage.css';
 
@@ -22,7 +22,7 @@ function SupportPage() {
       <header className="support-navbar">
         <Link to="/" className="support-logo-link" title="Back to Home">
           <div className="support-logo-badge">
-            <span className="support-logo-icon" aria-hidden="true"><Diamond size={18} /></span>
+            <span className="support-logo-icon" aria-hidden="true">🏛️</span>
           </div>
           <span className="support-logo-text">CampusMatrix</span>
         </Link>
