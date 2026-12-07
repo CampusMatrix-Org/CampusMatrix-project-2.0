@@ -738,20 +738,21 @@ body.dark-mode .ai-md-table tbody tr:hover {
   background: white;
 }
 
-.ai-chat-textarea-full,
-.ai-chat-textarea-full:focus,
-.ai-chat-textarea-full:focus-visible {
+#root .ai-chat-bar-full input.ai-chat-textarea-full,
+#root .ai-chat-bar-full input.ai-chat-textarea-full:focus,
+#root .ai-chat-bar-full input.ai-chat-textarea-full:focus-visible {
   flex: 1;
   border: none !important;
   border-radius: 0 !important;
   background: transparent !important;
+  background-color: transparent !important;
   outline: none !important;
   box-shadow: none !important;
   appearance: none;
   -webkit-appearance: none;
   font-family: inherit;
   font-size: 1.05rem;
-  color: #1A1A1A;
+  color: #1A1A1A !important;
   resize: none;
   min-height: 24px;
   max-height: 200px;
