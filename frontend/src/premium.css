@@ -208,7 +208,7 @@ textarea:focus {
 }
 
 .sidebar-logo h2,
-.admin-sidebar-logo {
+.admin-sidebar-logo h2 {
   background: linear-gradient(135deg, #1b1d22 20%, #ff5722 120%);
   -webkit-background-clip: text;
   background-clip: text;

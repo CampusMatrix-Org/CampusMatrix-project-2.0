@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { MessageSquare, Plus, Send, Paperclip, ClipboardList, Save, Sparkles, Bot, FileText, Trash2, X, Loader2, Check, User, Menu } from 'lucide-react';
+import { MessageSquare, Plus, Send, Paperclip, ClipboardList, Save, Sparkles, Share2, Bot, FileText, Trash2, X, Loader2, Check, User, Menu } from 'lucide-react';
 import Sidebar from '../components/layout/Sidebar';
 import Header from '../components/layout/Header';
 import ShareModal from '../components/ai-assistant/ShareModal';
@@ -571,7 +571,7 @@ function AIAssistantPage() {
                 </button> </div>
 
               {/* Right Panel: Output */}
-              <div className="ai-panel"> <div className="ai-panel-header"> <div> <h2 className="ai-panel-title">AI-Generated Flashcards</h2> </div> <button className="ai-icon-btn" onClick={() => setIsShareModalOpen(true)} title="Share"> <Sparkles size={18} /> </button> </div> <div className="ai-cards-container">
+              <div className="ai-panel"> <div className="ai-panel-header"> <div> <h2 className="ai-panel-title">AI-Generated Flashcards</h2> </div> <button className="ai-icon-btn" onClick={() => setIsShareModalOpen(true)} title="Share" aria-label="Share flashcards"> <Share2 size={18} /> </button> </div> <div className="ai-cards-container">
                   {generatedCards.length === 0 ? (
                     <div style={{ textAlign: 'center', color: '#B2BEC3', marginTop: '50px' }}>
                       Your generated flashcards will appear here.

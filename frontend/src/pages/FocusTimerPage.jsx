@@ -129,7 +129,7 @@ function FocusTimerPage() {
 
       {/* Settings Modal */}
       {isSettingsOpen && (
-        <div className="modal-overlay"> <div className="modal-content settings-modal-box"> <div className="settings-modal-header"> <h3>Timer Settings</h3> <button className="close-btn" onClick={() => setIsSettingsOpen(false)}><TimerReset size={20} /></button> </div> <div className="settings-modal-body">
+        <div className="modal-overlay"> <div className="modal-content settings-modal-box"> <div className="settings-modal-header"> <h3>Timer Settings</h3> <button className="close-btn" onClick={() => setIsSettingsOpen(false)} aria-label="Close timer settings"><X size={20} /></button> </div> <div className="settings-modal-body">
               {/* Duration Settings */}
               <div className="settings-group"> <label className="settings-group-label"><TimerReset size={16} /> DURATION SETTINGS</label> <div className="duration-inputs"> <div className="d-input"> <label>Focus</label> <input type="number" min="1" value={tempSettings.focus} onChange={(e) => setTempSettings({...tempSettings, focus: e.target.value})} /> </div> <div className="d-input"> <label>Short Break</label> <input type="number" min="1" value={tempSettings.shortBreak} onChange={(e) => setTempSettings({...tempSettings, shortBreak: e.target.value})} /> </div> <div className="d-input"> <label>Long Break</label> <input type="number" min="1" value={tempSettings.longBreak} onChange={(e) => setTempSettings({...tempSettings, longBreak: e.target.value})} /> </div> </div> </div>
 

@@ -738,11 +738,17 @@ body.dark-mode .ai-md-table tbody tr:hover {
   background: white;
 }
 
-.ai-chat-textarea-full {
+.ai-chat-textarea-full,
+.ai-chat-textarea-full:focus,
+.ai-chat-textarea-full:focus-visible {
   flex: 1;
-  border: none;
-  background: transparent;
-  outline: none;
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  outline: none !important;
+  box-shadow: none !important;
+  appearance: none;
+  -webkit-appearance: none;
   font-family: inherit;
   font-size: 1.05rem;
   color: #1A1A1A;
