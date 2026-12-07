@@ -319,7 +319,7 @@ div[class*="overlay"] {
   -webkit-backdrop-filter: blur(6px);
 }
 
-div[class*="modal"] {
+div[class*="modal"]:not([class*="overlay"]) {
   border-radius: var(--pm-radius-lg);
 }
 

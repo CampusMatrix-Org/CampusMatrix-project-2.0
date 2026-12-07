@@ -198,14 +198,28 @@ body.dark-mode .tab-btn.active { background-color: #33211b; border-color: #FF704
 body.dark-mode .nav-btn:hover:not(:disabled) { background-color: #33211b; color: #FF7043; }
 
 
-body.dark-mode div[class*="overlay"] { background-color: rgba(0, 0, 0, 0.7) !important; }
+/* Popup / modal backdrops: stay translucent in dark mode so the frosted
+   blur behind the dialog remains visible (instead of a solid black sheet). */
+body:is(.dark-mode, .dark-theme) div[class*="overlay"] {
+  background-color: rgba(8, 9, 12, 0.5) !important;
+  -webkit-backdrop-filter: blur(10px) saturate(120%) !important;
+  backdrop-filter: blur(10px) saturate(120%) !important;
+}
 
-/* Modal Containers */
-body.dark-mode div[class*="modal"],
-body.dark-mode div[class*="popup"],
+/* Modal Containers
+   Overlay wrappers are excluded: their class names also contain "modal"
+   (e.g. .modal-overlay, .report-modal-overlay), so without :not() this rule
+   repainted the whole backdrop with an opaque fill and killed the blur. */
+body.dark-mode div[class*="modal"]:not([class*="overlay"]),
+body.dark-theme div[class*="modal"]:not([class*="overlay"]),
+body.dark-mode div[class*="popup"]:not([class*="overlay"]),
+body.dark-theme div[class*="popup"]:not([class*="overlay"]),
 body.dark-mode .modal-content,
+body.dark-theme .modal-content,
 body.dark-mode .modal-container,
-body.dark-mode .modal-box {
+body.dark-theme .modal-container,
+body.dark-mode .modal-box,
+body.dark-theme .modal-box {
   background-color: #1E1E1E !important;
   border: 1px solid #2A2A2A !important;
 }
