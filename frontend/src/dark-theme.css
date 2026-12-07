@@ -198,12 +198,36 @@ body:is(.dark-mode, .dark-theme) .folder-search-icon {
   color: #9aa0ab;
 }
 
-/* Stop the global input focus ring from drawing inside search bars */
-.search-bar input:focus,
-.search-box input:focus,
-.folder-search-input:focus {
+/* Search fields are "chrome-less" children of their rounded wrapper.
+   The global form layer in landing-theme.css puts a border, a white fill and
+   a 4px focus ring on every text input with !important. Inside a search
+   container that renders a second, inset rounded outline - the "double line"
+   that becomes extra obvious once the field is clicked. The wrapper is the
+   only visible control, so strip the inner input chrome in both themes. */
+body .search-bar input[type="text"],
+body .search-box input[type="text"],
+body .folder-search-container input[type="text"],
+body .table-search-bar input[type="text"] {
   border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  background-color: transparent !important;
   box-shadow: none !important;
+  outline: none !important;
+  -webkit-appearance: none !important;
+  appearance: none !important;
+}
+
+body .search-bar input[type="text"]:focus,
+body .search-box input[type="text"]:focus,
+body .folder-search-container input[type="text"]:focus,
+body .table-search-bar input[type="text"]:focus {
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
 }
 
 /* --------------------------------------------------------------------------
