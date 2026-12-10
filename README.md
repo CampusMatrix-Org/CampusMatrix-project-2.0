@@ -3,7 +3,7 @@
 CampusMatrix is a full-stack academic productivity platform for students and administrators.
 
 ## Live Deployment
-- **Frontend:** https://campusmatrix-theta.vercel.app
+- **Frontend:** https://campus-matrix-project-2-0-kjm2.vercel.app
 - **API:** https://campusmatrix-api.vercel.app
 - **Source:** https://github.com/JeewanthaJay/CampusMatrix
 
